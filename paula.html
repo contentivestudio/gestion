@@ -1,0 +1,1489 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07080C">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Panel Paula">
+<title>Panel Paula · Contentive</title>
+<link rel="icon" href="logo.png">
+<link rel="apple-touch-icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;500&family=Outfit:wght@500;600;700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#07080C; --panel:rgba(255,255,255,.075); --panel2:rgba(255,255,255,.12); --line:rgba(255,255,255,.13);
+  --ink:#F5F6F8; --mute:#9AA3B2; --accent:#FFC705; --accent-ink:#14151A;
+  --good:#9BE86A; --bad:#FF7D7D; --warn:#FFB25E; --usd:#7CC4FF; --lilac:#B9A5FF;
+  --display:"Outfit","Figtree",system-ui,sans-serif;
+  --wide:"Unbounded","Outfit",system-ui,sans-serif;
+  --body:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --glass:linear-gradient(145deg,rgba(255,255,255,.13),rgba(255,255,255,.045) 42%,rgba(255,255,255,.07));
+  --edge:inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 0 1px rgba(255,255,255,.03);
+  --r:24px;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased;position:relative;overflow:hidden}
+body::before{content:"";position:fixed;inset:-18%;z-index:0;pointer-events:none;
+  background:radial-gradient(34% 38% at 46% 44%,rgba(255,138,48,.40),transparent 72%),
+             radial-gradient(36% 34% at 12% 8%,rgba(132,104,255,.46),transparent 70%),
+             radial-gradient(34% 36% at 92% 14%,rgba(24,150,170,.42),transparent 70%),
+             radial-gradient(40% 40% at 78% 98%,rgba(255,199,5,.26),transparent 70%),
+             radial-gradient(36% 40% at 4% 96%,rgba(120,60,200,.34),transparent 70%);filter:saturate(1.15)}
+body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(120% 90% at 50% 40%,transparent 40%,rgba(4,5,8,.72))}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance;letter-spacing:-.01em}
+h1{font-family:var(--wide);font-size:26px;font-weight:500;letter-spacing:-.02em}
+h2{font-family:var(--wide);font-size:17px;font-weight:500}
+h3{font-size:14px;font-weight:500;color:var(--mute);font-family:var(--body)}
+a{color:var(--accent)}
+#app{position:relative;z-index:1;display:grid;grid-template-columns:96px minmax(0,1fr);height:calc(100% - 24px);margin:12px;gap:12px}
+.side,main{background:var(--glass),rgba(22,24,32,.42);border:1px solid var(--line);border-radius:34px;backdrop-filter:blur(44px) saturate(1.5);-webkit-backdrop-filter:blur(44px) saturate(1.5);box-shadow:0 30px 90px rgba(0,0,0,.5),var(--edge)}
+main{display:flex;flex-direction:column;min-width:0;height:100%;overflow:hidden}
+.side{display:flex;flex-direction:column;padding:16px 9px 12px;overflow:auto;min-height:0;scrollbar-width:none;background:var(--glass),rgba(10,11,16,.62)}
+.logo{display:grid;place-items:center;padding:4px 0 12px}
+.logo img{width:58px;height:auto;display:block}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav hr{border:0;height:1px;background:var(--line);margin:8px 16px}
+.nav a{display:flex;flex-direction:column;align-items:center;gap:5px;padding:9px 2px 8px;border-radius:18px;color:var(--mute);text-decoration:none;font-weight:600;font-size:10.5px;white-space:nowrap;transition:background .2s,color .2s;position:relative}
+.nav a svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.nav a:hover{color:var(--ink);background:rgba(255,255,255,.08)}
+.nav a.on{color:var(--accent-ink);background:var(--ink);box-shadow:0 10px 28px rgba(0,0,0,.4)}
+.nav a .badge{position:absolute;top:4px;right:10px}
+.badge{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:var(--bad);color:#2A0B0B;font-size:10.5px;font-weight:800}
+.badge:empty{display:none}
+.sync{margin-top:auto;padding:12px 0 4px;display:grid;place-items:center;gap:6px;font-size:10px;color:var(--mute);text-align:center}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--mute)}
+.dot.ok{background:var(--good);box-shadow:0 0 0 4px rgba(155,232,106,.16)}
+.dot.off{background:var(--bad)}.dot.busy{background:var(--warn)}
+.top{display:flex;align-items:center;gap:10px;padding:14px 22px 6px;flex-wrap:wrap}
+.top h1{margin-right:auto}
+.who{display:inline-flex;align-items:center;gap:8px;background:var(--panel);border-radius:99px;padding:5px 12px 5px 6px;font-size:13px;font-weight:600}
+.who i{width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-style:normal;font-weight:800;font-size:12px}
+.btn{background:var(--panel2);border:1px solid transparent;border-radius:99px;padding:9px 16px;font-weight:600;white-space:nowrap;transition:background .2s,transform .1s;display:inline-flex;align-items:center;gap:7px}
+.btn:hover{background:rgba(255,255,255,.16)}
+.btn:active{transform:scale(.97)}
+a.btn{color:var(--ink);text-decoration:none}
+.btn.pri{background:var(--accent);color:var(--accent-ink)}
+.btn.pri:hover{background:#FFD43A}
+.btn.sm{padding:6px 12px;font-size:13px}
+.btn.xs{padding:4px 10px;font-size:12px}
+.btn.ghost{background:none;color:var(--mute)}
+.btn.ghost:hover{background:var(--panel);color:var(--ink)}
+.btn.danger:hover{color:var(--bad)}
+.btn:disabled{opacity:.5;cursor:default}
+select.btn,input.btn{appearance:none;-webkit-appearance:none}
+select.btn{padding-right:30px;background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(135deg,var(--mute) 50%,transparent 50%);background-position:calc(100% - 16px) 55%,calc(100% - 11px) 55%;background-size:5px 5px;background-repeat:no-repeat}
+select option{background:#141821;color:var(--ink)}
+.seg{display:inline-flex;background:var(--panel);border-radius:99px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{background:none;border:0;border-radius:99px;padding:6px 13px;font-weight:600;font-size:13px;color:var(--mute)}
+.seg button.on{background:var(--ink);color:var(--accent-ink)}
+.seg button[data-c]{position:relative;padding-left:22px}
+.seg button[data-c]::before{content:"";position:absolute;left:9px;top:50%;width:8px;height:8px;border-radius:50%;background:var(--cc,#fff);transform:translateY(-50%)}
+.period{display:flex;align-items:center;background:var(--panel);border-radius:99px;padding:3px}
+.period button{background:none;border:0;width:32px;height:32px;border-radius:50%;color:var(--mute);font-size:17px}
+.period button:hover{background:var(--panel2);color:var(--ink)}
+.period b{min-width:120px;text-align:center;font-weight:600;font-size:14px;text-transform:capitalize}
+#view{flex:1;overflow:auto;padding:12px 22px 60px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.15) transparent}
+.grid{display:grid;gap:14px}
+.grid>*{min-width:0}
+.card .list,.card .tw{min-width:0}
+.row .t b,.row .t small{white-space:normal}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g21{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+.g12{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
+.card{background:var(--glass);border:1px solid var(--line);border-radius:var(--r);padding:18px 20px;min-width:0;position:relative;box-shadow:var(--edge),0 10px 30px rgba(0,0,0,.18);animation:rise .45s cubic-bezier(.2,.8,.2,1) both}
+.card>h3{margin-bottom:12px;display:flex;align-items:center;gap:8px;color:var(--ink);font-weight:600;font-size:15px;flex-wrap:wrap}
+.card>h3 .btn,.card>h3 .pill,.card>h3 .sp{margin-left:auto}
+.sec{margin-top:24px;margin-bottom:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.sec h2{margin-right:auto}
+.kpi{container-type:inline-size}
+.kpi>h3{color:var(--mute);font-weight:500;font-size:13.5px}
+.kpi .v{font-family:var(--display);font-size:clamp(22px,14cqw,36px);font-weight:600;line-height:1.1;letter-spacing:-.02em;white-space:nowrap}
+.kpi .s{color:var(--mute);font-size:13px;margin-top:6px}
+.kpi.hero{border:0;color:var(--accent-ink);overflow:hidden;background:linear-gradient(135deg,#FFE25A 0%,#FFC705 55%,#FFA63D 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 18px 50px rgba(255,170,20,.28)}
+.kpi.hero::after{content:"";position:absolute;right:-40px;bottom:-60px;width:190px;height:190px;border-radius:50%;background:rgba(255,255,255,.22);pointer-events:none}
+.kpi.hero h3,.kpi.hero .s{color:rgba(20,21,26,.7)}.kpi.hero .v{color:var(--accent-ink)}
+.tint{--tc:255,255,255;border:1px solid rgba(var(--tc),.38);background:linear-gradient(145deg,rgba(var(--tc),.36),rgba(var(--tc),.1) 55%,rgba(var(--tc),.16));box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 14px 40px rgba(var(--tc),.12);overflow:hidden}
+.tint::after{content:"";position:absolute;right:-34px;bottom:-50px;width:150px;height:150px;border-radius:50%;background:rgba(var(--tc),.5);filter:blur(34px);pointer-events:none}
+.tint-g{--tc:155,232,106}.tint-o{--tc:255,160,96}.tint-l{--tc:185,165,255}.tint-b{--tc:124,196,255}.tint-r{--tc:255,125,125}
+.tint h3,.tint .s{color:rgba(255,255,255,.8)}.tint .v{color:#fff}
+.good{color:var(--good)}.bad{color:var(--bad)}.warn{color:var(--warn)}.mute{color:var(--mute)}.acc{color:var(--accent)}
+.bar{height:8px;border-radius:99px;background:rgba(255,255,255,.09);overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;border-radius:99px;background:var(--accent);transform-origin:left;animation:grow .9s cubic-bezier(.2,.8,.2,1) both}
+@keyframes grow{from{transform:scaleX(0)}}
+@keyframes rise{from{opacity:0;transform:translateY(10px) scale(.985)}}
+@keyframes up{from{transform:scaleY(0)}}
+svg rect.b{transform-box:fill-box;transform-origin:bottom;animation:up .7s cubic-bezier(.2,.8,.2,1) both}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.chip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--glass);border-radius:99px;padding:7px 14px;font-size:13px;font-weight:600;color:var(--ink);text-decoration:none;box-shadow:var(--edge);cursor:pointer}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--warn);flex:none}
+.chip.bad i{background:var(--bad)}.chip.info i{background:var(--usd)}.chip.good i{background:var(--good)}
+.chip:hover{background:rgba(255,255,255,.16)}
+.pill{display:inline-block;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:700;white-space:nowrap}
+.pill.good{background:var(--good);color:#12200A}.pill.bad{background:var(--bad);color:#2A0B0B}
+.pill.warn{background:var(--warn);color:#2A1804}.pill.mute{background:rgba(255,255,255,.1);color:var(--mute)}
+.pill.acc{background:rgba(255,199,5,.18);color:var(--accent)}.pill.usd{background:rgba(124,196,255,.18);color:var(--usd)}.pill.lilac{background:rgba(185,165,255,.2);color:var(--lilac)}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
+th{text-align:left;color:var(--mute);font-weight:500;font-size:12.5px;padding:6px 10px 10px;vertical-align:bottom}
+td{padding:10px;border-top:1px solid var(--line);vertical-align:middle}
+td.r,th.r{text-align:right}
+tbody tr:hover{background:rgba(255,255,255,.04)}
+tr.click{cursor:pointer}
+.empty{color:var(--mute);padding:24px 8px;text-align:center}
+.list{display:flex;flex-direction:column;gap:8px}
+.row{display:flex;align-items:center;gap:12px;padding:10px 12px;background:rgba(255,255,255,.065);border:1px solid rgba(255,255,255,.07);border-radius:16px;animation:rise .3s ease both}
+.row.click{cursor:pointer}.row.click:hover{background:rgba(255,255,255,.1)}
+.row .d{min-width:50px;flex:none;font-family:var(--display);font-weight:600;font-size:13px;color:var(--ink);background:rgba(255,255,255,.08);border-radius:10px;padding:6px 4px;text-align:center;line-height:1.1}
+.row .d small{display:block;font-size:10px;color:var(--mute);font-weight:600}
+.row .d.bad{background:var(--bad);color:#2A0B0B}.row .d.bad small{color:#2A0B0B}
+.row .d.acc{background:var(--accent);color:var(--accent-ink)}.row .d.acc small{color:var(--accent-ink)}
+.row .t{flex:1;min-width:0}.row .t b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.row .t small{display:block;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .m{font-weight:700;white-space:nowrap}
+.row .bt{display:flex;gap:4px;flex:none}
+.row.done .t b{text-decoration:line-through;color:var(--mute)}
+.chk{width:22px;height:22px;border-radius:50%;border:2px solid var(--mute);background:none;flex:none;display:grid;place-items:center;color:transparent;font-size:12px;padding:0}
+.chk.on{background:var(--good);border-color:var(--good);color:#12200A}
+.cdot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--cc,#fff);flex:none;vertical-align:middle;margin-right:6px}
+.rn{display:inline-flex;gap:3px}
+.rn i{font-style:normal;font-size:9.5px;font-weight:800;padding:2px 5px;border-radius:6px;background:rgba(255,255,255,.1);color:var(--mute);letter-spacing:.02em}
+.rn i.ig{background:rgba(225,48,108,.25);color:#FFB3CF}.rn i.tt{background:rgba(255,255,255,.2);color:#fff}.rn i.yt{background:rgba(255,0,0,.25);color:#FFB0B0}.rn i.fb{background:rgba(24,119,242,.3);color:#A9CCFF}
+svg{display:block;width:100%;height:auto}
+svg text{font-family:var(--body);fill:var(--mute);font-size:11px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;margin-top:12px;color:var(--mute)}
+.legend span{display:inline-flex;align-items:center;gap:6px}.legend i{width:10px;height:10px;border-radius:50%}
+.banner{background:rgba(255,178,94,.12);border:1px solid rgba(255,178,94,.35);border-radius:18px;padding:12px 16px;margin-bottom:14px;font-size:14px}
+.banner.info{background:rgba(124,196,255,.1);border-color:rgba(124,196,255,.3)}
+.banner.good{background:rgba(155,232,106,.1);border-color:rgba(155,232,106,.3)}
+/* formularios */
+.in{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:10px 13px;width:100%;min-width:0}
+.in:focus{border-color:var(--accent);outline:0}
+textarea.in{min-height:90px;resize:vertical;line-height:1.4}
+.f{display:flex;flex-direction:column;gap:5px;min-width:0}
+.f>span{font-size:12px;color:var(--mute);font-weight:600;letter-spacing:.02em}
+.fr{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin-bottom:10px}
+.fr.one{grid-template-columns:1fr}
+.cks{display:flex;gap:6px;flex-wrap:wrap}
+.cks label{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:99px;padding:6px 12px;font-size:13px;font-weight:600;cursor:pointer}
+.cks label:has(input:checked){background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.cks input{display:none}
+/* modal */
+.ov{position:fixed;inset:0;z-index:50;background:rgba(3,4,8,.62);backdrop-filter:blur(8px);display:grid;place-items:center;padding:16px;animation:fade .2s ease both}
+@keyframes fade{from{opacity:0}}
+.md{width:min(820px,100%);max-height:calc(100vh - 32px);overflow:auto;background:linear-gradient(145deg,rgba(40,43,56,.92),rgba(18,20,28,.95));border:1px solid rgba(255,255,255,.16);border-radius:28px;padding:22px 24px 20px;box-shadow:0 40px 120px rgba(0,0,0,.6),var(--edge);animation:rise .3s cubic-bezier(.2,.8,.2,1) both;scrollbar-width:thin}
+.md.sm{width:min(520px,100%)}
+.md h2{margin-bottom:14px;display:flex;align-items:center;gap:10px}
+.md h2 .x{margin-left:auto;background:var(--panel);border:0;width:34px;height:34px;border-radius:50%;font-size:18px;color:var(--mute)}
+.md .ft{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap;align-items:center}
+.md .ft .l{margin-right:auto;display:flex;gap:6px}
+/* tablero */
+.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(240px,1fr);gap:10px;overflow-x:auto;padding-bottom:10px;scrollbar-width:thin;min-height:60vh;align-items:start}
+.colm{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.07);border-radius:22px;padding:10px;min-height:200px;display:flex;flex-direction:column;gap:8px;transition:background .15s}
+.colm.over{background:rgba(255,199,5,.08);border-color:rgba(255,199,5,.4)}
+.colm>h3{display:flex;justify-content:space-between;align-items:center;color:var(--ink);font-weight:600;padding:4px 6px;font-size:13px}
+.colm>h3 span{background:rgba(255,255,255,.1);border-radius:99px;padding:1px 8px;font-size:11px;color:var(--mute)}
+.pc{background:var(--glass);border:1px solid var(--line);box-shadow:var(--edge);border-radius:16px;padding:11px 12px;display:flex;flex-direction:column;gap:5px;animation:rise .3s ease both;cursor:grab;border-left:3px solid var(--cc,var(--line))}
+.pc:active{cursor:grabbing}
+.pc.drag{opacity:.4}
+.pc b{font-size:13.5px;line-height:1.25}
+.pc small{color:var(--mute);font-size:12px}
+.pc .mt{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11.5px;color:var(--mute)}
+.pc .late{color:var(--bad);font-weight:700}
+.pc .img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;background:rgba(255,255,255,.06)}
+/* calendario */
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.cal .hd{font-size:11.5px;color:var(--mute);font-weight:600;text-align:center;padding:2px 0 4px;text-transform:uppercase;letter-spacing:.05em}
+.cal .dy{min-height:108px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.07);border-radius:16px;padding:6px;display:flex;flex-direction:column;gap:4px;transition:background .15s}
+.cal .dy.off{opacity:.35}.cal .dy.today{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.cal .dy.over{background:rgba(255,199,5,.1)}
+.cal .dy .n{font-size:12px;font-weight:700;color:var(--mute);display:flex;justify-content:space-between}
+.cal .dy .n button{background:none;border:0;color:var(--mute);font-size:14px;padding:0 4px;line-height:1;opacity:0}
+.cal .dy:hover .n button{opacity:1}
+.ev{font-size:11.5px;padding:3px 7px;border-radius:8px;background:rgba(255,255,255,.1);border-left:3px solid var(--cc,#fff);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;font-weight:600}
+.ev.st{background:rgba(255,255,255,.05);font-weight:500;color:var(--mute);border-left-style:dashed}
+.ev.pub{opacity:.55;text-decoration:line-through}
+/* historias strip */
+.strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px}
+.sd{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:8px 6px;min-height:84px;display:flex;flex-direction:column;gap:4px;cursor:pointer;transition:background .15s}
+.sd:hover{background:rgba(255,255,255,.1)}
+.sd.today{border-color:var(--accent)}
+.sd.gap{border-color:rgba(255,125,125,.5);background:rgba(255,125,125,.06)}
+.sd .n{font-size:12px;font-weight:700;color:var(--mute);display:flex;justify-content:space-between}
+.sd .n small{font-weight:600;font-size:10px}
+.sd .h{font-size:10.5px;padding:2px 5px;border-radius:6px;background:rgba(255,255,255,.1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-left:2px solid var(--cc,#fff)}
+.sd .h.pub{opacity:.5}
+/* home */
+.hh{font-size:clamp(22px,3vw,36px);line-height:1.12;margin:6px 0 18px;letter-spacing:-.04em;font-family:var(--wide);font-weight:500}
+.hh em{font-style:normal;color:var(--accent)}
+.tile{display:flex;flex-direction:column;gap:6px;padding:18px 20px;border-radius:22px;text-decoration:none;color:var(--ink);position:relative;overflow:hidden;background:var(--glass);border:1px solid var(--line);box-shadow:var(--edge);cursor:pointer;transition:transform .2s}
+.tile:hover{transform:translateY(-2px)}
+.tile b{font-family:var(--display);font-size:30px;font-weight:600;line-height:1}
+.tile span{font-size:12.5px;color:var(--mute);font-weight:600}
+.tile.y{background:linear-gradient(135deg,#FFE25A,#FFC705 55%,#FFA63D);color:var(--accent-ink);border:0}.tile.y span{color:rgba(20,21,26,.7)}
+.tile.r{--tc:255,125,125}.tile.b{--tc:124,196,255}.tile.g{--tc:155,232,106}.tile.l{--tc:185,165,255}
+.tile.r,.tile.b,.tile.g,.tile.l{border:1px solid rgba(var(--tc),.38);background:linear-gradient(145deg,rgba(var(--tc),.32),rgba(var(--tc),.08) 55%,rgba(var(--tc),.14))}
+/* login */
+#login{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:16px}
+.lg{width:min(380px,100%);background:var(--glass),rgba(18,20,28,.7);border:1px solid var(--line);border-radius:34px;padding:30px 28px 26px;backdrop-filter:blur(40px);box-shadow:0 40px 120px rgba(0,0,0,.6),var(--edge);text-align:center;animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
+.lg img{width:72px;margin:0 auto 12px;display:block}
+.lg h1{font-size:22px;margin-bottom:4px}
+.lg p{color:var(--mute);margin:0 0 20px;font-size:14px}
+.dots{display:flex;justify-content:center;gap:14px;margin-bottom:10px}
+.dots i{width:14px;height:14px;border-radius:50%;border:2px solid var(--line);transition:all .15s}
+.dots i.f{background:var(--accent);border-color:var(--accent)}.dots i.e{background:var(--bad);border-color:var(--bad)}
+.perr{min-height:18px;font-size:12.5px;color:var(--bad);margin-bottom:8px}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.pad button{height:58px;border-radius:18px;border:1px solid var(--line);background:rgba(255,255,255,.07);font-family:var(--display);font-size:22px;font-weight:600;transition:background .12s,transform .1s}
+.pad button:active{background:var(--accent);color:var(--accent-ink);transform:scale(.95)}
+.pad button.e{background:transparent;border-color:transparent}
+.pad button.del{font-size:18px;color:var(--mute)}
+/* toast */
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);z-index:90;background:rgba(20,22,30,.95);border:1px solid var(--line);border-radius:99px;padding:10px 18px;font-weight:600;font-size:14px;opacity:0;pointer-events:none;transition:all .25s;box-shadow:0 20px 50px rgba(0,0,0,.5);display:flex;gap:8px;align-items:center;max-width:90vw}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+#toast i{width:9px;height:9px;border-radius:50%;background:var(--good)}
+#toast.err i{background:var(--bad)}#toast.warn i{background:var(--warn)}
+/* búsqueda */
+.sr{display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow:auto;margin-top:10px}
+.kbd{font-size:11px;color:var(--mute);border:1px solid var(--line);border-radius:6px;padding:1px 6px;margin-left:4px}
+/* costos */
+.svc{display:flex;gap:14px;align-items:flex-start;padding:14px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.svc:first-child{border-top:0}
+.svc .i{flex:1;min-width:220px}.svc .i b{display:block;font-size:14.5px}.svc .i small{color:var(--mute);display:block;margin-top:3px}
+.svc .p{width:220px;flex:none}
+.svc .p .in{text-align:right;font-family:var(--display);font-weight:600;font-size:17px}
+.svc .fx{display:flex;gap:6px;margin-top:6px;font-size:11.5px;color:var(--mute);justify-content:flex-end}
+.svc .fx b{color:var(--usd);font-weight:600}
+details.tk{margin-top:8px;font-size:13px;color:var(--mute)}details.tk summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:12.5px}
+details.tk p{white-space:pre-line;margin:8px 0 0}
+.prog{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mute)}
+.prog .bar{flex:1;margin:0}
+/* mobile */
+.mob-only{display:none}
+@media (max-width:960px){
+  .g4,.g3{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .g21,.g12{grid-template-columns:1fr}
+}
+@media (max-width:720px){
+  #app{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;margin:8px;gap:8px;height:calc(100% - 16px)}
+  .side{order:2;flex-direction:row;padding:6px;border-radius:24px;overflow-x:auto;overflow-y:hidden;gap:2px}
+  .logo,.sync{display:none}
+  .nav{flex-direction:row;flex:1;gap:0;min-width:max-content}
+  .nav hr{display:none}
+  .nav a{min-width:62px;padding:8px 2px 6px;font-size:9.5px;border-radius:14px}
+  main{border-radius:24px}
+  .top{padding:12px 14px 4px}
+  .top h1{font-size:20px;width:100%}
+  #view{padding:10px 14px 30px}
+  .g4,.g3,.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .md{padding:16px 14px;border-radius:20px}
+  .cal .dy{min-height:68px;padding:4px;border-radius:10px}
+  .cal .dy .n button{opacity:1}
+  .ev{font-size:10px;padding:2px 4px}
+  .board{grid-auto-columns:minmax(78vw,1fr)}
+  .hh{font-size:22px}
+  .mob-only{display:inline-flex}
+  .pc-only{display:none!important}
+}
+</style>
+</head>
+<body>
+
+<div id="login">
+  <div class="lg">
+    <img src="logo.png" alt="Contentive">
+    <h1>Panel Paula</h1>
+    <p>Ingresá tu PIN para entrar.</p>
+    <div class="dots" id="dots"><i></i><i></i><i></i><i></i></div>
+    <div class="perr" id="perr"></div>
+    <div class="pad" id="pad"></div>
+  </div>
+</div>
+
+<div id="app" style="display:none">
+  <aside class="side">
+    <div class="logo"><img src="logo.png" alt="Contentive"></div>
+    <nav class="nav" id="nav"></nav>
+    <div class="sync"><span class="dot" id="syncDot"></span><span id="syncTxt">—</span></div>
+  </aside>
+  <main>
+    <div class="top" id="top"></div>
+    <div id="view"></div>
+  </main>
+</div>
+
+<div id="toast"><i></i><span id="toastMsg"></span></div>
+<div id="modals"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════════════
+// PANEL PAULA · Contentive Studio · un solo archivo, sin librerías
+// ═══════════════════════════════════════════════════════════════════════════
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzITD_3CtWQ3_JQnRmiOmcf5tiJ4kcvwJuPuGcHd6mKUNcEnaz4oBawiqKFzDEcsIFS/exec';
+const PINS = { '0711': 'paula', '2510': 'pedro' };
+const NOMBRES = { paula: 'Paula', pedro: 'Pedro' };
+const WA_PEDRO = '5491135701336';
+const DRIVE_FOLDER = 'https://drive.google.com/drive/folders/1DcF4g8hmQjnZzzhTMaRlH91rMRlZzcRL';
+const SHEET_URL = 'https://docs.google.com/spreadsheets/d/1udQrKiicBw7Fnt-zTTcsURRiBDu7RWMOJPcKEl8RhLY/edit';
+
+const ESTADOS = [
+  { id: 'idea',           n: 'Ideas',            s: 'Idea' },
+  { id: 'crear',          n: 'Victoria crea',    s: 'Creando' },
+  { id: 'produccion',     n: 'En producción',    s: 'Producción' },
+  { id: 'edicion',        n: 'En edición',       s: 'Edición' },
+  { id: 'revision_pedro', n: 'Revisión Pedro',   s: 'Rev. Pedro' },
+  { id: 'cliente',        n: 'Con el cliente',   s: 'Cliente' },
+  { id: 'aprobado',       n: 'Aprobado',         s: 'Aprobado' },
+  { id: 'programado',     n: 'Programado',       s: 'Programado' },
+  { id: 'publicado',      n: 'Publicado',        s: 'Publicado' },
+  { id: 'medido',         n: 'Medido',           s: 'Medido' }
+];
+const EST = Object.fromEntries(ESTADOS.map(e => [e.id, e]));
+const TIPOS = { reel: 'Reel', carrusel: 'Carrusel', video_ia: 'Video IA', post: 'Post', youtube: 'YouTube', banner: 'Banner tienda', otro: 'Otro' };
+const REDES = { ig: 'Instagram', tt: 'TikTok', yt: 'YouTube', fb: 'Facebook' };
+const RESP = { paula: 'Paula', victoria: 'Victoria', daniela: 'Daniela', pedro: 'Pedro', editor: 'Editor/a', creador: 'Creador/a', cliente: 'Cliente' };
+const PRIO = { alta: 'Alta', media: 'Media', baja: 'Baja' };
+const TAREA_TIPO = { mensaje: 'Mensaje', revision: 'Revisión', publicar: 'Publicar', reunion: 'Reunión', otro: 'Otro' };
+const CATS_BIB = { plantilla: 'Plantillas de mensajes', checklist: 'Checklists', brief: 'Briefs', acceso: 'Accesos y links', nota: 'Notas' };
+
+const S = {
+  role: null, pin: null, loaded: false, online: true, lastSync: null,
+  data: { clientes: [], piezas: [], historias: [], campanas: [], resultados: [], tareas: [], facturas: [], biblioteca: [], config: [] },
+  costos: null, fx: null,
+  cliente: localStorage.getItem('pp_cli') || 'all',
+  mes: localStorage.getItem('pp_mes') || mesActual(),
+  view: 'hoy', q: '', registro: []
+};
+
+// ─── utils ────────────────────────────────────────────────────────────────
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+function h(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function hoy() { return fechaISO(new Date()); }
+function fechaISO(d) { const z = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); }
+function mesActual() { return hoy().slice(0, 7); }
+function mesSig(m, n = 1) { const [y, mm] = m.split('-').map(Number); const d = new Date(y, mm - 1 + n, 1); return fechaISO(d).slice(0, 7); }
+function nombreMes(m, corto) { const [y, mm] = m.split('-').map(Number); const n = new Date(y, mm - 1, 1).toLocaleDateString('es-AR', { month: corto ? 'short' : 'long', year: 'numeric' }); return n.charAt(0).toUpperCase() + n.slice(1); }
+function fmtF(iso, op) { if (!iso) return ''; const [y, m, d] = iso.slice(0, 10).split('-').map(Number); if (!y) return iso; const dt = new Date(y, m - 1, d); return dt.toLocaleDateString('es-AR', op || { weekday: 'short', day: 'numeric', month: 'short' }); }
+function diasEntre(a, b) { const A = new Date(a + 'T00:00'), B = new Date(b + 'T00:00'); return Math.round((B - A) / 864e5); }
+function sumD(iso, n) { const d = new Date(iso + 'T00:00'); d.setDate(d.getDate() + n); return fechaISO(d); }
+function num(n) { return Number(n || 0).toLocaleString('es-AR'); }
+function money(n) { return '$ ' + Math.round(Number(n || 0)).toLocaleString('es-AR'); }
+function uid(p) { return p + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function cli(id) { return S.data.clientes.find(c => c.id === id) || { id, nombre: id || '—', color: '#9AA3B2' }; }
+function cliColor(id) { return cli(id).color || '#9AA3B2'; }
+function cliN(id) { return cli(id).nombre; }
+function cfg(k, d = '') { const r = S.data.config.find(x => x.key === k); return r ? r.value : d; }
+function redesArr(s) { return String(s || '').split(',').map(x => x.trim()).filter(Boolean); }
+function redesHtml(s) { const a = redesArr(s); return a.length ? '<span class="rn">' + a.map(r => `<i class="${r}">${r.toUpperCase()}</i>`).join('') + '</span>' : ''; }
+function esSel(id) { return S.cliente === 'all' || S.cliente === id; }
+function clientesActivos() { return S.data.clientes.filter(c => c.activo !== '0' && c.activo !== 'false'); }
+function sortBy(arr, f, desc) { return [...arr].sort((a, b) => { const x = f(a), y = f(b); return (x > y ? 1 : x < y ? -1 : 0) * (desc ? -1 : 1); }); }
+function copiar(txt, msg) { navigator.clipboard.writeText(txt).then(() => toast(msg || 'Copiado ✓')).catch(() => { const t = document.createElement('textarea'); t.value = txt; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); toast(msg || 'Copiado ✓'); }); }
+function wa(num, txt) { return 'https://wa.me/' + num + '?text=' + encodeURIComponent(txt); }
+function toast(msg, kind) { const t = $('#toast'); $('#toastMsg').textContent = msg; t.className = 'on ' + (kind || ''); clearTimeout(toast._t); toast._t = setTimeout(() => t.className = '', 2600); }
+function dl(nombre, contenido, mime) { const b = new Blob(['﻿' + contenido], { type: mime || 'text/plain;charset=utf-8' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = nombre; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+function csvCell(v) { v = String(v ?? ''); return /[",\n;]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+function sel(opts, val, ph) { return (ph ? `<option value="">${h(ph)}</option>` : '') + Object.entries(opts).map(([k, v]) => `<option value="${h(k)}" ${k === val ? 'selected' : ''}>${h(v)}</option>`).join(''); }
+function selCli(val, ph) { return sel(Object.fromEntries(clientesActivos().map(c => [c.id, c.nombre])), val, ph); }
+function driveView(url) { const m = String(url || '').match(/[-\w]{25,}/); return m ? 'https://drive.google.com/uc?export=view&id=' + m[0] : url; }
+function linkDrivePublico(url) { const m = String(url || '').match(/[-\w]{25,}/); return m ? 'https://drive.google.com/uc?export=download&id=' + m[0] : url; }
+function esUrl(s) { return /^https?:\/\//i.test(String(s || '')); }
+function hace(ts) { if (!ts) return ''; const d = new Date(ts); const m = Math.round((Date.now() - d) / 6e4); if (m < 1) return 'recién'; if (m < 60) return 'hace ' + m + ' min'; const hh = Math.round(m / 60); if (hh < 24) return 'hace ' + hh + ' h'; return 'hace ' + Math.round(hh / 24) + ' d'; }
+
+// ─── API ──────────────────────────────────────────────────────────────────
+const api = {
+  async get(params) {
+    const u = new URL(SCRIPT_URL); u.searchParams.set('pin', S.pin); Object.entries(params || {}).forEach(([k, v]) => u.searchParams.set(k, v));
+    const r = await fetch(u.toString(), { cache: 'no-store' }); const j = await r.json(); if (!j.ok) throw new Error(j.error || 'Error'); return j;
+  },
+  async post(body) {
+    const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify(Object.assign({ pin: S.pin }, body)) });
+    const j = await r.json(); if (!j.ok) throw new Error(j.error || 'Error'); return j;
+  }
+};
+const cola = [];
+let enviando = false;
+async function flush() {
+  if (enviando || !cola.length) return; enviando = true; setSync('busy');
+  while (cola.length) {
+    const job = cola[0];
+    try { const res = await api.post(job.body); cola.shift(); job.ok && job.ok(res); setSync('ok'); }
+    catch (e) { console.warn(e); setSync('off'); toast('No se pudo guardar: ' + e.message, 'err'); job.fail && job.fail(e); cola.shift(); }
+  }
+  enviando = false;
+}
+function enviar(body, ok, fail) { cola.push({ body, ok, fail }); flush(); }
+function setSync(st) {
+  const d = $('#syncDot'), t = $('#syncTxt'); if (!d) return;
+  d.className = 'dot ' + st; t.textContent = st === 'ok' ? 'Guardado' : st === 'busy' ? 'Guardando…' : st === 'off' ? 'Sin conexión' : '—';
+  if (st === 'ok') S.lastSync = new Date();
+}
+
+// Escritura local primero, servidor después
+function save(col, row, silent) {
+  const list = S.data[col];
+  const key = col === 'config' ? 'key' : 'id';
+  if (!row[key]) row[key] = uid({ clientes: 'c', piezas: 'p', historias: 'h', campanas: 'k', resultados: 'r', tareas: 't', facturas: 'f', biblioteca: 'b' }[col] || 'x');
+  const i = list.findIndex(x => x[key] === row[key]);
+  const now = new Date().toISOString().slice(0, 19);
+  row.updated = now; if (i < 0 && !row.created) row.created = now;
+  if (i >= 0) list[i] = Object.assign({}, list[i], row); else list.push(Object.assign({}, row));
+  enviar({ action: 'upsert', col, row }, null, null);
+  if (!silent) toast('Guardado ✓');
+  return row[key];
+}
+function del(col, id) {
+  const list = S.data[col]; const i = list.findIndex(x => x.id === id); if (i >= 0) list.splice(i, 1);
+  enviar({ action: 'delete', col, id });
+}
+async function cargarTodo(silencioso) {
+  setSync('busy');
+  try {
+    const j = await api.get({ action: 'all' });
+    Object.assign(S.data, j.data); S.loaded = true; S.online = true; setSync('ok');
+    if (!silencioso) toast('Datos al día ✓');
+  } catch (e) { S.online = false; setSync('off'); if (!silencioso) toast('No pude cargar: ' + e.message, 'err'); }
+}
+async function subirArchivo(file, folder) {
+  if (!file) return null;
+  if (file.size > 25 * 1024 * 1024) throw new Error('El archivo pesa más de 25 MB. Subilo a Drive y pegá el link.');
+  const b64 = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(file); });
+  const j = await api.post({ action: 'upload', folder, name: file.name, mime: file.type, base64: b64 });
+  return j.file;
+}
+
+// ─── login ────────────────────────────────────────────────────────────────
+let pinBuf = '';
+function buildPad() {
+  const p = $('#pad'); p.innerHTML = '';
+  ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫'].forEach(k => {
+    const b = document.createElement('button');
+    if (k === '') { b.className = 'e'; b.disabled = true; }
+    else if (k === '⌫') { b.className = 'del'; b.textContent = k; b.onclick = () => { pinBuf = pinBuf.slice(0, -1); paintDots(); }; }
+    else { b.textContent = k; b.onclick = () => pinKey(k); }
+    p.appendChild(b);
+  });
+  document.addEventListener('keydown', e => { if ($('#login').style.display === 'none') return; if (/^\d$/.test(e.key)) pinKey(e.key); if (e.key === 'Backspace') { pinBuf = pinBuf.slice(0, -1); paintDots(); } });
+}
+function paintDots(err) { $$('#dots i').forEach((d, i) => { d.className = err ? 'e' : (i < pinBuf.length ? 'f' : ''); }); }
+function pinKey(k) { if (pinBuf.length >= 4) return; pinBuf += k; paintDots(); if (pinBuf.length === 4) setTimeout(checkPin, 120); }
+function checkPin() {
+  const role = PINS[pinBuf];
+  if (role) { entrar(pinBuf, role); }
+  else { paintDots(true); $('#perr').textContent = 'PIN incorrecto. Probá de nuevo.'; setTimeout(() => { pinBuf = ''; paintDots(); $('#perr').textContent = ''; }, 900); }
+}
+async function entrar(pin, role) {
+  S.pin = pin; S.role = role; localStorage.setItem('pp_pin', pin);
+  $('#login').style.display = 'none'; $('#app').style.display = '';
+  buildNav(); renderTop(); $('#view').innerHTML = '<div class="empty">Cargando tus datos…</div>';
+  await cargarTodo(true);
+  fetch('https://dolarapi.com/v1/dolares/oficial').then(r => r.json()).then(j => { S.fx = j.venta; }).catch(() => {});
+  route();
+  setInterval(() => { if (!cola.length && !enviando && document.visibilityState === 'visible') cargarTodo(true).then(() => { if (!$('.ov')) render(); }); }, 180000);
+}
+function salir() { localStorage.removeItem('pp_pin'); location.hash = ''; location.reload(); }
+
+// ─── navegación ───────────────────────────────────────────────────────────
+const ICON = {
+  hoy: '<path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/><circle cx="12" cy="12" r="4"/>',
+  tablero: '<rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="10" rx="1.5"/><rect x="17" y="4" width="4" height="13" rx="1.5"/>',
+  calendario: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  historias: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5"/>',
+  campanas: '<path d="M4 15V9l10-5v16L4 15z"/><path d="M14 10a3 3 0 0 1 0 4M18 8a7 7 0 0 1 0 8"/>',
+  resultados: '<path d="M4 20h16M6 16l4-5 4 3 5-7"/>',
+  clientes: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/>',
+  tareas: '<path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>',
+  facturas: '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 13h6M9 17h6"/>',
+  biblioteca: '<path d="M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v16l-8-4-8 4z"/>',
+  costos: '<circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5h3.5a1.75 1.75 0 0 1 0 3.5H10a1.75 1.75 0 0 0 0 3.5h4.5"/>',
+  registro: '<path d="M12 8v4l3 2"/><circle cx="12" cy="12" r="9"/>'
+};
+const VIEWS = [
+  { id: 'hoy', n: 'Hoy' }, { id: 'tablero', n: 'Tablero' }, { id: 'calendario', n: 'Calendario' }, { id: 'historias', n: 'Historias' },
+  { id: 'campanas', n: 'Campañas' }, { id: 'resultados', n: 'Resultados' }, { id: 'clientes', n: 'Clientes' }, { id: 'tareas', n: 'Tareas' },
+  { id: 'facturas', n: 'Facturas' }, { id: 'biblioteca', n: 'Biblioteca' }, { id: 'costos', n: 'Mis tarifas' }, { id: 'registro', n: 'Registro', solo: 'pedro' }
+];
+function buildNav() {
+  const n = $('#nav'); n.innerHTML = '';
+  VIEWS.forEach((v, i) => {
+    if (v.solo && v.solo !== S.role) return;
+    if (i === 4 || i === 8) n.insertAdjacentHTML('beforeend', '<hr>');
+    n.insertAdjacentHTML('beforeend', `<a href="#${v.id}" data-v="${v.id}"><svg viewBox="0 0 24 24">${ICON[v.id]}</svg>${v.n}<span class="badge" id="bd-${v.id}"></span></a>`);
+  });
+}
+function badges() {
+  const t = hoy();
+  const at = S.data.piezas.filter(p => esSel(p.cliente_id) && p.fecha_publica && p.fecha_publica < t && !['publicado', 'medido'].includes(p.estado)).length;
+  const tt = S.data.tareas.filter(x => x.hecho !== '1' && x.vence && x.vence <= t).length;
+  const fp = S.role === 'pedro' ? S.data.facturas.filter(f => f.estado !== 'pagada').length : 0;
+  const set = (id, v) => { const e = $('#bd-' + id); if (e) e.textContent = v || ''; };
+  set('tablero', at); set('tareas', tt); set('facturas', fp);
+}
+function route() {
+  const hsh = (location.hash || '#hoy').slice(1).split('/');
+  S.view = VIEWS.find(v => v.id === hsh[0]) ? hsh[0] : 'hoy';
+  S.param = hsh[1] || '';
+  $$('#nav a').forEach(a => a.classList.toggle('on', a.dataset.v === S.view));
+  render();
+}
+window.addEventListener('hashchange', route);
+function render() {
+  if (!S.pin) return;
+  renderTop(); badges();
+  const v = $('#view'); v.scrollTop = 0;
+  const fn = { hoy: vHoy, tablero: vTablero, calendario: vCalendario, historias: vHistorias, campanas: vCampanas, resultados: vResultados, clientes: vClientes, tareas: vTareas, facturas: vFacturas, biblioteca: vBiblioteca, costos: vCostos, registro: vRegistro }[S.view];
+  try { v.innerHTML = fn(); if (window['after_' + S.view]) window['after_' + S.view](); }
+  catch (e) { console.error(e); v.innerHTML = `<div class="banner">Algo falló al dibujar esta pantalla: ${h(e.message)}</div>`; }
+}
+function renderTop() {
+  const t = $('#top'); const vw = VIEWS.find(v => v.id === S.view) || VIEWS[0];
+  const conCliente = !['facturas', 'costos', 'registro', 'biblioteca', 'clientes'].includes(S.view);
+  const conMes = ['tablero', 'calendario', 'historias', 'campanas', 'resultados'].includes(S.view);
+  t.innerHTML = `
+    <h1>${h(vw.n)}</h1>
+    ${conCliente ? `<div class="seg" id="segCli"><button class="${S.cliente === 'all' ? 'on' : ''}" onclick="setCli('all')">Todos</button>${clientesActivos().map(c => `<button data-c="1" style="--cc:${h(c.color)}" class="${S.cliente === c.id ? 'on' : ''}" onclick="setCli('${h(c.id)}')">${h(c.nombre.split(' ').pop())}</button>`).join('')}</div>` : ''}
+    ${conMes ? `<div class="period"><button onclick="setMes(-1)">‹</button><b>${h(nombreMes(S.mes, true))}</b><button onclick="setMes(1)">›</button></div>` : ''}
+    <button class="btn sm" onclick="buscar()">Buscar <span class="kbd pc-only">Ctrl K</span></button>
+    <button class="btn sm" onclick="statusSemanal()">Status</button>
+    <a class="btn sm pc-only" href="${h(cfg('metricool_url', 'https://app.metricool.com/'))}" target="_blank" rel="noopener">Metricool ↗</a>
+    <span class="who" title="Salir" onclick="salir()"><i>${S.role === 'pedro' ? 'PD' : 'PA'}</i>${NOMBRES[S.role]}</span>`;
+}
+function setCli(c) { S.cliente = c; localStorage.setItem('pp_cli', c); render(); }
+function setMes(n) { S.mes = mesSig(S.mes, n); localStorage.setItem('pp_mes', S.mes); render(); }
+
+// ─── modal ────────────────────────────────────────────────────────────────
+function modal(html, opts = {}) {
+  const ov = document.createElement('div'); ov.className = 'ov';
+  ov.innerHTML = `<div class="md ${opts.sm ? 'sm' : ''}" role="dialog">${html}</div>`;
+  ov.addEventListener('mousedown', e => { if (e.target === ov && !opts.fijo) cerrar(ov); });
+  $('#modals').appendChild(ov);
+  const esc = e => { if (e.key === 'Escape') { cerrar(ov); document.removeEventListener('keydown', esc); } };
+  document.addEventListener('keydown', esc);
+  setTimeout(() => { const f = ov.querySelector('[autofocus]'); f && f.focus(); }, 30);
+  return ov;
+}
+function cerrar(ov) { ov = ov || $$('.ov').pop(); ov && ov.remove(); }
+function cerrarTodo() { $$('.ov').forEach(o => o.remove()); }
+function fv(ov, name) { const e = ov.querySelector(`[name="${name}"]`); if (!e) return ''; if (e.type === 'checkbox') return e.checked ? '1' : '0'; return e.value.trim(); }
+function fvCks(ov, name) { return $$(`input[name="${name}"]:checked`, ov).map(x => x.value).join(','); }
+function confirmar(msg, ok) {
+  const ov = modal(`<h2>Confirmar</h2><p>${h(msg)}</p><div class="ft"><button class="btn ghost" data-x>Cancelar</button><button class="btn pri" data-ok>Sí, dale</button></div>`, { sm: true });
+  ov.querySelector('[data-x]').onclick = () => cerrar(ov); ov.querySelector('[data-ok]').onclick = () => { cerrar(ov); ok(); };
+}
+function pedir(titulo, campos, ok, extra) {
+  const ov = modal(`<h2>${h(titulo)}<button class="x" data-x>×</button></h2><div class="fr">${campos}</div>${extra || ''}<div class="ft"><button class="btn ghost" data-x>Cancelar</button><button class="btn pri" data-ok>Guardar</button></div>`, { sm: true });
+  $$('[data-x]', ov).forEach(b => b.onclick = () => cerrar(ov));
+  ov.querySelector('[data-ok]').onclick = () => { if (ok(ov) !== false) cerrar(ov); };
+  ov.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA') { e.preventDefault(); ov.querySelector('[data-ok]').click(); } });
+  return ov;
+}
+function F(label, inner, cls) { return `<label class="f ${cls || ''}"><span>${h(label)}</span>${inner}</label>`; }
+function I(name, val, type, extra) { return `<input class="in" name="${name}" type="${type || 'text'}" value="${h(val ?? '')}" ${extra || ''}>`; }
+function T(name, val, rows) { return `<textarea class="in" name="${name}" rows="${rows || 3}">${h(val ?? '')}</textarea>`; }
+function SEL(name, opts, val, ph) { return `<select class="in" name="${name}">${sel(opts, val, ph)}</select>`; }
+function CKS(name, opts, val) { const a = redesArr(val); return `<div class="cks">${Object.entries(opts).map(([k, v]) => `<label><input type="checkbox" name="${name}" value="${k}" ${a.includes(k) ? 'checked' : ''}>${h(v)}</label>`).join('')}</div>`; }
+
+// ─── búsqueda global ──────────────────────────────────────────────────────
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); buscar(); } });
+function buscar() {
+  const ov = modal(`<h2>Buscar<button class="x" data-x>×</button></h2><input class="in" id="qq" placeholder="Pieza, tarea, cliente, plantilla…" autofocus><div class="sr" id="sr"></div>`, { sm: true });
+  ov.querySelector('[data-x]').onclick = () => cerrar(ov);
+  const q = ov.querySelector('#qq'), out = ov.querySelector('#sr');
+  q.oninput = () => {
+    const s = q.value.trim().toLowerCase(); if (s.length < 2) { out.innerHTML = ''; return; }
+    const hits = [];
+    S.data.piezas.forEach(p => { if ((p.titulo + ' ' + p.copy + ' ' + p.hashtags).toLowerCase().includes(s)) hits.push({ k: 'Pieza', t: p.titulo, s: cliN(p.cliente_id) + ' · ' + (EST[p.estado] || {}).n + ' · ' + fmtF(p.fecha_publica), go: () => editarPieza(p.id) }); });
+    S.data.tareas.forEach(t => { if (t.texto.toLowerCase().includes(s)) hits.push({ k: 'Tarea', t: t.texto, s: fmtF(t.vence), go: () => { location.hash = '#tareas'; } }); });
+    S.data.biblioteca.forEach(b => { if ((b.titulo + ' ' + b.contenido).toLowerCase().includes(s)) hits.push({ k: 'Biblioteca', t: b.titulo, s: CATS_BIB[b.categoria] || '', go: () => abrirBib(b.id) }); });
+    S.data.clientes.forEach(c => { if ((c.nombre + ' ' + c.notas + ' ' + c.no_decir).toLowerCase().includes(s)) hits.push({ k: 'Cliente', t: c.nombre, s: c.plan || '', go: () => fichaCliente(c.id) }); });
+    S.data.campanas.forEach(c => { if ((c.nombre + ' ' + c.objetivo).toLowerCase().includes(s)) hits.push({ k: 'Campaña', t: c.nombre, s: cliN(c.cliente_id) + ' · ' + c.mes, go: () => editarCampana(c.id) }); });
+    out.innerHTML = hits.slice(0, 30).map((x, i) => `<div class="row click" data-i="${i}"><span class="pill mute">${x.k}</span><div class="t"><b>${h(x.t)}</b><small>${h(x.s)}</small></div></div>`).join('') || '<div class="empty">Nada por acá.</div>';
+    $$('[data-i]', out).forEach(r => r.onclick = () => { cerrar(ov); hits[+r.dataset.i].go(); });
+  };
+}
+
+// ─── arranque ─────────────────────────────────────────────────────────────
+buildPad();
+(function init() {
+  if (SCRIPT_URL.startsWith('__')) { $('#perr').textContent = 'Falta conectar el panel (URL del script).'; }
+  const p = localStorage.getItem('pp_pin');
+  if (p && PINS[p]) entrar(p, PINS[p]);
+})();
+
+// ─── ESTRUCTURA: 4 BLOQUES ──────────────────────────────────────────────────
+const SECTIONS = [
+  {
+    id: 'community_actual',
+    name: 'Community Management — Cuentas Actuales',
+    type: 'simple',
+    note: 'Tarifa mensual por cuenta activa. El volumen y canales de cada cuenta está documentado abajo.',
+    services: [
+      {
+        id: 'cm_donna',
+        name: 'Panadería Venezolana Donna',
+        cuenta: 'Donna',
+        badge: 'Plan transitorio',
+        desc: '5 reels/TikToks por mes · 16 bloques de historias interdiarias · Instagram + TikTok. Plan transitorio — cambia el próximo mes.',
+        tasks: `Lo que hacés vos en este servicio:
+
+Recibís el contenido ya aprobado (diseños de Daniela, copys de Victoria, videos de Orianna) y lo programás según el calendario editorial. Hacés seguimiento de que cada publicación salga en tiempo y forma.
+
+Gestionás la comunidad: respondés comentarios e interacciones con el tono de voz de la marca y mantenés la cuenta activa. Sos la última etapa del proceso productivo.
+
+Volumen actual: 5 reels/TikToks al mes + 16 bloques de historias interdiarias (Instagram + TikTok). Este plan es transitorio y va a cambiar el próximo mes.`
+      },
+      {
+        id: 'cm_seklou',
+        name: 'Seklou',
+        cuenta: 'Seklou',
+        badge: 'Incluye YouTube',
+        desc: '8 reels/TikToks por mes · 16 bloques de historias interdiarias · Instagram + TikTok + YouTube (los mismos 8 reels subidos al canal).',
+        tasks: `Lo que hacés vos en este servicio:
+
+Recibís el contenido ya aprobado y lo programás según el calendario editorial en Instagram, TikTok y YouTube. Hacés seguimiento de que cada publicación salga en tiempo y forma en los tres canales.
+
+Gestionás la comunidad: respondés comentarios e interacciones en todos los canales con el tono de voz de la marca.
+
+Volumen: 8 reels/TikToks al mes + 16 bloques de historias interdiarias + los mismos 8 reels subidos y gestionados en YouTube. Por eso tu tarifa acá es mayor que en Donna.`
+      },
+      {
+        id: 'cm_tecnotips',
+        name: 'TecnoTips',
+        cuenta: 'TecnoTips',
+        badge: 'Incluye YouTube',
+        desc: '8 reels/TikToks por mes · 16 bloques de historias interdiarias · Instagram + TikTok + YouTube (los mismos 8 reels subidos al canal).',
+        tasks: `Lo que hacés vos en este servicio:
+
+Recibís el contenido ya aprobado y lo programás según el calendario editorial en Instagram, TikTok y YouTube. Hacés seguimiento de que cada publicación salga en tiempo y forma en los tres canales.
+
+Gestionás la comunidad: respondés comentarios e interacciones en todos los canales con el tono de voz de la marca.
+
+Volumen: 8 reels/TikToks al mes + 16 bloques de historias interdiarias + los mismos 8 reels subidos y gestionados en YouTube. Por eso tu tarifa acá es mayor que en Donna.`
+      }
+    ]
+  },
+  {
+    id: 'community_nuevos',
+    name: 'Community Management — Cuentas Nuevas',
+    type: 'catalog',
+    note: 'Todos los packs incluyen 16 bloques de historias interdiarias. Los adicionales (historias diarias y YouTube) se suman aparte según lo que requiera cada cliente.',
+    packs: [
+      { key: 'inicial', label: 'Inicial — x4 reels/mes',  hint: 'Instagram + TikTok · 1 publicación semanal por red' },
+      { key: 'basico',  label: 'Básico — x8 reels/mes',   hint: 'Instagram + TikTok · 2 publicaciones semanales por red' },
+      { key: 'avanzado',label: 'Avanzado — x12 reels/mes',hint: 'Instagram + Facebook + TikTok · 3 publicaciones semanales' },
+      { key: 'premium', label: 'Premium — x16 reels/mes', hint: 'Instagram + Facebook + TikTok · 4 publicaciones semanales' },
+      { key: 'ultra',   label: 'Ultra — x20 reels/mes',   hint: 'Instagram + Facebook + TikTok · 5 publicaciones semanales' }
+    ],
+    adicionales: [
+      {
+        id: 'adicional_historias_diarias',
+        name: 'Adicional — Historias Diarias',
+        badge: 'Add-on',
+        desc: 'El cliente solicita historias todos los días del mes (en vez de interdiarias). Precio adicional sobre cualquier pack.'
+      },
+      {
+        id: 'adicional_youtube',
+        name: 'Adicional — Gestión de YouTube',
+        badge: 'Add-on',
+        desc: 'Subir y gestionar los mismos videos del pack en YouTube (programación + comunidad del canal). Precio adicional sobre cualquier pack.'
+      }
+    ],
+    // Para el progreso, los "servicios" son los 5 packs + 2 adicionales
+    services: [
+      { id: 'pack_inicial' },
+      { id: 'pack_basico' },
+      { id: 'pack_avanzado' },
+      { id: 'pack_premium' },
+      { id: 'pack_ultra' },
+      { id: 'adicional_historias_diarias' },
+      { id: 'adicional_youtube' }
+    ]
+  },
+  {
+    id: 'meta_ads',
+    name: 'Meta Ads — Gestión de Pauta Digital',
+    type: 'simple',
+    note: 'Servicio gestionado internamente. No incluye el presupuesto publicitario (ad spend) — lo administra el cliente directo en su cuenta de Meta.',
+    services: [
+      {
+        id: 'meta_ads_setup',
+        name: 'Setup Avanzado de Campaña',
+        badge: 'One-time',
+        desc: 'Configuración completa del gestor de anuncios: estructura de campañas, conjuntos, segmentación de audiencias, objetivos y píxel de Meta.',
+        tasks: `Lo que hacés vos en este servicio:
+
+Configurás de cero (o reestructurás) la cuenta publicitaria del cliente: arquitectura de campañas y conjuntos de anuncios, segmentación de audiencias (intereses, comportamientos, lookalikes, retargeting), definición de objetivos y configuración técnica del píxel de Meta.
+
+Es un trabajo de una sola vez — la base sobre la que después corre la gestión mensual.`
+      },
+      {
+        id: 'meta_ads_gestion',
+        name: 'Gestión de Performance',
+        badge: 'Mensual',
+        desc: 'Administración mensual activa: monitoreo de CPM/CPC/CTR/ROAS/costo por lead, optimización de segmentaciones, ajuste de presupuestos y A/B testing. Incluye informe mensual.',
+        tasks: `Lo que hacés vos en este servicio:
+
+Administrás las campañas en curso mes a mes: monitoreás las métricas clave (CPM, CPC, CTR, ROAS, costo por lead), optimizás segmentaciones según el rendimiento real, reasignás presupuesto entre conjuntos y corrés pruebas A/B de creatividades.
+
+Entregás un informe mensual de resultados con los hallazgos y los ajustes que hiciste.`
+      },
+      {
+        id: 'meta_ads_escalado',
+        name: 'Gestión de Escalado',
+        badge: 'Mensual',
+        desc: 'Para cuentas con historial y resultados probados que buscan aumentar presupuesto sin perder eficiencia. Escalado vertical y horizontal, expansión de audiencias.',
+        tasks: `Lo que hacés vos en este servicio:
+
+Tomás una cuenta con historial y resultados probados y diseñás la estrategia para subir presupuesto sin perder eficiencia: escalado vertical (más presupuesto en lo que ya funciona) y horizontal (nuevas audiencias y formatos).`
+      },
+      {
+        id: 'meta_ads_auditoria',
+        name: 'Auditoría de Cuenta Publicitaria',
+        badge: 'One-time',
+        desc: 'Revisión diagnóstica de una cuenta existente: estructura, segmentaciones, creatividades, métricas históricas y eficiencia del presupuesto. Entregás informe con hallazgos y recomendaciones.',
+        tasks: `Lo que hacés vos en este servicio:
+
+Revisás una cuenta publicitaria de punta a punta: estructura, segmentaciones, creatividades en curso, métricas históricas y si el presupuesto se está usando bien.
+
+Entregás un informe con hallazgos concretos y recomendaciones — sirve como diagnóstico previo a contratar gestión continua.`
+      }
+    ]
+  },
+  {
+    id: 'email_marketing',
+    name: 'Email Marketing',
+    type: 'simple',
+    note: 'Servicio gestionado internamente. No incluye el costo de la plataforma (Mailchimp, Brevo, HubSpot, etc.) — lo paga el cliente directo.',
+    services: [
+      {
+        id: 'email_setup',
+        name: 'Setup Básico',
+        badge: 'One-time',
+        desc: 'Configuración inicial de la plataforma: listas, segmentaciones, formularios de suscripción, configuración técnica de dominio (SPF/DKIM) y plantilla base de marca.',
+        tasks: `Lo que hacés vos en este servicio:
+
+Configurás de cero la plataforma de email marketing que use el cliente: estructura de listas, segmentaciones base, formularios de suscripción, configuración técnica de dominio (SPF, DKIM) y diseño de la plantilla base con la identidad de la marca.
+
+Es un trabajo de una sola vez al inicio de la relación con el canal.`
+      },
+      {
+        id: 'email_gestion',
+        name: 'Gestión Mensual',
+        badge: 'Mensual',
+        desc: 'Planificación, redacción, diseño y envío de los emails del mes. Incluye monitoreo de apertura/clics/bajas e informe mensual.',
+        tasks: `Lo que hacés vos en este servicio:
+
+Definís los temas de cada envío, redactás el contenido, lo diseñás con la plantilla de marca y configurás el envío. Monitoreás las métricas (tasa de apertura, clics, bajas) y entregás un informe mensual de resultados.`
+      },
+      {
+        id: 'email_secuencia',
+        name: 'Secuencia Automatizada',
+        badge: 'One-time',
+        desc: 'Diseño e implementación de una secuencia de emails automáticos activada por una acción del usuario (suscripción, descarga, compra, abandono de carrito, etc.).',
+        tasks: `Lo que hacés vos en este servicio:
+
+Diseñás el mapa del flujo completo, redactás cada email, configurás los triggers y los tiempos de envío, y hacés el monitoreo post-lanzamiento para confirmar que todo dispare correctamente.
+
+Es un trabajo de una sola vez por secuencia — después corre sola.`
+      }
+    ]
+  }
+];
+
+
+// ═══════════════════════════════════════════════════════════════════════════
+// VISTAS · Hoy, Tablero, Calendario, Historias
+// ═══════════════════════════════════════════════════════════════════════════
+function piezasSel() { return S.data.piezas.filter(p => esSel(p.cliente_id)); }
+function piezasMes() { return piezasSel().filter(p => (p.mes || (p.fecha_publica || '').slice(0, 7)) === S.mes); }
+function atrasada(p) { return p.fecha_publica && p.fecha_publica < hoy() && !['publicado', 'medido'].includes(p.estado); }
+function esperando(p) { return ['cliente', 'revision_pedro'].includes(p.estado) && p.updated && diasEntre(p.updated.slice(0, 10), hoy()) >= 3; }
+
+// ─── HOY ──────────────────────────────────────────────────────────────────
+function vHoy() {
+  const t = hoy(); const nombre = NOMBRES[S.role];
+  const hora = new Date().getHours(); const saludo = hora < 13 ? 'Buen día' : hora < 20 ? 'Buenas tardes' : 'Buenas noches';
+  const pz = piezasSel();
+  const hoyPub = pz.filter(p => p.fecha_publica === t && !['publicado', 'medido'].includes(p.estado));
+  const hoyHist = S.data.historias.filter(x => esSel(x.cliente_id) && x.fecha === t && x.estado !== 'publicada');
+  const atras = pz.filter(atrasada);
+  const esp = pz.filter(esperando);
+  const aprob = pz.filter(p => p.estado === 'aprobado');
+  const tareasHoy = S.data.tareas.filter(x => x.hecho !== '1' && x.vence && x.vence <= t);
+  const prox = pz.filter(p => p.fecha_publica > t && p.fecha_publica <= sumD(t, 7) && !['publicado', 'medido'].includes(p.estado));
+  const sugeridas = sugerencias();
+  const fac = S.role === 'pedro' ? S.data.facturas.filter(f => f.estado !== 'pagada') : [];
+  return `
+  <div class="hh">${saludo}, <em>${nombre}</em>. ${hoyPub.length + hoyHist.length ? `Hoy salen <em>${hoyPub.length + hoyHist.length}</em> publicaciones.` : 'Hoy no hay publicaciones programadas.'}</div>
+  <div class="grid g4">
+    <div class="tile y" onclick="location.hash='#calendario'"><b>${hoyPub.length + hoyHist.length}</b><span>Publicar hoy · ${hoyPub.length} piezas · ${hoyHist.length} historias</span></div>
+    <div class="tile ${atras.length ? 'r' : 'g'}" onclick="location.hash='#tablero'"><b>${atras.length}</b><span>Atrasadas (pasó la fecha y no salieron)</span></div>
+    <div class="tile b" onclick="location.hash='#tablero'"><b>${esp.length}</b><span>Esperando respuesta hace 3+ días</span></div>
+    <div class="tile l" onclick="location.hash='#tareas'"><b>${tareasHoy.length}</b><span>Tareas para hoy</span></div>
+  </div>
+  ${fac.length ? `<div class="banner" style="margin-top:14px">💸 Tenés <b>${fac.length}</b> factura${fac.length > 1 ? 's' : ''} de Paula sin comprobante de pago. <a href="#facturas">Ir a Facturas</a></div>` : ''}
+  ${!S.data.piezas.length ? `<div class="banner info" style="margin-top:14px">El tablero está vacío. Empezá por <a href="#clientes">completar las fichas de cada cliente</a> y después cargá el plan del mes en <a href="#tablero">Tablero</a> (podés pegar varias piezas de una).</div>` : ''}
+  <div class="grid g21" style="margin-top:14px">
+    <div>
+      <div class="card"><h3>Publicar hoy <span class="sp"></span><button class="btn xs" onclick="location.hash='#calendario'">Calendario</button></h3>
+        <div class="list">${hoyPub.length ? hoyPub.map(p => rowPieza(p, true)).join('') : '<div class="empty">Nada para publicar hoy.</div>'}
+        ${hoyHist.map(x => `<div class="row click" onclick="editarHistoria('${x.id}')"><span class="d" style="background:${cliColor(x.cliente_id)}22"><small>${h(x.hora || 'hist')}</small>HIST</span><div class="t"><b>${h(x.titulo || 'Historia')}</b><small>${h(cliN(x.cliente_id))} · ${h(x.tipo || '')}</small></div><div class="bt"><button class="btn xs" onclick="event.stopPropagation();marcarHistoria('${x.id}')">Publicada ✓</button></div></div>`).join('')}
+        </div>
+      </div>
+      <div class="card" style="margin-top:14px"><h3>Atrasadas y esperando</h3>
+        <div class="list">${[...atras, ...esp.filter(p => !atras.includes(p))].slice(0, 12).map(p => rowPieza(p)).join('') || '<div class="empty">Todo al día 🙌</div>'}</div>
+      </div>
+      <div class="card" style="margin-top:14px"><h3>Próximos 7 días <span class="pill mute sp">${prox.length}</span></h3>
+        <div class="list">${sortBy(prox, p => p.fecha_publica + (p.hora || '')).slice(0, 15).map(p => rowPieza(p)).join('') || '<div class="empty">Sin publicaciones la semana que viene. ¿Está cargado el plan?</div>'}</div>
+      </div>
+    </div>
+    <div>
+      <div class="card"><h3>Tareas de hoy <button class="btn xs" onclick="nuevaTarea()">+ Tarea</button></h3>
+        <div class="list">${tareasHoy.slice(0, 10).map(rowTarea).join('') || '<div class="empty">Sin tareas pendientes para hoy.</div>'}</div>
+      </div>
+      <div class="card" style="margin-top:14px"><h3>Te conviene hacer <span class="pill acc sp">auto</span></h3>
+        <div class="list">${sugeridas.map(s => `<div class="row"><span class="d acc"><small>${h(s.k)}</small>${s.n}</span><div class="t"><b>${h(s.t)}</b><small>${h(s.s)}</small></div>${s.go ? `<div class="bt"><button class="btn xs" onclick="${s.go}">${h(s.b || 'Ver')}</button></div>` : ''}</div>`).join('') || '<div class="empty">Nada pendiente que detecte.</div>'}</div>
+      </div>
+      <div class="card" style="margin-top:14px"><h3>Aprobadas sin programar <span class="pill ${aprob.length ? 'warn' : 'mute'} sp">${aprob.length}</span></h3>
+        <div class="list">${aprob.slice(0, 8).map(p => rowPieza(p, true)).join('') || '<div class="empty">Todo lo aprobado ya está programado.</div>'}</div>
+        ${aprob.length ? `<div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm pri" onclick="exportarMetricool('aprobado')">CSV para Metricool (${aprob.length})</button></div>` : ''}
+      </div>
+    </div>
+  </div>`;
+}
+function sugerencias() {
+  const out = []; const t = hoy(); const d = new Date();
+  // mensajes por estado
+  const porCliente = {};
+  S.data.piezas.filter(p => esSel(p.cliente_id)).forEach(p => { (porCliente[p.cliente_id] = porCliente[p.cliente_id] || {})[p.estado] = ((porCliente[p.cliente_id] || {})[p.estado] || 0) + 1; });
+  Object.entries(porCliente).forEach(([c, e]) => {
+    if (e.aprobado) out.push({ k: 'msg', n: e.aprobado, t: `Avisar a Victoria y creadores: ${cliN(c)}`, s: `${e.aprobado} piezas aprobadas por el cliente`, go: `plantilla('b_msg_creadores','${c}')`, b: 'Mensaje' });
+    if (e.edicion) out.push({ k: 'rev', n: e.edicion, t: `Seguir a los editores: ${cliN(c)}`, s: `${e.edicion} en edición`, go: `plantilla('b_msg_editores','${c}')`, b: 'Mensaje' });
+    if (e.revision_pedro) out.push({ k: 'rev', n: e.revision_pedro, t: `Pedro tiene ${e.revision_pedro} para revisar · ${cliN(c)}`, s: 'Recordale si pasan más de 2 días', go: `plantilla('b_msg_pedro_editados','${c}')`, b: 'Mensaje' });
+    if (e.cliente) out.push({ k: 'esp', n: e.cliente, t: `${cliN(c)} tiene ${e.cliente} piezas por aprobar`, s: 'Hacé seguimiento en el grupo', go: `location.hash='#tablero'` });
+  });
+  // reunión mensual: 4ª semana
+  if (d.getDate() >= 22) out.push({ k: 'reu', n: '4ª', t: 'Semana de reunión mensual con clientes', s: 'Prepará la página de resultados desde Campañas', go: `location.hash='#campanas'`, b: 'Ir' });
+  // factura mensual
+  if (S.role === 'paula' && d.getDate() >= 25 && !S.data.facturas.find(f => f.periodo === S.mes.slice(0, 7) || f.periodo === mesActual())) out.push({ k: 'fac', n: '$', t: 'Cargar la factura del mes', s: 'Pedro la recibe apenas la subís', go: `location.hash='#facturas'`, b: 'Cargar' });
+  // historias sin cargar próxima semana
+  clientesActivos().forEach(c => { if (!esSel(c.id)) return; const n = S.data.historias.filter(x => x.cliente_id === c.id && x.fecha > t && x.fecha <= sumD(t, 7)).length; if (n === 0) out.push({ k: 'hist', n: 0, t: `${c.nombre}: sin historias cargadas para los próximos 7 días`, s: 'Cargalas en Historias', go: `location.hash='#historias'` }); });
+  // plan próximo mes
+  const pm = mesSig(mesActual(), 1); if (d.getDate() >= 15) clientesActivos().forEach(c => { if (!esSel(c.id)) return; const n = S.data.piezas.filter(p => p.cliente_id === c.id && (p.mes === pm)).length; if (n < 5) out.push({ k: 'plan', n, t: `${c.nombre}: plan de ${nombreMes(pm, true)} casi vacío`, s: `${n} piezas cargadas`, go: `S.mes='${pm}';location.hash='#tablero'`, b: 'Cargar' }); });
+  return out.slice(0, 8);
+}
+function rowPieza(p, conAcciones) {
+  const late = atrasada(p);
+  return `<div class="row click" onclick="editarPieza('${p.id}')">
+    <span class="d ${late ? 'bad' : ''}" style="${late ? '' : 'background:' + cliColor(p.cliente_id) + '22'}"><small>${h(fmtF(p.fecha_publica, { weekday: 'short' }) || '—')}</small>${p.fecha_publica ? p.fecha_publica.slice(8) + '/' + p.fecha_publica.slice(5, 7) : 's/f'}</span>
+    <div class="t"><b><span class="cdot" style="--cc:${cliColor(p.cliente_id)}"></span>${h(p.titulo)}</b><small>${h(cliN(p.cliente_id))} · ${h(TIPOS[p.tipo] || p.tipo || '')} · ${h((EST[p.estado] || {}).s || p.estado)}${p.hora ? ' · ' + h(p.hora) : ''}${p.responsable ? ' · ' + h(RESP[p.responsable] || p.responsable) : ''}</small></div>
+    ${redesHtml(p.redes)}
+    ${conAcciones ? `<div class="bt"><button class="btn xs" title="Copiar copy + hashtags" onclick="event.stopPropagation();copiarCopy('${p.id}')">Copy</button><button class="btn xs pri" onclick="event.stopPropagation();cambiarEstado('${p.id}','publicado')">Publicada ✓</button></div>` : ''}
+  </div>`;
+}
+function copiarCopy(id) { const p = S.data.piezas.find(x => x.id === id); copiar((p.copy || '') + (p.hashtags ? '\n\n' + p.hashtags : ''), 'Copy + hashtags copiados ✓'); }
+function cambiarEstado(id, estado) {
+  const p = S.data.piezas.find(x => x.id === id); if (!p) return;
+  const row = { id, estado };
+  if (estado === 'publicado' && !p.publicado_el) row.publicado_el = hoy();
+  if (estado === 'cliente' && !p.enviado_cliente) row.enviado_cliente = hoy();
+  if (estado === 'aprobado' && !p.aprobado_cliente) row.aprobado_cliente = hoy();
+  if (estado === 'programado') row.en_metricool = '1';
+  save('piezas', row, true); toast((EST[estado] || {}).n + ' ✓'); render();
+}
+
+// ─── TABLERO ──────────────────────────────────────────────────────────────
+let filtroTab = { red: '', resp: '', tipo: '', q: '', vista: localStorage.getItem('pp_tabvista') || 'board' };
+function vTablero() {
+  let pz = piezasMes();
+  if (filtroTab.red) pz = pz.filter(p => redesArr(p.redes).includes(filtroTab.red));
+  if (filtroTab.resp) pz = pz.filter(p => p.responsable === filtroTab.resp);
+  if (filtroTab.tipo) pz = pz.filter(p => p.tipo === filtroTab.tipo);
+  if (filtroTab.q) pz = pz.filter(p => (p.titulo + ' ' + p.copy).toLowerCase().includes(filtroTab.q.toLowerCase()));
+  const tot = piezasMes().length, pub = piezasMes().filter(p => ['publicado', 'medido'].includes(p.estado)).length;
+  const head = `
+  <div class="chips">
+    <button class="btn pri sm" onclick="editarPieza()">+ Nueva pieza</button>
+    <button class="btn sm" onclick="cargaLote()">Cargar en lote</button>
+    <button class="btn sm" onclick="exportarMetricool()">CSV Metricool</button>
+    <button class="btn sm" onclick="duplicarMes()">Duplicar estructura del mes</button>
+    <span class="sp" style="flex:1"></span>
+    <select class="btn sm" onchange="filtroTab.red=this.value;render()">${sel(REDES, filtroTab.red, 'Todas las redes')}</select>
+    <select class="btn sm" onchange="filtroTab.tipo=this.value;render()">${sel(TIPOS, filtroTab.tipo, 'Todos los tipos')}</select>
+    <select class="btn sm" onchange="filtroTab.resp=this.value;render()">${sel(RESP, filtroTab.resp, 'Responsable')}</select>
+    <div class="seg"><button class="${filtroTab.vista === 'board' ? 'on' : ''}" onclick="filtroTab.vista='board';localStorage.setItem('pp_tabvista','board');render()">Tablero</button><button class="${filtroTab.vista === 'lista' ? 'on' : ''}" onclick="filtroTab.vista='lista';localStorage.setItem('pp_tabvista','lista');render()">Lista</button></div>
+  </div>
+  <div class="prog" style="margin-bottom:12px"><span>${pub}/${tot} publicadas en ${nombreMes(S.mes, true)}</span><div class="bar"><i style="transform:scaleX(${tot ? pub / tot : 0})"></i></div><span>${tot ? Math.round(pub / tot * 100) : 0}%</span></div>`;
+  if (filtroTab.vista === 'lista') {
+    return head + `<div class="card"><div class="tw"><table><thead><tr><th>Fecha</th><th>Cliente</th><th>Pieza</th><th>Tipo</th><th>Redes</th><th>Estado</th><th>Resp.</th><th>Copy</th><th></th></tr></thead><tbody>
+      ${sortBy(pz, p => (p.fecha_publica || '9') + (p.hora || '')).map(p => `<tr class="click" onclick="editarPieza('${p.id}')"><td class="num ${atrasada(p) ? 'bad' : ''}">${h(p.fecha_publica || '—')}${p.hora ? '<br><small class="mute">' + h(p.hora) + '</small>' : ''}</td><td><span class="cdot" style="--cc:${cliColor(p.cliente_id)}"></span>${h(cliN(p.cliente_id))}</td><td><b>${h(p.titulo)}</b></td><td>${h(TIPOS[p.tipo] || '')}</td><td>${redesHtml(p.redes)}</td><td><span class="pill ${['publicado', 'medido'].includes(p.estado) ? 'good' : p.estado === 'aprobado' || p.estado === 'programado' ? 'acc' : 'mute'}">${h((EST[p.estado] || {}).s || p.estado)}</span></td><td>${h(RESP[p.responsable] || '')}</td><td>${p.copy ? '✓' : '<span class="bad">falta</span>'}</td><td><button class="btn xs" onclick="event.stopPropagation();copiarCopy('${p.id}')">Copy</button></td></tr>`).join('') || '<tr><td colspan="9" class="empty">Sin piezas con estos filtros.</td></tr>'}
+    </tbody></table></div></div>`;
+  }
+  return head + `<div class="board">${ESTADOS.map(e => {
+    const items = sortBy(pz.filter(p => (p.estado || 'idea') === e.id), p => (p.fecha_publica || '9') + (p.hora || ''));
+    return `<div class="colm" data-est="${e.id}" ondragover="dragOver(event)" ondragleave="this.classList.remove('over')" ondrop="dropEst(event,'${e.id}')">
+      <h3>${h(e.n)}<span>${items.length}</span></h3>
+      ${items.map(cardPieza).join('')}
+      ${e.id === 'idea' ? `<button class="btn ghost sm" onclick="editarPieza(null,{estado:'idea'})">+ idea</button>` : ''}
+    </div>`;
+  }).join('')}</div>`;
+}
+function cardPieza(p) {
+  const late = atrasada(p); const esp = esperando(p);
+  return `<div class="pc" draggable="true" style="--cc:${cliColor(p.cliente_id)}" ondragstart="dragStart(event,'${p.id}')" ondragend="this.classList.remove('drag')" onclick="editarPieza('${p.id}')">
+    ${p.portada_url && esUrl(p.portada_url) ? `<img class="img" src="${h(driveView(p.portada_url))}" alt="" loading="lazy" onerror="this.remove()">` : ''}
+    <b>${h(p.titulo)}</b>
+    <div class="mt"><span style="color:${cliColor(p.cliente_id)};font-weight:700">${h(cliN(p.cliente_id).split(' ').pop())}</span>· ${h(TIPOS[p.tipo] || p.tipo || '')} ${redesHtml(p.redes)}</div>
+    <div class="mt"><span class="${late ? 'late' : ''}">${p.fecha_publica ? '📅 ' + h(fmtF(p.fecha_publica)) + (p.hora ? ' ' + h(p.hora) : '') : '<span class="warn">sin fecha</span>'}</span>${p.responsable ? ' · ' + h(RESP[p.responsable] || p.responsable) : ''}${esp ? ' · <span class="warn">esperando ' + diasEntre(p.updated.slice(0, 10), hoy()) + 'd</span>' : ''}${!p.copy && ['aprobado', 'programado', 'cliente'].includes(p.estado) ? ' · <span class="bad">sin copy</span>' : ''}</div>
+  </div>`;
+}
+let dragId = null;
+function dragStart(e, id) { dragId = id; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', id); setTimeout(() => e.target.classList.add('drag'), 0); }
+function dragOver(e) { e.preventDefault(); e.currentTarget.classList.add('over'); }
+function dropEst(e, est) { e.preventDefault(); e.currentTarget.classList.remove('over'); const id = dragId || e.dataTransfer.getData('text/plain'); dragId = null; if (id) cambiarEstado(id, est); }
+function dropFecha(e, fecha) { e.preventDefault(); e.currentTarget.classList.remove('over'); const id = dragId || e.dataTransfer.getData('text/plain'); dragId = null; if (!id) return; if (id.startsWith('h_')) { save('historias', { id, fecha }, true); } else { save('piezas', { id, fecha_publica: fecha, mes: fecha.slice(0, 7) }, true); } render(); }
+
+function editarPieza(id, pre) {
+  const p = id ? S.data.piezas.find(x => x.id === id) : Object.assign({ cliente_id: S.cliente !== 'all' ? S.cliente : (clientesActivos()[0] || {}).id, mes: S.mes, estado: 'idea', tipo: 'reel', redes: 'ig,tt', responsable: 'victoria', hora: '' }, pre || {});
+  if (!p) return;
+  const camp = Object.fromEntries(S.data.campanas.filter(c => c.cliente_id === p.cliente_id).map(c => [c.id, c.mes + ' · ' + c.nombre]));
+  const ov = modal(`
+    <h2>${id ? 'Pieza' : 'Nueva pieza'} ${id ? `<span class="pill mute">${h(cliN(p.cliente_id))}</span>` : ''}<button class="x" data-x>×</button></h2>
+    <div class="fr">${F('Cliente', SEL('cliente_id', Object.fromEntries(clientesActivos().map(c => [c.id, c.nombre])), p.cliente_id))}${F('Tipo', SEL('tipo', TIPOS, p.tipo))}${F('Estado', SEL('estado', Object.fromEntries(ESTADOS.map(e => [e.id, e.n])), p.estado))}</div>
+    <div class="fr one">${F('Título', I('titulo', p.titulo, 'text', 'autofocus placeholder="Ej: Reel 03 · Cómo elegir deshumidificador"'))}</div>
+    <div class="fr">${F('Redes', CKS('redes', REDES, p.redes))}${F('Responsable ahora', SEL('responsable', RESP, p.responsable))}</div>
+    <div class="fr">${F('Fecha de publicación', I('fecha_publica', p.fecha_publica, 'date'))}${F('Hora', I('hora', p.hora, 'time'))}${F('Mes del plan', I('mes', p.mes || (p.fecha_publica || '').slice(0, 7), 'month'))}${F('Prioridad', SEL('prioridad', PRIO, p.prioridad || 'media'))}</div>
+    <div class="fr one">${F('Copy (descripción para publicar)', T('copy', p.copy, 5))}</div>
+    <div class="fr one">${F('Hashtags', T('hashtags', p.hashtags, 2))}</div>
+    <div class="fr">${F('Link al archivo (Drive / Canva / CapCut)', I('archivo_url', p.archivo_url, 'url', 'placeholder="https://"'))}${F('Portada (link o subir)', `<div style="display:flex;gap:6px">${I('portada_url', p.portada_url, 'url', 'placeholder="https://"')}<label class="btn sm" style="flex:none">Subir<input type="file" accept="image/*" style="display:none" data-up></label></div>`)}</div>
+    <div class="fr">${F('Creador/a', I('creador', p.creador))}${F('Editor/a', I('editor', p.editor))}${F('Campaña', SEL('campana_id', camp, p.campana_id, 'Sin campaña'))}${F('Link publicado', I('link_publicado', p.link_publicado, 'url'))}</div>
+    <div class="fr one">${F('Notas internas / devoluciones del cliente', T('notas', p.notas, 3))}</div>
+    <div class="fr">${F('Enviado al cliente', I('enviado_cliente', p.enviado_cliente, 'date'))}${F('Aprobado por el cliente', I('aprobado_cliente', p.aprobado_cliente, 'date'))}${F('Publicado el', I('publicado_el', p.publicado_el, 'date'))}</div>
+    <div class="ft"><div class="l">${id ? `<button class="btn sm ghost danger" data-del>Borrar</button><button class="btn sm" data-dup>Duplicar</button><button class="btn sm" data-copy>Copiar copy</button><button class="btn sm" data-mc>Para Metricool</button>` : ''}</div><button class="btn ghost" data-x>Cancelar</button><button class="btn pri" data-ok>Guardar</button></div>`);
+  $$('[data-x]', ov).forEach(b => b.onclick = () => cerrar(ov));
+  const up = ov.querySelector('[data-up]'); up.onchange = async () => { const f = up.files[0]; if (!f) return; toast('Subiendo portada…', 'warn'); try { const r = await subirArchivo(f, 'archivos'); ov.querySelector('[name=portada_url]').value = r.url; toast('Portada subida ✓'); } catch (e) { toast(e.message, 'err'); } };
+  ov.querySelector('[data-ok]').onclick = () => {
+    const row = { id: p.id };
+    ['cliente_id', 'tipo', 'estado', 'titulo', 'responsable', 'fecha_publica', 'hora', 'mes', 'prioridad', 'copy', 'hashtags', 'archivo_url', 'portada_url', 'creador', 'editor', 'campana_id', 'link_publicado', 'notas', 'enviado_cliente', 'aprobado_cliente', 'publicado_el'].forEach(k => row[k] = fv(ov, k));
+    row.redes = fvCks(ov, 'redes');
+    if (!row.titulo) { toast('Falta el título', 'err'); return; }
+    if (!row.mes) row.mes = (row.fecha_publica || S.mes).slice(0, 7);
+    if (row.estado === 'publicado' && !row.publicado_el) row.publicado_el = hoy();
+    save('piezas', row); cerrar(ov); render();
+  };
+  if (id) {
+    ov.querySelector('[data-del]').onclick = () => confirmar('¿Borrar esta pieza? No se puede deshacer.', () => { del('piezas', id); cerrar(ov); render(); toast('Pieza borrada'); });
+    ov.querySelector('[data-dup]').onclick = () => { const c = Object.assign({}, p, { id: '', titulo: p.titulo + ' (copia)', estado: 'idea', publicado_el: '', link_publicado: '', enviado_cliente: '', aprobado_cliente: '', en_metricool: '' }); delete c.created; save('piezas', c); cerrar(ov); render(); };
+    ov.querySelector('[data-copy]').onclick = () => copiarCopy(id);
+    ov.querySelector('[data-mc]').onclick = () => paraMetricool(id);
+  }
+}
+function paraMetricool(id) {
+  const p = S.data.piezas.find(x => x.id === id); const c = cli(p.cliente_id);
+  const txt = `${p.copy || ''}${p.hashtags ? '\n\n' + p.hashtags : ''}`;
+  const ov = modal(`<h2>Programar en Metricool<button class="x" data-x>×</button></h2>
+    <p class="mute" style="margin-top:0">1) Copiá el texto. 2) Abrí Metricool en la marca <b>${h(c.nombre)}</b>. 3) Creá la publicación el <b>${h(fmtF(p.fecha_publica, { weekday: 'long', day: 'numeric', month: 'long' }))}${p.hora ? ' a las ' + h(p.hora) : ''}</b> en ${redesArr(p.redes).map(r => REDES[r]).join(' + ') || 'las redes del plan'}. 4) Volvé y marcá <b>Programado</b>.</p>
+    <textarea class="in" rows="8" readonly>${h(txt)}</textarea>
+    ${p.archivo_url ? `<p>Archivo: <a href="${h(p.archivo_url)}" target="_blank" rel="noopener">${h(p.archivo_url)}</a></p>` : '<p class="warn">Esta pieza no tiene link al archivo de video/imagen.</p>'}
+    <div class="ft"><div class="l"><button class="btn sm" data-c>Copiar texto</button><a class="btn sm" href="${h(c.metricool || cfg('metricool_url'))}" target="_blank" rel="noopener">Abrir Metricool ↗</a></div><button class="btn pri" data-ok>Ya la programé ✓</button></div>`);
+  ov.querySelector('[data-x]').onclick = () => cerrar(ov);
+  ov.querySelector('[data-c]').onclick = () => copiar(txt);
+  ov.querySelector('[data-ok]').onclick = () => { cerrarTodo(); cambiarEstado(id, 'programado'); };
+}
+function cargaLote() {
+  const ov = pedir('Cargar piezas en lote', F('Cliente', SEL('cliente_id', Object.fromEntries(clientesActivos().map(c => [c.id, c.nombre])), S.cliente !== 'all' ? S.cliente : '')) + F('Mes del plan', I('mes', S.mes, 'month')) + F('Estado inicial', SEL('estado', Object.fromEntries(ESTADOS.map(e => [e.id, e.n])), 'crear')) + F('Redes por defecto', CKS('redes', REDES, 'ig,tt')),
+    ov => {
+      const txt = ov.querySelector('[name=lote]').value; const cid = fv(ov, 'cliente_id'); const mes = fv(ov, 'mes'); const est = fv(ov, 'estado'); const redes = fvCks(ov, 'redes');
+      if (!cid || !txt.trim()) { toast('Falta cliente o piezas', 'err'); return false; }
+      const rows = [];
+      txt.split('\n').map(l => l.trim()).filter(Boolean).forEach(l => {
+        const parts = l.split(/\s*[|;\t]\s*/); const titulo = parts[0]; let tipo = 'reel', fecha = '', hora = '';
+        parts.slice(1).forEach(x => { const k = x.toLowerCase(); if (TIPOS[k]) tipo = k; else if (/^carru/.test(k)) tipo = 'carrusel'; else if (/^ia|video ia/.test(k)) tipo = 'video_ia'; else if (/^\d{4}-\d{2}-\d{2}$/.test(x)) fecha = x; else if (/^\d{1,2}\/\d{1,2}$/.test(x)) { const [d, m] = x.split('/'); fecha = mes.slice(0, 4) + '-' + m.padStart(2, '0') + '-' + d.padStart(2, '0'); } else if (/^\d{1,2}:\d{2}$/.test(x)) hora = x.padStart(5, '0'); });
+        rows.push({ id: uid('p'), cliente_id: cid, mes, estado: est, tipo, redes, titulo, fecha_publica: fecha, hora, responsable: 'victoria', prioridad: 'media' });
+      });
+      rows.forEach(r => { S.data.piezas.push(r); });
+      enviar({ action: 'upsert_many', col: 'piezas', rows }); toast(rows.length + ' piezas cargadas ✓'); render();
+    }, `<label class="f"><span>Una pieza por línea. Opcional, separado con | : tipo (reel, carrusel, video_ia, post, youtube), fecha (2026-12-05 o 5/12) y hora (18:00)</span><textarea class="in" name="lote" rows="9" placeholder="Reel 01 · Cómo funciona el deshumidificador | reel | 2/12 | 18:00\nCarrusel 01 · 5 errores de humedad | carrusel | 4/12\nReel 02 · Testimonio familia | reel | 6/12 | 19:00"></textarea></label>`);
+}
+function duplicarMes() {
+  const src = S.mes; const dst = mesSig(S.mes, 1); const base = piezasSel().filter(p => p.mes === src);
+  if (!base.length) return toast('No hay piezas en ' + nombreMes(src, true), 'warn');
+  confirmar(`Crear ${base.length} piezas en ${nombreMes(dst, true)} copiando la estructura de ${nombreMes(src, true)} (sin copy, con fechas corridas un mes, estado Ideas).`, () => {
+    const rows = base.map(p => { const f = p.fecha_publica ? mesSig(p.fecha_publica.slice(0, 7), 1) + p.fecha_publica.slice(7) : ''; return { id: uid('p'), cliente_id: p.cliente_id, mes: dst, estado: 'idea', tipo: p.tipo, redes: p.redes, titulo: p.titulo.replace(/\(copia\)/, '').trim(), fecha_publica: f, hora: p.hora, responsable: 'victoria', prioridad: p.prioridad, campana_id: '' }; });
+    rows.forEach(r => S.data.piezas.push(r)); enviar({ action: 'upsert_many', col: 'piezas', rows }); S.mes = dst; toast(rows.length + ' piezas creadas en ' + nombreMes(dst, true)); render();
+  });
+}
+// CSV Metricool (importación en lote)
+function exportarMetricool(soloEstado) {
+  let pz = piezasSel().filter(p => p.fecha_publica && (soloEstado ? p.estado === soloEstado : p.mes === S.mes && ['aprobado', 'programado'].includes(p.estado)));
+  if (!pz.length) return toast('No hay piezas aprobadas con fecha para exportar', 'warn');
+  const porCli = {}; pz.forEach(p => (porCli[p.cliente_id] = porCli[p.cliente_id] || []).push(p));
+  const head = ['Text', 'Date', 'Time', 'Draft', 'Facebook', 'Twitter', 'LinkedIn', 'GBP', 'Instagram', 'Pinterest', 'TikTok', 'YouTube', 'Threads', 'Bluesky', 'Picture Url 1', 'Instagram Post Type', 'Facebook Post Type', 'First Comment Text', 'Video Thumbnail Url'];
+  const ov = modal(`<h2>CSV para Metricool<button class="x" data-x>×</button></h2>
+    <p class="mute" style="margin-top:0">Un archivo por marca. En Metricool: Planificación → Importar CSV → elegí la marca, formato de fecha <b>YYYY-MM-DD</b> y hora <b>HH:MM:SS</b>. Las piezas sin link público al archivo entran como <b>borrador</b> para que adjuntes el video a mano.</p>
+    <div class="list">${Object.entries(porCli).map(([c, arr]) => `<div class="row"><span class="cdot" style="--cc:${cliColor(c)}"></span><div class="t"><b>${h(cliN(c))}</b><small>${arr.length} piezas · ${arr.filter(p => esUrl(p.archivo_url)).length} con archivo</small></div><button class="btn sm pri" data-c="${h(c)}">Descargar CSV</button></div>`).join('')}</div>
+    <div class="ft"><button class="btn" data-ok>Marcar todas como programadas</button></div>`);
+  ov.querySelector('[data-x]').onclick = () => cerrar(ov);
+  $$('[data-c]', ov).forEach(b => b.onclick = () => {
+    const arr = sortBy(porCli[b.dataset.c], p => p.fecha_publica + (p.hora || ''));
+    const lines = [head.join(',')];
+    arr.forEach(p => {
+      const r = redesArr(p.redes); const txt = (p.copy || p.titulo) + (p.hashtags ? '\n\n' + p.hashtags : ''); const media = esUrl(p.archivo_url) ? linkDrivePublico(p.archivo_url) : '';
+      const igType = p.tipo === 'carrusel' || p.tipo === 'post' ? 'POST' : 'REEL';
+      lines.push([txt, p.fecha_publica, (p.hora || '18:00') + ':00', media ? 'FALSE' : 'TRUE', r.includes('fb') ? 'TRUE' : 'FALSE', 'FALSE', 'FALSE', 'FALSE', r.includes('ig') ? 'TRUE' : 'FALSE', 'FALSE', r.includes('tt') ? 'TRUE' : 'FALSE', r.includes('yt') ? 'TRUE' : 'FALSE', 'FALSE', 'FALSE', media, igType, r.includes('fb') ? (igType === 'POST' ? 'POST' : 'REEL') : '', '', esUrl(p.portada_url) ? linkDrivePublico(p.portada_url) : ''].map(csvCell).join(','));
+    });
+    dl(`metricool_${b.dataset.c}_${S.mes}.csv`, lines.join('\n'), 'text/csv;charset=utf-8'); toast('CSV descargado ✓');
+  });
+  ov.querySelector('[data-ok]').onclick = () => { pz.forEach(p => { if (p.estado !== 'programado') cambiarEstado(p.id, 'programado'); }); cerrar(ov); render(); };
+}
+
+// ─── CALENDARIO ───────────────────────────────────────────────────────────
+function vCalendario() {
+  const [y, m] = S.mes.split('-').map(Number); const first = new Date(y, m - 1, 1); const dias = new Date(y, m, 0).getDate();
+  const off = (first.getDay() + 6) % 7; const t = hoy();
+  const pz = piezasSel().filter(p => (p.fecha_publica || '').startsWith(S.mes));
+  const hs = S.data.historias.filter(x => esSel(x.cliente_id) && (x.fecha || '').startsWith(S.mes));
+  const sinFecha = piezasMes().filter(p => !p.fecha_publica);
+  let cells = '';
+  for (let i = 0; i < off; i++) cells += '<div class="dy off"></div>';
+  for (let d = 1; d <= dias; d++) {
+    const f = S.mes + '-' + String(d).padStart(2, '0'); const dp = sortBy(pz.filter(p => p.fecha_publica === f), p => p.hora || '99'); const dh = hs.filter(x => x.fecha === f);
+    cells += `<div class="dy ${f === t ? 'today' : ''}" ondragover="dragOver(event)" ondragleave="this.classList.remove('over')" ondrop="dropFecha(event,'${f}')">
+      <div class="n"><span>${d}</span><button title="Agregar" onclick="menuDia('${f}')">+</button></div>
+      ${dp.map(p => `<div class="ev ${['publicado', 'medido'].includes(p.estado) ? 'pub' : ''}" style="--cc:${cliColor(p.cliente_id)}" draggable="true" ondragstart="dragStart(event,'${p.id}')" onclick="editarPieza('${p.id}')" title="${h(p.titulo)} · ${h((EST[p.estado] || {}).n)}">${p.hora ? '<small class="mute">' + h(p.hora) + '</small> ' : ''}${h(p.titulo)}</div>`).join('')}
+      ${dh.map(x => `<div class="ev st ${x.estado === 'publicada' ? 'pub' : ''}" style="--cc:${cliColor(x.cliente_id)}" draggable="true" ondragstart="dragStart(event,'${x.id}')" onclick="editarHistoria('${x.id}')" title="Historia · ${h(x.titulo || '')}">◐ ${h(x.titulo || 'Historia')}</div>`).join('')}
+    </div>`;
+  }
+  const porCli = clientesActivos().filter(c => esSel(c.id)).map(c => { const n = pz.filter(p => p.cliente_id === c.id).length, nh = hs.filter(x => x.cliente_id === c.id).length; return `<span><i style="background:${h(c.color)}"></i>${h(c.nombre)}: <b>${n}</b> piezas · <b>${nh}</b> historias</span>`; }).join('');
+  return `<div class="chips"><button class="btn pri sm" onclick="editarPieza()">+ Pieza</button><button class="btn sm" onclick="editarHistoria()">+ Historia</button><button class="btn sm" onclick="exportarMetricool()">CSV Metricool</button><button class="btn sm" onclick="exportarPlanTexto()">Plan en texto (WhatsApp)</button><button class="btn sm" onclick="imprimirPlan()">Imprimir / PDF</button><span class="mute" style="margin-left:auto;font-size:13px">Arrastrá para cambiar de día · ◐ = historia</span></div>
+  <div class="card"><div class="cal">${['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'].map(x => `<div class="hd">${x}</div>`).join('')}${cells}</div><div class="legend">${porCli}</div></div>
+  ${sinFecha.length ? `<div class="card" style="margin-top:14px"><h3>Sin fecha en ${h(nombreMes(S.mes, true))} <span class="pill warn sp">${sinFecha.length}</span></h3><div class="list">${sinFecha.map(p => rowPieza(p)).join('')}</div></div>` : ''}`;
+}
+function menuDia(f) {
+  const ov = modal(`<h2>${h(fmtF(f, { weekday: 'long', day: 'numeric', month: 'long' }))}<button class="x" data-x>×</button></h2><div class="list"><button class="btn" data-p>+ Pieza este día</button><button class="btn" data-h>+ Historia este día</button><button class="btn" data-t>+ Tarea este día</button></div>`, { sm: true });
+  ov.querySelector('[data-x]').onclick = () => cerrar(ov);
+  ov.querySelector('[data-p]').onclick = () => { cerrar(ov); editarPieza(null, { fecha_publica: f, mes: f.slice(0, 7) }); };
+  ov.querySelector('[data-h]').onclick = () => { cerrar(ov); editarHistoria(null, { fecha: f }); };
+  ov.querySelector('[data-t]').onclick = () => { cerrar(ov); nuevaTarea({ vence: f }); };
+}
+function exportarPlanTexto() {
+  const pz = sortBy(piezasSel().filter(p => (p.fecha_publica || '').startsWith(S.mes)), p => p.fecha_publica + (p.hora || ''));
+  const porCli = {}; pz.forEach(p => (porCli[p.cliente_id] = porCli[p.cliente_id] || []).push(p));
+  let txt = `PLAN ${nombreMes(S.mes).toUpperCase()}\n`;
+  Object.entries(porCli).forEach(([c, arr]) => { txt += `\n*${cliN(c)}*\n` + arr.map(p => `• ${fmtF(p.fecha_publica, { weekday: 'short', day: 'numeric' })}${p.hora ? ' ' + p.hora : ''} · ${p.titulo} (${TIPOS[p.tipo] || p.tipo}${p.redes ? ' · ' + redesArr(p.redes).map(r => r.toUpperCase()).join('/') : ''})`).join('\n') + '\n'; });
+  copiar(txt, 'Plan copiado para WhatsApp ✓');
+}
+function imprimirPlan() {
+  const pz = sortBy(piezasSel().filter(p => (p.fecha_publica || '').startsWith(S.mes)), p => p.fecha_publica + (p.hora || ''));
+  const w = window.open('', '_blank');
+  w.document.write(`<html><head><meta charset="utf-8"><title>Plan ${h(nombreMes(S.mes))}</title><style>body{font-family:Arial,sans-serif;padding:28px;color:#141414}h1{font-size:22px;border-bottom:4px solid #FFC705;padding-bottom:8px}table{width:100%;border-collapse:collapse;font-size:12.5px}th{background:#141414;color:#fff;text-align:left;padding:7px}td{padding:7px;border-bottom:1px solid #ddd;vertical-align:top}</style></head><body><h1>Plan de contenidos · ${h(nombreMes(S.mes))}${S.cliente !== 'all' ? ' · ' + h(cliN(S.cliente)) : ''}</h1><table><tr><th>Fecha</th><th>Cliente</th><th>Pieza</th><th>Tipo</th><th>Redes</th><th>Copy</th><th>Estado</th></tr>${pz.map(p => `<tr><td>${h(fmtF(p.fecha_publica))}${p.hora ? '<br>' + h(p.hora) : ''}</td><td>${h(cliN(p.cliente_id))}</td><td><b>${h(p.titulo)}</b></td><td>${h(TIPOS[p.tipo] || '')}</td><td>${redesArr(p.redes).map(r => r.toUpperCase()).join(' ')}</td><td>${h((p.copy || '').slice(0, 220))}${(p.copy || '').length > 220 ? '…' : ''}</td><td>${h((EST[p.estado] || {}).n || '')}</td></tr>`).join('')}</table><p style="font-size:11px;color:#777;margin-top:20px">Contentive Studio · generado ${new Date().toLocaleString('es-AR')}</p><script>setTimeout(()=>print(),400)<\/script></body></html>`);
+  w.document.close();
+}
+
+// ─── HISTORIAS ────────────────────────────────────────────────────────────
+function vHistorias() {
+  const [y, m] = S.mes.split('-').map(Number); const dias = new Date(y, m, 0).getDate(); const t = hoy();
+  const clis = clientesActivos().filter(c => esSel(c.id));
+  return `<div class="chips"><button class="btn pri sm" onclick="editarHistoria()">+ Historia</button><button class="btn sm" onclick="loteHistorias()">Cargar en lote</button><span class="mute" style="margin-left:auto;font-size:13px">Tocá un día para agregar · los días en rojo rompen la regla de “sin huecos largos”</span></div>
+  ${clis.map(c => {
+    const hs = S.data.historias.filter(x => x.cliente_id === c.id && (x.fecha || '').startsWith(S.mes));
+    const pub = hs.filter(x => x.estado === 'publicada').length;
+    const diasCon = new Set(hs.map(x => x.fecha));
+    // huecos: Donna 3/semana => >3 días seguidos sin historia; otros diarios => >1
+    const maxGap = /donna/i.test(c.id) ? 3 : 1; let gapCells = new Set(); let run = 0;
+    for (let d = 1; d <= dias; d++) { const f = S.mes + '-' + String(d).padStart(2, '0'); if (diasCon.has(f)) run = 0; else { run++; if (run > maxGap) gapCells.add(f); } }
+    return `<div class="card" style="margin-bottom:14px"><h3><span class="cdot" style="--cc:${h(c.color)}"></span>${h(c.nombre)} <span class="pill mute">${hs.length} historias · ${diasCon.size} días</span><span class="pill ${pub === hs.length && hs.length ? 'good' : 'acc'} sp">${pub} publicadas</span></h3>
+      <div class="strip">${Array.from({ length: dias }, (_, i) => { const d = i + 1; const f = S.mes + '-' + String(d).padStart(2, '0'); const dh = sortBy(hs.filter(x => x.fecha === f), x => x.hora || ''); const wd = new Date(y, m - 1, d).toLocaleDateString('es-AR', { weekday: 'short' }).slice(0, 2); return `<div class="sd ${f === t ? 'today' : ''} ${gapCells.has(f) ? 'gap' : ''}" style="--cc:${h(c.color)}" onclick="editarHistoria(null,{cliente_id:'${c.id}',fecha:'${f}'})" ondragover="dragOver(event)" ondragleave="this.classList.remove('over')" ondrop="dropFecha(event,'${f}')"><div class="n"><span>${d}</span><small>${wd}</small></div>${dh.map(x => `<div class="h ${x.estado === 'publicada' ? 'pub' : ''}" draggable="true" ondragstart="event.stopPropagation();dragStart(event,'${x.id}')" onclick="event.stopPropagation();editarHistoria('${x.id}')" title="${h(x.titulo || '')}">${x.tipo === 'grabada' ? '🎬' : '🎨'} ${h(x.titulo || x.tipo || '')}</div>`).join('')}</div>`; }).join('')}</div>
+    </div>`;
+  }).join('') || '<div class="empty">Sin clientes activos.</div>'}`;
+}
+function editarHistoria(id, pre) {
+  const x = id ? S.data.historias.find(z => z.id === id) : Object.assign({ cliente_id: S.cliente !== 'all' ? S.cliente : (clientesActivos()[0] || {}).id, fecha: hoy(), tipo: 'diseno', estado: 'plan', hora: '' }, pre || {});
+  const ov = pedir(id ? 'Historia' : 'Nueva historia',
+    F('Cliente', SEL('cliente_id', Object.fromEntries(clientesActivos().map(c => [c.id, c.nombre])), x.cliente_id)) + F('Fecha', I('fecha', x.fecha, 'date')) + F('Hora', I('hora', x.hora, 'time')) + F('Tipo', SEL('tipo', { diseno: 'Diseño', grabada: 'Grabada', repost: 'Repost / reel al story', encuesta: 'Encuesta / sticker' }, x.tipo)) + F('Estado', SEL('estado', { plan: 'Planificada', lista: 'Lista para publicar', publicada: 'Publicada' }, x.estado)),
+    ov => { const row = { id: x.id }; ['cliente_id', 'fecha', 'hora', 'tipo', 'estado', 'titulo', 'copy', 'sticker', 'archivo_url', 'notas'].forEach(k => row[k] = fv(ov, k)); if (row.estado === 'publicada' && !x.publicado_el) row.publicado_el = hoy(); save('historias', row); render(); },
+    `<div class="fr one">${F('Título / tema', I('titulo', x.titulo, 'text', 'autofocus'))}</div><div class="fr one">${F('Texto en pantalla / copy', T('copy', x.copy, 2))}</div><div class="fr">${F('Sticker / CTA (link, encuesta, pregunta)', I('sticker', x.sticker))}${F('Archivo', I('archivo_url', x.archivo_url, 'url'))}</div><div class="fr one">${F('Notas', T('notas', x.notas, 2))}</div>${id ? `<div style="display:flex;gap:6px;margin-bottom:8px"><button class="btn sm ghost danger" onclick="confirmar('¿Borrar historia?',()=>{del('historias','${id}');cerrarTodo();render()})">Borrar</button><button class="btn sm" onclick="marcarHistoria('${id}');cerrarTodo()">Publicada ✓</button></div>` : ''}`);
+}
+function marcarHistoria(id) { save('historias', { id, estado: 'publicada', publicado_el: hoy() }, true); toast('Historia publicada ✓'); render(); }
+function loteHistorias() {
+  pedir('Cargar historias en lote', F('Cliente', SEL('cliente_id', Object.fromEntries(clientesActivos().map(c => [c.id, c.nombre])), S.cliente !== 'all' ? S.cliente : '')) + F('Tipo', SEL('tipo', { diseno: 'Diseño', grabada: 'Grabada' }, 'diseno')) + F('Hora por defecto', I('hora', '12:00', 'time')),
+    ov => { const cid = fv(ov, 'cliente_id'); if (!cid) { toast('Elegí cliente', 'err'); return false; } const rows = []; ov.querySelector('[name=lote]').value.split('\n').map(l => l.trim()).filter(Boolean).forEach(l => { const parts = l.split(/\s*[|;\t]\s*/); let fecha = ''; let titulo = parts[0]; parts.forEach((x, i) => { if (/^\d{4}-\d{2}-\d{2}$/.test(x)) { fecha = x; if (i === 0) titulo = parts[1] || 'Historia'; } else if (/^\d{1,2}\/\d{1,2}$/.test(x)) { const [d, m] = x.split('/'); fecha = S.mes.slice(0, 4) + '-' + m.padStart(2, '0') + '-' + d.padStart(2, '0'); if (i === 0) titulo = parts[1] || 'Historia'; } }); if (!fecha) return; rows.push({ id: uid('h'), cliente_id: cid, fecha, hora: fv(ov, 'hora'), tipo: fv(ov, 'tipo'), estado: 'plan', titulo }); }); rows.forEach(r => S.data.historias.push(r)); enviar({ action: 'upsert_many', col: 'historias', rows }); toast(rows.length + ' historias cargadas ✓'); render(); },
+    `<label class="f"><span>Una por línea: fecha | título (ej: 3/12 | Tip de humedad)</span><textarea class="in" name="lote" rows="8" placeholder="1/12 | Bienvenida diciembre\n3/12 | Encuesta: ¿ya armaste el arbolito?\n5/12 | Repost reel"></textarea></label>`);
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// VISTAS · Campañas, Resultados, Clientes, Tareas, Facturas, Biblioteca, Tarifas, Registro
+// ═══════════════════════════════════════════════════════════════════════════
+
+// ─── CAMPAÑAS ─────────────────────────────────────────────────────────────
+function vCampanas() {
+  const cs = S.data.campanas.filter(c => esSel(c.cliente_id));
+  const delMes = cs.filter(c => c.mes === S.mes);
+  const prox = cs.filter(c => c.mes > S.mes).slice(0, 12);
+  const card = c => { const pz = S.data.piezas.filter(p => p.campana_id === c.id); const pub = pz.filter(p => ['publicado', 'medido'].includes(p.estado)).length; return `<div class="card tint ${c.estado === 'cerrada' ? 'tint-g' : c.estado === 'activa' ? 'tint-l' : ''}" style="cursor:pointer" onclick="editarCampana('${c.id}')">
+      <h3><span class="cdot" style="--cc:${cliColor(c.cliente_id)}"></span>${h(cliN(c.cliente_id))} <span class="pill mute sp">${h(nombreMes(c.mes, true))}${c.trimestre ? ' · ' + h(c.trimestre) : ''}</span></h3>
+      <div style="font-family:var(--display);font-size:20px;font-weight:600;line-height:1.15">${h(c.nombre)}</div>
+      <p style="margin:8px 0 4px;color:var(--mute)"><b style="color:var(--ink)">Objetivo:</b> ${h(c.objetivo || '—')}</p>
+      <p style="margin:0 0 6px;color:var(--mute)"><b style="color:var(--ink)">KPI:</b> ${h(c.kpi || '—')}${c.meta ? ' · meta ' + h(c.meta) : ''}</p>
+      <div class="prog"><span>${pub}/${pz.length} piezas</span><div class="bar"><i style="transform:scaleX(${pz.length ? pub / pz.length : 0})"></i></div><span class="pill ${c.estado === 'cerrada' ? 'good' : c.estado === 'activa' ? 'acc' : 'mute'}">${h(c.estado || 'planificada')}</span></div>
+    </div>`; };
+  return `<div class="chips"><button class="btn pri sm" onclick="editarCampana()">+ Campaña</button><button class="btn sm" onclick="paginaResultados()">Página de resultados para la reunión</button><span class="mute" style="margin-left:auto;font-size:13px">Campañas trimestrales, objetivos por mes. La reunión mensual solo confirma.</span></div>
+  <div class="sec"><h2>${h(nombreMes(S.mes))}</h2></div>
+  <div class="grid g3">${delMes.map(card).join('') || '<div class="empty">Sin campaña cargada para este mes. Cargá objetivo y KPI antes de la reunión.</div>'}</div>
+  ${prox.length ? `<div class="sec"><h2>Lo que viene</h2></div><div class="grid g3">${prox.map(card).join('')}</div>` : ''}
+  <div class="sec"><h2>Historial</h2></div>
+  <div class="card"><div class="tw"><table><thead><tr><th>Mes</th><th>Cliente</th><th>Campaña</th><th>Objetivo</th><th>Resultado</th><th>Aprendizajes</th></tr></thead><tbody>${sortBy(cs.filter(c => c.mes < S.mes), c => c.mes, true).map(c => `<tr class="click" onclick="editarCampana('${c.id}')"><td>${h(nombreMes(c.mes, true))}</td><td>${h(cliN(c.cliente_id))}</td><td><b>${h(c.nombre)}</b></td><td>${h(c.objetivo)}</td><td>${h(c.resultado || '—')}</td><td>${h(c.aprendizajes || '—')}</td></tr>`).join('') || '<tr><td colspan="6" class="empty">Todavía no hay campañas cerradas.</td></tr>'}</tbody></table></div></div>`;
+}
+function editarCampana(id) {
+  const c = id ? S.data.campanas.find(x => x.id === id) : { cliente_id: S.cliente !== 'all' ? S.cliente : (clientesActivos()[0] || {}).id, mes: S.mes, estado: 'planificada' };
+  const ov = modal(`<h2>${id ? 'Campaña' : 'Nueva campaña'}<button class="x" data-x>×</button></h2>
+    <div class="fr">${F('Cliente', SEL('cliente_id', Object.fromEntries(clientesActivos().map(x => [x.id, x.nombre])), c.cliente_id))}${F('Mes', I('mes', c.mes, 'month'))}${F('Trimestre', I('trimestre', c.trimestre, 'text', 'placeholder="Q1 2027"'))}${F('Estado', SEL('estado', { planificada: 'Planificada', activa: 'Activa', cerrada: 'Cerrada' }, c.estado))}</div>
+    <div class="fr one">${F('Nombre de la campaña', I('nombre', c.nombre, 'text', 'autofocus placeholder="Ej: Navidad sin humedad"'))}</div>
+    <div class="fr one">${F('Objetivo del mes (qué queremos lograr)', T('objetivo', c.objetivo, 2))}</div>
+    <div class="fr">${F('KPI principal', I('kpi', c.kpi, 'text', 'placeholder="Guardados por reel, clics a tienda, seguidores"'))}${F('Meta', I('meta', c.meta, 'text', 'placeholder="+300 seguidores · 1.200 clics"'))}</div>
+    <div class="fr one">${F('Hipótesis (por qué creemos que va a funcionar)', T('hipotesis', c.hipotesis, 2))}</div>
+    <div class="fr">${F('Piezas clave', T('piezas_clave', c.piezas_clave, 2))}${F('Tienda / banners / promos', T('tienda', c.tienda, 2))}</div>
+    <div class="fr">${F('Resultado (al cerrar)', T('resultado', c.resultado, 2))}${F('Aprendizajes', T('aprendizajes', c.aprendizajes, 2))}</div>
+    <div class="ft"><div class="l">${id ? `<button class="btn sm ghost danger" data-del>Borrar</button>` : ''}</div><button class="btn ghost" data-x>Cancelar</button><button class="btn pri" data-ok>Guardar</button></div>`);
+  $$('[data-x]', ov).forEach(b => b.onclick = () => cerrar(ov));
+  ov.querySelector('[data-ok]').onclick = () => { const row = { id: c.id }; ['cliente_id', 'mes', 'trimestre', 'estado', 'nombre', 'objetivo', 'kpi', 'meta', 'hipotesis', 'piezas_clave', 'tienda', 'resultado', 'aprendizajes'].forEach(k => row[k] = fv(ov, k)); if (!row.nombre) return toast('Falta el nombre', 'err'); save('campanas', row); cerrar(ov); render(); };
+  if (id) ov.querySelector('[data-del]').onclick = () => confirmar('¿Borrar la campaña?', () => { del('campanas', id); cerrar(ov); render(); });
+}
+function paginaResultados() {
+  const clis = clientesActivos().filter(c => esSel(c.id));
+  const mesPrev = mesSig(S.mes, -1);
+  let txt = '';
+  clis.forEach(c => {
+    const pz = S.data.piezas.filter(p => p.cliente_id === c.id && p.mes === S.mes);
+    const pub = pz.filter(p => ['publicado', 'medido'].includes(p.estado));
+    const res = S.data.resultados.filter(r => r.cliente_id === c.id && r.mes === S.mes);
+    const resPrev = S.data.resultados.filter(r => r.cliente_id === c.id && r.mes === mesPrev);
+    const sum = (arr, k) => arr.reduce((a, r) => a + Number(r[k] || 0), 0);
+    const top = sortBy(res.filter(r => r.pieza_id || r.titulo), r => Number(r.guardados || 0) + Number(r.compartidos || 0), true).slice(0, 3);
+    const camp = S.data.campanas.find(k => k.cliente_id === c.id && k.mes === S.mes);
+    const campN = S.data.campanas.find(k => k.cliente_id === c.id && k.mes === mesSig(S.mes, 1));
+    const pct = (a, b) => b ? ((a - b) / b * 100).toFixed(0) + '%' : 's/d';
+    txt += `*${c.nombre} · ${nombreMes(S.mes)}*\n`;
+    txt += `Publicado: ${pub.length}/${pz.length} piezas · ${S.data.historias.filter(x => x.cliente_id === c.id && (x.fecha || '').startsWith(S.mes) && x.estado === 'publicada').length} historias\n`;
+    if (camp) txt += `Campaña: ${camp.nombre} · objetivo: ${camp.objetivo || '—'} · KPI: ${camp.kpi || '—'}${camp.meta ? ' (meta ' + camp.meta + ')' : ''}\n`;
+    if (res.length) txt += `Alcance ${num(sum(res, 'alcance'))} (${pct(sum(res, 'alcance'), sum(resPrev, 'alcance'))} vs mes anterior) · Guardados ${num(sum(res, 'guardados'))} · Compartidos ${num(sum(res, 'compartidos'))} · Seguidores ${num(sum(res, 'seguidores'))} · Clics ${num(sum(res, 'clics'))}\n`;
+    else txt += `Métricas: todavía sin cargar (Resultados).\n`;
+    if (top.length) txt += `Lo que mejor rindió:\n` + top.map(r => `  • ${r.titulo || (S.data.piezas.find(p => p.id === r.pieza_id) || {}).titulo || r.pieza_id} · ${num(r.guardados)} guardados · ${num(r.compartidos)} compartidos · alcance ${num(r.alcance)}`).join('\n') + '\n';
+    txt += `Qué cambiamos: \n`;
+    if (campN) txt += `Mes que viene: ${campN.nombre} · ${campN.objetivo || ''}\n`;
+    txt += '\n';
+  });
+  const ov = modal(`<h2>Página de resultados · ${h(nombreMes(S.mes, true))}<button class="x" data-x>×</button></h2><p class="mute" style="margin-top:0">Base para la reunión de la 4ª semana. Completá “Qué cambiamos” antes de mandarla.</p><textarea class="in" rows="18" id="pr">${h(txt)}</textarea><div class="ft"><button class="btn" onclick="copiar(document.getElementById('pr').value)">Copiar</button><button class="btn pri" onclick="dl('resultados_${S.mes}.txt',document.getElementById('pr').value)">Descargar .txt</button></div>`);
+  ov.querySelector('[data-x]').onclick = () => cerrar(ov);
+}
+
+// ─── RESULTADOS ───────────────────────────────────────────────────────────
+function vResultados() {
+  const res = S.data.resultados.filter(r => esSel(r.cliente_id));
+  const mes = res.filter(r => r.mes === S.mes);
+  const sum = (arr, k) => arr.reduce((a, r) => a + Number(r[k] || 0), 0);
+  const prev = res.filter(r => r.mes === mesSig(S.mes, -1));
+  const kpi = (lbl, k, cls) => { const a = sum(mes, k), b = sum(prev, k); const d = b ? Math.round((a - b) / b * 100) : null; return `<div class="card kpi ${cls || ''}"><h3>${lbl}</h3><div class="v num">${num(a)}</div><div class="s">${d === null ? 'sin mes anterior' : (d >= 0 ? '▲ ' : '▼ ') + Math.abs(d) + '% vs ' + nombreMes(mesSig(S.mes, -1), true)}</div></div>`; };
+  // serie 6 meses
+  const meses = Array.from({ length: 6 }, (_, i) => mesSig(S.mes, i - 5));
+  const serie = meses.map(m => sum(res.filter(r => r.mes === m), 'alcance'));
+  const serieS = meses.map(m => sum(res.filter(r => r.mes === m), 'seguidores'));
+  const mx = Math.max(1, ...serie);
+  const W = 600, H = 170, bw = W / 6;
+  const chart = `<svg viewBox="0 0 ${W} ${H + 24}">${serie.map((v, i) => `<rect class="b" x="${i * bw + 14}" y="${H - v / mx * (H - 30)}" width="${bw - 28}" height="${v / mx * (H - 30)}" rx="10" fill="${i === 5 ? '#FFC705' : 'rgba(255,255,255,.18)'}"/><text x="${i * bw + bw / 2}" y="${H + 16}" text-anchor="middle">${nombreMes(meses[i], true).slice(0, 3)}</text><text x="${i * bw + bw / 2}" y="${H - v / mx * (H - 30) - 6}" text-anchor="middle" style="fill:var(--ink);font-weight:600">${v ? num(v) : ''}</text>`).join('')}</svg>`;
+  const piezasRank = sortBy(mes.filter(r => r.titulo || r.pieza_id), r => Number(r.guardados || 0) * 3 + Number(r.compartidos || 0) * 3 + Number(r.comentarios || 0) * 2 + Number(r.alcance || 0) / 1000, true);
+  const porTipo = {}; piezasRank.forEach(r => { const p = S.data.piezas.find(x => x.id === r.pieza_id); const t = p ? (TIPOS[p.tipo] || p.tipo) : 'Sin tipo'; (porTipo[t] = porTipo[t] || []).push(Number(r.guardados || 0) + Number(r.compartidos || 0)); });
+  const insight = Object.entries(porTipo).map(([t, a]) => ({ t, avg: a.reduce((x, y) => x + y, 0) / a.length, n: a.length })).sort((a, b) => b.avg - a.avg);
+  return `<div class="chips"><button class="btn pri sm" onclick="editarResultado()">+ Cargar métricas</button><button class="btn sm" onclick="importarCSV()">Importar CSV de Metricool</button><button class="btn sm" onclick="cargarPiezasMes()">Crear filas para las piezas publicadas</button><button class="btn sm" onclick="paginaResultados()">Página de resultados</button></div>
+  <div class="grid g4">${kpi('Alcance', 'alcance', 'hero')}${kpi('Guardados', 'guardados', 'tint tint-g')}${kpi('Compartidos', 'compartidos', 'tint tint-b')}${kpi('Seguidores ganados', 'seguidores', 'tint tint-l')}</div>
+  <div class="grid g21" style="margin-top:14px">
+    <div class="card"><h3>Alcance por mes</h3>${chart}<div class="legend"><span><i style="background:#FFC705"></i>${h(nombreMes(S.mes, true))}</span><span>Seguidores: ${serieS.map((v, i) => `<b style="color:var(--ink)">${num(v)}</b>${i < 5 ? ' · ' : ''}`).join('')}</span></div></div>
+    <div class="card"><h3>Qué formato rinde más <span class="pill acc sp">guardados + compartidos</span></h3><div class="list">${insight.map(x => `<div class="row"><div class="t"><b>${h(x.t)}</b><small>${x.n} piezas medidas</small></div><div class="m">${x.avg.toFixed(0)} <small class="mute">prom.</small></div></div>`).join('') || '<div class="empty">Cargá métricas por pieza para ver el ranking.</div>'}</div>
+    ${insight.length > 1 ? `<div class="banner good" style="margin:12px 0 0">Recomendación: en ${h(nombreMes(mesSig(S.mes, 1), true))} subí la proporción de <b>${h(insight[0].t)}</b> y revisá el gancho de los <b>${h(insight[insight.length - 1].t)}</b>, que son los que menos se guardan.</div>` : ''}</div>
+  </div>
+  <div class="sec"><h2>Piezas medidas · ${h(nombreMes(S.mes, true))}</h2></div>
+  <div class="card"><div class="tw"><table><thead><tr><th>#</th><th>Pieza</th><th>Cliente</th><th>Red</th><th class="r">Alcance</th><th class="r">Vistas</th><th class="r">Me gusta</th><th class="r">Coment.</th><th class="r">Guardados</th><th class="r">Compart.</th><th class="r">Retención</th><th class="r">Seguid.</th><th class="r">Clics</th></tr></thead><tbody>
+    ${piezasRank.map((r, i) => `<tr class="click" onclick="editarResultado('${r.id}')"><td class="mute">${i + 1}</td><td><b>${h(r.titulo || (S.data.piezas.find(p => p.id === r.pieza_id) || {}).titulo || '—')}</b></td><td>${h(cliN(r.cliente_id))}</td><td>${h((REDES[r.red] || r.red || '').toString())}</td><td class="r num">${num(r.alcance)}</td><td class="r num">${num(r.visualizaciones)}</td><td class="r num">${num(r.me_gusta)}</td><td class="r num">${num(r.comentarios)}</td><td class="r num"><b>${num(r.guardados)}</b></td><td class="r num"><b>${num(r.compartidos)}</b></td><td class="r num">${h(r.retencion || '')}</td><td class="r num">${num(r.seguidores)}</td><td class="r num">${num(r.clics)}</td></tr>`).join('')}
+    ${mes.filter(r => !r.titulo && !r.pieza_id).map(r => `<tr class="click" onclick="editarResultado('${r.id}')"><td></td><td><i class="mute">Total de cuenta</i></td><td>${h(cliN(r.cliente_id))}</td><td>${h(REDES[r.red] || r.red || '')}</td><td class="r num">${num(r.alcance)}</td><td class="r num">${num(r.visualizaciones)}</td><td class="r num">${num(r.me_gusta)}</td><td class="r num">${num(r.comentarios)}</td><td class="r num">${num(r.guardados)}</td><td class="r num">${num(r.compartidos)}</td><td></td><td class="r num">${num(r.seguidores)}</td><td class="r num">${num(r.clics)}</td></tr>`).join('')}
+    ${!mes.length ? '<tr><td colspan="13" class="empty">Sin métricas cargadas este mes. Cuando conectemos el MCP de Metricool se llenan solas; mientras, cargalas a mano o importá el CSV.</td></tr>' : ''}
+  </tbody></table></div></div>`;
+}
+function editarResultado(id, pre) {
+  const r = id ? S.data.resultados.find(x => x.id === id) : Object.assign({ cliente_id: S.cliente !== 'all' ? S.cliente : (clientesActivos()[0] || {}).id, mes: S.mes, red: 'ig', fuente: 'manual', fecha_carga: hoy() }, pre || {});
+  const piezas = Object.fromEntries(sortBy(S.data.piezas.filter(p => p.cliente_id === r.cliente_id && (p.mes === r.mes || (p.fecha_publica || '').startsWith(r.mes))), p => p.fecha_publica || '').map(p => [p.id, (p.fecha_publica || '').slice(5) + ' · ' + p.titulo]));
+  const ov = modal(`<h2>${id ? 'Métricas' : 'Cargar métricas'}<button class="x" data-x>×</button></h2>
+    <div class="fr">${F('Cliente', SEL('cliente_id', Object.fromEntries(clientesActivos().map(x => [x.id, x.nombre])), r.cliente_id))}${F('Mes', I('mes', r.mes, 'month'))}${F('Red', SEL('red', REDES, r.red))}${F('Pieza (vacío = total de la cuenta)', SEL('pieza_id', piezas, r.pieza_id, 'Total de la cuenta'))}</div>
+    <div class="fr one">${F('Título (si no es una pieza del tablero)', I('titulo', r.titulo))}</div>
+    <div class="fr">${F('Alcance', I('alcance', r.alcance, 'number'))}${F('Impresiones', I('impresiones', r.impresiones, 'number'))}${F('Visualizaciones', I('visualizaciones', r.visualizaciones, 'number'))}${F('Me gusta', I('me_gusta', r.me_gusta, 'number'))}</div>
+    <div class="fr">${F('Comentarios', I('comentarios', r.comentarios, 'number'))}${F('Guardados', I('guardados', r.guardados, 'number'))}${F('Compartidos', I('compartidos', r.compartidos, 'number'))}${F('Retención / tiempo medio', I('retencion', r.retencion, 'text', 'placeholder="62% · 8,4 s"'))}</div>
+    <div class="fr">${F('Seguidores ganados', I('seguidores', r.seguidores, 'number'))}${F('Clics (link / tienda)', I('clics', r.clics, 'number'))}${F('Fuente', SEL('fuente', { manual: 'Manual', metricool: 'Metricool', nativo: 'App nativa' }, r.fuente))}</div>
+    <div class="fr one">${F('Notas / lectura', T('notas', r.notas, 2))}</div>
+    <div class="ft"><div class="l">${id ? '<button class="btn sm ghost danger" data-del>Borrar</button>' : ''}</div><button class="btn ghost" data-x>Cancelar</button><button class="btn pri" data-ok>Guardar</button></div>`);
+  $$('[data-x]', ov).forEach(b => b.onclick = () => cerrar(ov));
+  ov.querySelector('[name=cliente_id]').onchange = () => { cerrar(ov); editarResultado(null, { cliente_id: ov.querySelector('[name=cliente_id]').value, mes: fv(ov, 'mes') }); };
+  ov.querySelector('[data-ok]').onclick = () => { const row = { id: r.id, fecha_carga: r.fecha_carga || hoy() }; ['cliente_id', 'mes', 'red', 'pieza_id', 'titulo', 'alcance', 'impresiones', 'visualizaciones', 'me_gusta', 'comentarios', 'guardados', 'compartidos', 'retencion', 'seguidores', 'clics', 'fuente', 'notas'].forEach(k => row[k] = fv(ov, k)); if (row.pieza_id) { const p = S.data.piezas.find(x => x.id === row.pieza_id); if (p) { row.titulo = row.titulo || p.titulo; if (p.estado === 'publicado') save('piezas', { id: p.id, estado: 'medido' }, true); } } save('resultados', row); cerrar(ov); render(); };
+  if (id) ov.querySelector('[data-del]').onclick = () => confirmar('¿Borrar estas métricas?', () => { del('resultados', id); cerrar(ov); render(); });
+}
+function cargarPiezasMes() {
+  const pz = piezasSel().filter(p => p.mes === S.mes && ['publicado', 'medido'].includes(p.estado) && !S.data.resultados.find(r => r.pieza_id === p.id));
+  if (!pz.length) return toast('Todas las piezas publicadas ya tienen fila de métricas', 'warn');
+  const rows = pz.map(p => ({ id: uid('r'), cliente_id: p.cliente_id, mes: S.mes, red: redesArr(p.redes)[0] || 'ig', pieza_id: p.id, titulo: p.titulo, fuente: 'manual', fecha_carga: hoy() }));
+  rows.forEach(r => S.data.resultados.push(r)); enviar({ action: 'upsert_many', col: 'resultados', rows }); toast(rows.length + ' filas creadas, completalas ✓'); render();
+}
+function importarCSV() {
+  const ov = modal(`<h2>Importar CSV<button class="x" data-x>×</button></h2><p class="mute" style="margin-top:0">Exportá desde Metricool (Analíticas → Publicaciones → Exportar) y subí el archivo. Detecto columnas por nombre: fecha, texto, alcance, impresiones, reproducciones, me gusta, comentarios, guardados, compartidos, clics.</p>
+    <div class="fr">${F('Cliente', SEL('cliente_id', Object.fromEntries(clientesActivos().map(x => [x.id, x.nombre])), S.cliente !== 'all' ? S.cliente : ''))}${F('Mes', I('mes', S.mes, 'month'))}${F('Red', SEL('red', REDES, 'ig'))}</div>
+    <input type="file" accept=".csv,text/csv" class="in" id="csvf"><div id="csvp" class="mute" style="margin-top:10px"></div><div class="ft"><button class="btn pri" data-ok disabled>Importar</button></div>`);
+  ov.querySelector('[data-x]').onclick = () => cerrar(ov);
+  let rows = [];
+  ov.querySelector('#csvf').onchange = e => {
+    const f = e.target.files[0]; const rd = new FileReader();
+    rd.onload = () => {
+      const txt = String(rd.result); const sep = (txt.match(/;/g) || []).length > (txt.match(/,/g) || []).length ? ';' : ',';
+      const lines = parseCSV(txt, sep); if (lines.length < 2) return;
+      const head = lines[0].map(x => x.toLowerCase());
+      const find = (...keys) => head.findIndex(hh => keys.some(k => hh.includes(k)));
+      const ix = { fecha: find('fecha', 'date', 'publicado'), texto: find('texto', 'text', 'caption', 'descrip', 'título', 'title'), alcance: find('alcance', 'reach'), impresiones: find('impresion', 'impression', 'views', 'visualizaciones') , vis: find('reproduc', 'plays', 'video views', 'visualiz'), likes: find('me gusta', 'likes', 'reacciones'), com: find('comentario', 'comment'), guard: find('guardad', 'saved', 'saves'), comp: find('compartid', 'shares', 'shared'), clics: find('clic', 'click') };
+      rows = lines.slice(1).filter(l => l.length > 1).map(l => ({ id: uid('r'), cliente_id: fv(ov, 'cliente_id'), mes: fv(ov, 'mes'), red: fv(ov, 'red'), titulo: (ix.texto >= 0 ? l[ix.texto] : '').slice(0, 90), alcance: n(l[ix.alcance]), impresiones: n(l[ix.impresiones]), visualizaciones: n(l[ix.vis]), me_gusta: n(l[ix.likes]), comentarios: n(l[ix.com]), guardados: n(l[ix.guard]), compartidos: n(l[ix.comp]), clics: n(l[ix.clics]), fuente: 'metricool', fecha_carga: hoy(), notas: ix.fecha >= 0 ? 'Publicado ' + l[ix.fecha] : '' }));
+      // vincular con piezas por título parecido
+      rows.forEach(r => { const p = S.data.piezas.find(p => p.cliente_id === r.cliente_id && r.titulo && p.copy && (p.copy.slice(0, 40).toLowerCase() === r.titulo.slice(0, 40).toLowerCase() || p.titulo.toLowerCase() === r.titulo.toLowerCase())); if (p) { r.pieza_id = p.id; r.titulo = p.titulo; } });
+      ov.querySelector('#csvp').innerHTML = `${rows.length} filas detectadas · ${rows.filter(r => r.pieza_id).length} vinculadas a piezas del tablero · columnas: ${Object.entries(ix).filter(([k, v]) => v >= 0).map(([k]) => k).join(', ') || 'ninguna reconocida'}`;
+      ov.querySelector('[data-ok]').disabled = !rows.length;
+      function n(v) { if (v === undefined) return ''; const s = String(v).replace(/\./g, '').replace(',', '.').replace(/[^\d.]/g, ''); return s ? Math.round(Number(s)) : ''; }
+    };
+    rd.readAsText(f, 'utf-8');
+  };
+  ov.querySelector('[data-ok]').onclick = () => { rows.forEach(r => S.data.resultados.push(r)); enviar({ action: 'upsert_many', col: 'resultados', rows }); toast(rows.length + ' filas importadas ✓'); cerrar(ov); render(); };
+}
+function parseCSV(txt, sep) {
+  const out = []; let row = [], cur = '', q = false;
+  for (let i = 0; i < txt.length; i++) { const c = txt[i]; if (q) { if (c === '"' && txt[i + 1] === '"') { cur += '"'; i++; } else if (c === '"') q = false; else cur += c; } else if (c === '"') q = true; else if (c === sep) { row.push(cur); cur = ''; } else if (c === '\n') { row.push(cur); out.push(row); row = []; cur = ''; } else if (c !== '\r') cur += c; }
+  if (cur || row.length) { row.push(cur); out.push(row); }
+  return out.filter(r => r.some(x => x !== ''));
+}
+
+// ─── CLIENTES ─────────────────────────────────────────────────────────────
+function vClientes() {
+  return `<div class="chips"><button class="btn pri sm" onclick="fichaCliente()">+ Cliente</button><a class="btn sm" href="${DRIVE_FOLDER}" target="_blank" rel="noopener">Carpeta Drive del panel ↗</a></div>
+  <div class="grid g3">${S.data.clientes.map(c => { const pz = S.data.piezas.filter(p => p.cliente_id === c.id && p.mes === mesActual()); const pub = pz.filter(p => ['publicado', 'medido'].includes(p.estado)).length; const links = [['instagram', 'IG'], ['tiktok', 'TikTok'], ['youtube', 'YouTube'], ['facebook', 'FB'], ['drive', 'Drive'], ['canva', 'Canva'], ['metricool', 'Metricool'], ['trello', 'Trello']].filter(([k]) => esUrl(c[k])); return `<div class="card" style="border-top:3px solid ${h(c.color || '#fff')};${c.activo === '0' ? 'opacity:.5' : ''}">
+    <h3><span class="cdot" style="--cc:${h(c.color)}"></span>${h(c.nombre)}<button class="btn xs sp" onclick="fichaCliente('${c.id}')">Editar</button></h3>
+    <p style="margin:0 0 8px;color:var(--mute);font-size:13.5px">${h(c.plan || 'Sin plan cargado')}</p>
+    ${c.no_decir ? `<div class="banner" style="margin-bottom:10px;padding:8px 12px;font-size:13px">⚠️ ${h(c.no_decir)}</div>` : ''}
+    <div style="font-size:13px;color:var(--mute)">Contacto: <b style="color:var(--ink)">${h(c.contacto || '—')}</b>${c.telefono ? ` · <a href="${wa(c.telefono.replace(/\D/g, ''), '')}" target="_blank">WhatsApp</a>` : ''}<br>Creadores: ${h(c.creadores || '—')} · Editores: ${h(c.editores || '—')}<br>Horarios: ${h(c.horarios || 'sin definir')}</div>
+    <div class="prog" style="margin-top:10px"><span>${pub}/${pz.length} este mes</span><div class="bar"><i style="transform:scaleX(${pz.length ? pub / pz.length : 0})"></i></div></div>
+    <div class="chips" style="margin:12px 0 0">${links.map(([k, l]) => `<a class="chip" href="${h(c[k])}" target="_blank" rel="noopener">${l} ↗</a>`).join('') || '<span class="mute" style="font-size:13px">Sin links cargados: editá la ficha y pegá IG, TikTok, Drive, Canva…</span>'}</div>
+  </div>`; }).join('')}</div>`;
+}
+function fichaCliente(id) {
+  const c = id ? S.data.clientes.find(x => x.id === id) : { activo: '1', color: '#FFC705' };
+  const ov = modal(`<h2>${id ? 'Ficha de ' + h(c.nombre) : 'Nuevo cliente'}<button class="x" data-x>×</button></h2>
+    <div class="fr">${F('Nombre', I('nombre', c.nombre, 'text', 'autofocus'))}${F('ID (corto, sin espacios)', I('id', c.id, 'text', id ? 'readonly' : 'placeholder="ej: borges"'))}${F('Color', I('color', c.color || '#FFC705', 'color', 'style="height:42px;padding:4px"'))}${F('Activo', SEL('activo', { 1: 'Sí', 0: 'No' }, c.activo || '1'))}</div>
+    <div class="fr one">${F('Plan contratado (qué se entrega por mes)', T('plan', c.plan, 2))}</div>
+    <div class="fr">${F('Instagram (link)', I('instagram', c.instagram, 'url'))}${F('TikTok', I('tiktok', c.tiktok, 'url'))}${F('YouTube', I('youtube', c.youtube, 'url'))}${F('Facebook', I('facebook', c.facebook, 'url'))}</div>
+    <div class="fr">${F('Contacto (nombre)', I('contacto', c.contacto))}${F('Teléfono / WhatsApp', I('telefono', c.telefono, 'tel'))}${F('Grupo de WhatsApp (link)', I('grupo_whatsapp', c.grupo_whatsapp, 'url'))}</div>
+    <div class="fr">${F('Tono de voz', T('tono', c.tono, 2))}${F('Qué NO se dice / reglas', T('no_decir', c.no_decir, 2))}</div>
+    <div class="fr">${F('Horarios de publicación', I('horarios', c.horarios, 'text', 'placeholder="Reels 18:00 · historias 12:00 y 20:00"'))}${F('Creadores', I('creadores', c.creadores))}${F('Editores', I('editores', c.editores))}</div>
+    <div class="fr">${F('Drive', I('drive', c.drive, 'url'))}${F('Canva', I('canva', c.canva, 'url'))}${F('Metricool (marca)', I('metricool', c.metricool, 'url'))}${F('Trello', I('trello', c.trello, 'url'))}</div>
+    <div class="fr one">${F('Notas', T('notas', c.notas, 3))}</div>
+    <div class="ft"><button class="btn ghost" data-x>Cancelar</button><button class="btn pri" data-ok>Guardar</button></div>`);
+  $$('[data-x]', ov).forEach(b => b.onclick = () => cerrar(ov));
+  ov.querySelector('[data-ok]').onclick = () => { const row = {}; ['id', 'nombre', 'color', 'activo', 'plan', 'instagram', 'tiktok', 'youtube', 'facebook', 'contacto', 'telefono', 'grupo_whatsapp', 'tono', 'no_decir', 'horarios', 'creadores', 'editores', 'drive', 'canva', 'metricool', 'trello', 'notas'].forEach(k => row[k] = fv(ov, k)); if (!row.nombre) return toast('Falta el nombre', 'err'); row.id = (row.id || row.nombre).toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 20); save('clientes', row); cerrar(ov); renderTop(); render(); };
+}
+
+// ─── TAREAS ───────────────────────────────────────────────────────────────
+function vTareas() {
+  const t = hoy(); const fin = sumD(t, 7);
+  let ts = S.data.tareas.filter(x => esSel(x.cliente_id) || !x.cliente_id);
+  const pend = ts.filter(x => x.hecho !== '1');
+  const grupos = [['Vencidas', pend.filter(x => x.vence && x.vence < t)], ['Hoy', pend.filter(x => x.vence === t)], ['Esta semana', pend.filter(x => x.vence > t && x.vence <= fin)], ['Después', pend.filter(x => !x.vence || x.vence > fin)]];
+  const hechas = sortBy(ts.filter(x => x.hecho === '1'), x => x.hecho_el || '', true).slice(0, 15);
+  return `<div class="chips"><button class="btn pri sm" onclick="nuevaTarea()">+ Tarea</button><button class="btn sm" onclick="tareasDelCiclo()">Generar tareas del ciclo mensual</button><span class="mute" style="margin-left:auto;font-size:13px">Lo que no hacés hoy pasa solo a mañana.</span></div>
+  <div class="grid g2">${grupos.map(([n, arr]) => `<div class="card"><h3>${n} <span class="pill ${n === 'Vencidas' && arr.length ? 'bad' : 'mute'} sp">${arr.length}</span></h3><div class="list">${sortBy(arr, x => (x.vence || '9') + (x.hora || '') + (x.prioridad === 'alta' ? 0 : 1)).map(rowTarea).join('') || '<div class="empty">Nada.</div>'}</div></div>`).join('')}</div>
+  <div class="card" style="margin-top:14px"><h3>Hechas recientemente</h3><div class="list">${hechas.map(rowTarea).join('') || '<div class="empty">Todavía nada.</div>'}</div></div>`;
+}
+function rowTarea(x) {
+  const late = x.hecho !== '1' && x.vence && x.vence < hoy();
+  return `<div class="row ${x.hecho === '1' ? 'done' : ''}"><button class="chk ${x.hecho === '1' ? 'on' : ''}" onclick="toggleTarea('${x.id}')">✓</button><div class="t click" onclick="editarTarea('${x.id}')"><b>${x.prioridad === 'alta' ? '<span class="bad">●</span> ' : ''}${h(x.texto)}</b><small>${x.vence ? (late ? '<span class="bad">venció ' : '') + h(fmtF(x.vence)) + (late ? '</span>' : '') : 'sin fecha'}${x.hora ? ' ' + h(x.hora) : ''}${x.cliente_id ? ' · ' + h(cliN(x.cliente_id)) : ''}${x.a_quien ? ' · a ' + h(x.a_quien) : ''}${x.repetir ? ' · 🔁 ' + h(x.repetir) : ''}</small></div>${x.tipo === 'mensaje' && x.a_quien ? `<div class="bt"><a class="btn xs" href="${wa('', x.texto)}" target="_blank">WA</a></div>` : ''}</div>`;
+}
+function toggleTarea(id) {
+  const x = S.data.tareas.find(z => z.id === id); const on = x.hecho !== '1';
+  save('tareas', { id, hecho: on ? '1' : '0', hecho_el: on ? hoy() : '' }, true);
+  if (on && x.repetir) { const n = x.repetir === 'diaria' ? 1 : x.repetir === 'semanal' ? 7 : x.repetir === 'quincenal' ? 14 : 30; const nv = Object.assign({}, x, { id: '', hecho: '0', hecho_el: '', vence: sumD(x.vence || hoy(), n) }); delete nv.created; save('tareas', nv, true); }
+  render();
+}
+function nuevaTarea(pre) { editarTarea(null, pre); }
+function editarTarea(id, pre) {
+  const x = id ? S.data.tareas.find(z => z.id === id) : Object.assign({ vence: hoy(), prioridad: 'media', tipo: 'otro', cliente_id: S.cliente !== 'all' ? S.cliente : '' }, pre || {});
+  pedir(id ? 'Tarea' : 'Nueva tarea', F('Qué hay que hacer', I('texto', x.texto, 'text', 'autofocus')) + F('Vence', I('vence', x.vence, 'date')) + F('Hora', I('hora', x.hora, 'time')) + F('Prioridad', SEL('prioridad', PRIO, x.prioridad)) + F('Tipo', SEL('tipo', TAREA_TIPO, x.tipo)) + F('Cliente', SEL('cliente_id', Object.fromEntries(clientesActivos().map(c => [c.id, c.nombre])), x.cliente_id, 'Sin cliente')) + F('A quién (si es mensaje)', I('a_quien', x.a_quien)) + F('Repetir', SEL('repetir', { '': 'No', diaria: 'Diaria', semanal: 'Semanal', quincenal: 'Quincenal', mensual: 'Mensual' }, x.repetir)),
+    ov => { const row = { id: x.id, origen: x.origen || 'manual' }; ['texto', 'vence', 'hora', 'prioridad', 'tipo', 'cliente_id', 'a_quien', 'repetir', 'notas'].forEach(k => row[k] = fv(ov, k)); if (!row.texto) { toast('Escribí la tarea', 'err'); return false; } save('tareas', row); render(); },
+    `<div class="fr one">${F('Notas', T('notas', x.notas, 2))}</div>${id ? `<button class="btn sm ghost danger" onclick="del('tareas','${id}');cerrarTodo();render()">Borrar</button>` : ''}`);
+}
+function tareasDelCiclo() {
+  const m = S.mes; const [y, mm] = m.split('-').map(Number); const d = n => fechaISO(new Date(y, mm - 1, n));
+  const base = [];
+  clientesActivos().filter(c => esSel(c.id)).forEach(c => {
+    base.push({ texto: `${c.nombre}: confirmar que Victoria cargó todo el contenido del mes que viene`, vence: d(7), tipo: 'revision', cliente_id: c.id, prioridad: 'alta' });
+    base.push({ texto: `${c.nombre}: enviar plan al cliente y pedir devoluciones`, vence: d(9), tipo: 'mensaje', cliente_id: c.id, a_quien: c.contacto || 'cliente', prioridad: 'alta' });
+    base.push({ texto: `${c.nombre}: coordinar grabación con creadores (${c.creadores || 'creadores'})`, vence: d(11), tipo: 'mensaje', cliente_id: c.id, a_quien: c.creadores, prioridad: 'media' });
+    base.push({ texto: `${c.nombre}: enviar material crudo a edición (${c.editores || 'editores'})`, vence: d(16), tipo: 'mensaje', cliente_id: c.id, a_quien: c.editores, prioridad: 'media' });
+    base.push({ texto: `${c.nombre}: avisar a Pedro que están los videos editados`, vence: d(21), tipo: 'mensaje', cliente_id: c.id, a_quien: 'Pedro', prioridad: 'media' });
+    base.push({ texto: `${c.nombre}: poner fecha y hora a cada pieza e historia del mes que viene`, vence: d(24), tipo: 'otro', cliente_id: c.id, prioridad: 'alta' });
+    base.push({ texto: `${c.nombre}: preparar página de resultados para la reunión mensual`, vence: d(24), tipo: 'reunion', cliente_id: c.id, prioridad: 'alta' });
+    base.push({ texto: `${c.nombre}: programar el mes que viene (CSV a Metricool)`, vence: d(27), tipo: 'publicar', cliente_id: c.id, prioridad: 'alta' });
+  });
+  base.push({ texto: 'Status semanal a Pedro', vence: d(5), tipo: 'mensaje', a_quien: 'Pedro', repetir: 'semanal', prioridad: 'media' });
+  if (S.role === 'paula') base.push({ texto: 'Cargar la factura del mes en el panel', vence: d(new Date(y, mm, 0).getDate() - 2), tipo: 'otro', prioridad: 'alta' });
+  confirmar(`Crear ${base.length} tareas del ciclo de ${nombreMes(m)} (podés borrar las que no apliquen).`, () => { const rows = base.map(b => Object.assign({ id: uid('t'), hecho: '0', origen: 'ciclo', hora: '' }, b)); rows.forEach(r => S.data.tareas.push(r)); enviar({ action: 'upsert_many', col: 'tareas', rows }); toast('Tareas creadas ✓'); render(); });
+}
+
+// ─── FACTURAS ─────────────────────────────────────────────────────────────
+function vFacturas() {
+  const fs = sortBy(S.data.facturas, f => f.periodo || '', true);
+  const pend = fs.filter(f => f.estado !== 'pagada');
+  const total = fs.filter(f => f.periodo && f.periodo.startsWith(String(new Date().getFullYear()))).reduce((a, f) => a + Number(f.monto || 0), 0);
+  return `<div class="chips">${S.role === 'paula' ? '<button class="btn pri sm" onclick="nuevaFactura()">+ Cargar factura del mes</button>' : ''}<a class="btn sm" href="https://drive.google.com/drive/folders/${cfg('drive_facturas')}" target="_blank" rel="noopener">Carpeta de facturas ↗</a>${S.role === 'pedro' ? `<a class="btn sm" href="https://drive.google.com/drive/folders/${cfg('drive_comprobantes')}" target="_blank" rel="noopener">Comprobantes ↗</a>` : ''}</div>
+  <div class="grid g3"><div class="card kpi hero"><h3>Pendientes de pago</h3><div class="v">${pend.length}</div><div class="s">${pend.length ? money(pend.reduce((a, f) => a + Number(f.monto || 0), 0)) : 'Todo pagado'}</div></div><div class="card kpi"><h3>Facturado ${new Date().getFullYear()}</h3><div class="v num">${money(total)}</div><div class="s">${fs.length} facturas en total</div></div><div class="card kpi"><h3>Cómo funciona</h3><div class="s" style="margin-top:4px">${S.role === 'paula' ? 'Subís el PDF una vez por mes. Pedro recibe el aviso al instante y, cuando paga, acá aparece el comprobante.' : 'Paula sube la factura y te llega un mail. Subí el comprobante acá y queda como pagada.'}</div></div></div>
+  <div class="card" style="margin-top:14px"><div class="tw"><table><thead><tr><th>Período</th><th class="r">Monto</th><th>Emitida</th><th>Factura</th><th>Estado</th><th>Pago</th><th>Comprobante</th><th>Notas</th><th></th></tr></thead><tbody>
+    ${fs.map(f => `<tr><td><b>${h(f.periodo ? nombreMes(f.periodo) : '—')}</b></td><td class="r num">${money(f.monto)} <small class="mute">${h(f.moneda || 'ARS')}</small></td><td>${h(f.fecha_emision || '')}</td><td>${f.archivo_url ? `<a href="${h(f.archivo_url)}" target="_blank" rel="noopener">Ver PDF ↗</a>` : '<span class="mute">sin archivo</span>'}</td><td><span class="pill ${f.estado === 'pagada' ? 'good' : 'warn'}">${f.estado === 'pagada' ? 'Pagada' : 'Enviada'}</span></td><td>${h(f.fecha_pago || '—')}</td><td>${f.comprobante_url ? `<a href="${h(f.comprobante_url)}" target="_blank" rel="noopener">Ver ↗</a>` : (S.role === 'pedro' && f.estado !== 'pagada' ? `<button class="btn xs pri" onclick="subirComprobante('${f.id}')">Subir comprobante</button>` : '<span class="mute">—</span>')}</td><td style="max-width:220px;font-size:13px;color:var(--mute)">${f.nota_paula ? 'Paula: ' + h(f.nota_paula) + '<br>' : ''}${f.nota_pedro ? 'Pedro: ' + h(f.nota_pedro) : ''}</td><td>${S.role === 'pedro' || f.estado !== 'pagada' ? `<button class="btn xs ghost" onclick="editarFactura('${f.id}')">Editar</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="9" class="empty">Todavía no hay facturas cargadas.</td></tr>'}
+  </tbody></table></div></div>`;
+}
+function nuevaFactura() {
+  const per = S.data.facturas.find(f => f.periodo === mesActual()) ? mesSig(mesActual(), 1) : mesActual();
+  const ov = modal(`<h2>Cargar factura<button class="x" data-x>×</button></h2>
+    <div class="fr">${F('Período que factura', I('periodo', per, 'month'))}${F('Monto', I('monto', '', 'number', 'autofocus placeholder="0"'))}${F('Moneda', SEL('moneda', { ARS: 'ARS', USD: 'USD' }, 'ARS'))}${F('Fecha de emisión', I('fecha_emision', hoy(), 'date'))}</div>
+    <div class="fr one">${F('Archivo (PDF o imagen)', '<input type="file" class="in" name="file" accept="application/pdf,image/*">')}</div>
+    <div class="fr one">${F('Nota para Pedro (opcional)', T('nota_paula', '', 2))}</div>
+    <div class="ft"><button class="btn ghost" data-x>Cancelar</button><button class="btn pri" data-ok>Enviar a Pedro</button></div>`, { sm: true });
+  $$('[data-x]', ov).forEach(b => b.onclick = () => cerrar(ov));
+  ov.querySelector('[data-ok]').onclick = async () => {
+    const btn = ov.querySelector('[data-ok]'); const file = ov.querySelector('[name=file]').files[0];
+    const row = { id: uid('f'), periodo: fv(ov, 'periodo'), monto: fv(ov, 'monto'), moneda: fv(ov, 'moneda'), fecha_emision: fv(ov, 'fecha_emision'), nota_paula: fv(ov, 'nota_paula'), estado: 'enviada' };
+    if (!row.periodo || !row.monto) return toast('Falta período o monto', 'err');
+    if (!file) return toast('Adjuntá el PDF de la factura', 'err');
+    if (file.size > 25 * 1024 * 1024) return toast('El archivo pesa más de 25 MB', 'err');
+    btn.disabled = true; btn.textContent = 'Subiendo…';
+    try {
+      const b64 = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(file); });
+      const j = await api.post({ action: 'factura', row, name: `Factura Paula ${row.periodo}.${file.name.split('.').pop()}`, mime: file.type, base64: b64 });
+      row.archivo_url = j.file ? j.file.url : ''; row.avisado = j.avisado; S.data.facturas.push(row);
+      toast(j.avisado && !String(j.avisado).startsWith('error') ? 'Factura enviada. Pedro ya tiene el aviso ✓' : 'Factura guardada (el mail de aviso falló, avisale por WhatsApp)', j.avisado && !String(j.avisado).startsWith('error') ? '' : 'warn');
+      cerrar(ov); render();
+    } catch (e) { toast('No se pudo subir: ' + e.message, 'err'); btn.disabled = false; btn.textContent = 'Enviar a Pedro'; }
+  };
+}
+function subirComprobante(id) {
+  const f = S.data.facturas.find(x => x.id === id);
+  const ov = modal(`<h2>Comprobante · ${h(nombreMes(f.periodo))}<button class="x" data-x>×</button></h2><p class="mute" style="margin-top:0">${money(f.monto)} ${h(f.moneda || 'ARS')}</p>
+    <div class="fr">${F('Fecha de pago', I('fecha_pago', hoy(), 'date'))}${F('Comprobante (PDF o imagen)', '<input type="file" class="in" name="file" accept="application/pdf,image/*">')}</div>
+    <div class="fr one">${F('Nota (opcional)', T('nota_pedro', '', 2))}</div>
+    <div class="ft"><button class="btn ghost" data-x>Cancelar</button><button class="btn pri" data-ok>Marcar pagada</button></div>`, { sm: true });
+  $$('[data-x]', ov).forEach(b => b.onclick = () => cerrar(ov));
+  ov.querySelector('[data-ok]').onclick = async () => {
+    const file = ov.querySelector('[name=file]').files[0]; const btn = ov.querySelector('[data-ok]');
+    if (!file) return toast('Adjuntá el comprobante', 'err');
+    btn.disabled = true; btn.textContent = 'Subiendo…';
+    try {
+      const b64 = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(file); });
+      const j = await api.post({ action: 'comprobante', id, fecha_pago: fv(ov, 'fecha_pago'), nota_pedro: fv(ov, 'nota_pedro'), name: `Comprobante Paula ${f.periodo}.${file.name.split('.').pop()}`, mime: file.type, base64: b64 });
+      Object.assign(f, { estado: 'pagada', comprobante_url: j.file.url, fecha_pago: fv(ov, 'fecha_pago'), nota_pedro: fv(ov, 'nota_pedro') });
+      toast('Pagada ✓'); cerrar(ov); render();
+    } catch (e) { toast(e.message, 'err'); btn.disabled = false; btn.textContent = 'Marcar pagada'; }
+  };
+}
+function editarFactura(id) {
+  const f = S.data.facturas.find(x => x.id === id);
+  pedir('Editar factura', F('Período', I('periodo', f.periodo, 'month')) + F('Monto', I('monto', f.monto, 'number')) + F('Moneda', SEL('moneda', { ARS: 'ARS', USD: 'USD' }, f.moneda || 'ARS')) + F('Fecha de emisión', I('fecha_emision', f.fecha_emision, 'date')) + F('Link del archivo', I('archivo_url', f.archivo_url, 'url')) + (S.role === 'pedro' ? F('Estado', SEL('estado', { enviada: 'Enviada', pagada: 'Pagada' }, f.estado)) + F('Fecha de pago', I('fecha_pago', f.fecha_pago, 'date')) + F('Nota Pedro', I('nota_pedro', f.nota_pedro)) : ''),
+    ov => { const row = { id }; ['periodo', 'monto', 'moneda', 'fecha_emision', 'archivo_url'].forEach(k => row[k] = fv(ov, k)); if (S.role === 'pedro') ['estado', 'fecha_pago', 'nota_pedro'].forEach(k => row[k] = fv(ov, k)); save('facturas', row); render(); },
+    S.role === 'pedro' ? `<button class="btn sm ghost danger" onclick="confirmar('¿Borrar la factura?',()=>{del('facturas','${id}');cerrarTodo();render()})">Borrar</button>` : '');
+}
+
+// ─── BIBLIOTECA ───────────────────────────────────────────────────────────
+function vBiblioteca() {
+  const bs = S.data.biblioteca;
+  return `<div class="chips"><button class="btn pri sm" onclick="editarBib()">+ Nuevo</button><span class="mute" style="margin-left:auto;font-size:13px">Las plantillas usan {cliente}, {mes}, {nombre}, {link}, {fecha}, {cantidad}: al copiar te las pregunto.</span></div>
+  ${Object.entries(CATS_BIB).map(([k, n]) => { const arr = bs.filter(b => b.categoria === k); if (!arr.length) return ''; return `<div class="sec"><h2>${n}</h2></div><div class="grid g3">${arr.map(b => `<div class="card" style="cursor:pointer" onclick="abrirBib('${b.id}')"><h3>${b.fijado === '1' ? '📌 ' : ''}${h(b.titulo)}${b.cliente_id ? `<span class="pill mute sp">${h(cliN(b.cliente_id))}</span>` : ''}</h3><p style="margin:0;color:var(--mute);font-size:13.5px;white-space:pre-line;max-height:120px;overflow:hidden">${h((b.contenido || '').slice(0, 260))}${(b.contenido || '').length > 260 ? '…' : ''}</p>${esUrl(b.url) ? `<a href="${h(b.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="font-size:13px">Abrir link ↗</a>` : ''}</div>`).join('')}</div>`; }).join('')}`;
+}
+function abrirBib(id) {
+  const b = S.data.biblioteca.find(x => x.id === id);
+  const ov = modal(`<h2>${h(b.titulo)}<button class="x" data-x>×</button></h2><pre style="white-space:pre-wrap;font:inherit;background:rgba(255,255,255,.06);padding:14px;border-radius:14px;margin:0">${h(b.contenido)}</pre>${esUrl(b.url) ? `<p><a href="${h(b.url)}" target="_blank" rel="noopener">${h(b.url)}</a></p>` : ''}<div class="ft"><div class="l"><button class="btn sm" data-e>Editar</button></div><button class="btn pri" data-c>Copiar${/\{\w+\}/.test(b.contenido) ? ' completando datos' : ''}</button></div>`);
+  ov.querySelector('[data-x]').onclick = () => cerrar(ov);
+  ov.querySelector('[data-e]').onclick = () => { cerrar(ov); editarBib(id); };
+  ov.querySelector('[data-c]').onclick = () => { cerrar(ov); plantilla(id); };
+}
+function plantilla(id, clienteId) {
+  const b = S.data.biblioteca.find(x => x.id === id); if (!b) return toast('No encontré la plantilla', 'warn');
+  const vars = [...new Set((b.contenido.match(/\{(\w+)\}/g) || []).map(x => x.slice(1, -1)))];
+  if (!vars.length) return copiar(b.contenido);
+  const c = clienteId ? cli(clienteId) : null;
+  const defaults = { cliente: c ? c.nombre : '', mes: nombreMes(mesSig(mesActual(), 1)).split(' ')[0], nombre: '', link: c ? (c.drive || '') : '', fecha: '', cantidad: '', devoluciones: '', semana: '' };
+  pedir('Completar: ' + b.titulo, vars.map(v => F(v, I(v, defaults[v] || ''))).join(''), ov => { let t = b.contenido; vars.forEach(v => t = t.split('{' + v + '}').join(fv(ov, v) || '…')); copiar(t, 'Mensaje copiado ✓'); });
+}
+function editarBib(id) {
+  const b = id ? S.data.biblioteca.find(x => x.id === id) : { categoria: 'plantilla', fijado: '0' };
+  pedir(id ? 'Editar' : 'Nuevo en biblioteca', F('Título', I('titulo', b.titulo, 'text', 'autofocus')) + F('Categoría', SEL('categoria', CATS_BIB, b.categoria)) + F('Cliente (opcional)', SEL('cliente_id', Object.fromEntries(clientesActivos().map(c => [c.id, c.nombre])), b.cliente_id, 'Todos')) + F('Link (opcional)', I('url', b.url, 'url')) + F('Fijado', SEL('fijado', { 0: 'No', 1: 'Sí' }, b.fijado || '0')),
+    ov => { const row = { id: b.id }; ['titulo', 'categoria', 'cliente_id', 'url', 'fijado', 'contenido'].forEach(k => row[k] = fv(ov, k)); if (!row.titulo) { toast('Falta el título', 'err'); return false; } save('biblioteca', row); render(); },
+    `<div class="fr one">${F('Contenido', T('contenido', b.contenido, 8))}</div>${id ? `<button class="btn sm ghost danger" onclick="confirmar('¿Borrar?',()=>{del('biblioteca','${id}');cerrarTodo();render()})">Borrar</button>` : ''}`);
+}
+
+// ─── STATUS SEMANAL ───────────────────────────────────────────────────────
+function statusSemanal() {
+  const t = hoy(); const ini = sumD(t, -7);
+  let txt = `STATUS ${S.role === 'pedro' ? '' : 'PAULA '}· semana al ${fmtF(t, { day: 'numeric', month: 'short' })}\n`;
+  clientesActivos().filter(c => esSel(c.id)).forEach(c => {
+    const pz = S.data.piezas.filter(p => p.cliente_id === c.id);
+    const pub = pz.filter(p => p.publicado_el >= ini && p.publicado_el <= t);
+    const prox = pz.filter(p => p.fecha_publica > t && p.fecha_publica <= sumD(t, 7) && !['publicado', 'medido'].includes(p.estado));
+    const esp = pz.filter(p => ['cliente', 'revision_pedro'].includes(p.estado));
+    const atr = pz.filter(atrasada);
+    const hist = S.data.historias.filter(x => x.cliente_id === c.id && x.publicado_el >= ini && x.publicado_el <= t).length;
+    txt += `\n*${c.nombre}*\n✅ Publicado: ${pub.length} piezas${hist ? ' + ' + hist + ' historias' : ''}${pub.length ? ' (' + pub.map(p => p.titulo).slice(0, 4).join(', ') + (pub.length > 4 ? '…' : '') + ')' : ''}\n🔄 En curso: ${pz.filter(p => ['crear', 'produccion', 'edicion'].includes(p.estado)).length} · ⏳ Esperando: ${esp.length}${esp.length ? ' (' + esp.map(p => (p.estado === 'cliente' ? 'cliente: ' : 'Pedro: ') + p.titulo).slice(0, 3).join(', ') + ')' : ''}\n${atr.length ? '⚠️ Atrasadas: ' + atr.map(p => p.titulo).join(', ') + '\n' : ''}➡️ Próximos 7 días: ${prox.length} publicaciones\n`;
+  });
+  const ov = modal(`<h2>Status semanal<button class="x" data-x>×</button></h2><textarea class="in" rows="16" id="st">${h(txt)}</textarea><div class="ft"><button class="btn" onclick="copiar(document.getElementById('st').value)">Copiar</button><a class="btn pri" id="stwa" target="_blank" rel="noopener">Mandar a Pedro por WhatsApp</a></div>`);
+  ov.querySelector('[data-x]').onclick = () => cerrar(ov);
+  const a = ov.querySelector('#stwa'); const upd = () => a.href = wa(WA_PEDRO, ov.querySelector('#st').value); upd(); ov.querySelector('#st').oninput = upd;
+}
+
+// ─── REGISTRO (Pedro) ─────────────────────────────────────────────────────
+function vRegistro() { return `<div class="card"><h3>Actividad reciente <button class="btn xs sp" onclick="cargarRegistro()">Actualizar</button></h3><div id="reg" class="list"><div class="empty">Cargando…</div></div></div><div class="card" style="margin-top:14px"><h3>Datos</h3><p class="mute" style="margin:0">Base: <a href="${SHEET_URL}" target="_blank" rel="noopener">hoja Panel Paula - Base ↗</a> · Carpeta: <a href="${DRIVE_FOLDER}" target="_blank" rel="noopener">Drive ↗</a> · Última sincronización: ${S.lastSync ? S.lastSync.toLocaleTimeString('es-AR') : '—'}</p><div class="chips" style="margin-top:12px"><button class="btn sm" onclick="respaldo()">Descargar respaldo JSON</button><button class="btn sm" onclick="cargarTodo()">Recargar datos</button></div></div>`; }
+function after_registro() { cargarRegistro(); }
+async function cargarRegistro() { try { const j = await api.get({ action: 'registro' }); $('#reg').innerHTML = j.data.map(r => `<div class="row"><span class="d"><small>${h(r.ts.slice(5, 10))}</small>${h(r.ts.slice(11, 16))}</span><div class="t"><b>${h(r.quien)} · ${h(r.accion)} · ${h(r.col)}</b><small>${h(r.detalle || r.id)}</small></div></div>`).join('') || '<div class="empty">Sin actividad.</div>'; } catch (e) { $('#reg').innerHTML = '<div class="empty">No pude cargar el registro.</div>'; } }
+function respaldo() { dl('panel_paula_respaldo_' + hoy() + '.json', JSON.stringify(S.data, null, 2), 'application/json'); }
+
+// ═══════════════════════════════════════════════════════════════════════════
+// MIS TARIFAS · mismo archivo costos_paula_v1.json que leen paula.html y panel_general
+// ═══════════════════════════════════════════════════════════════════════════
+let costosTimer = null;
+function vCostos() {
+  if (!S.costos) { cargarCostos(); return '<div class="empty">Cargando tus tarifas…</div>'; }
+  const prices = S.costos.prices || {}, packPrices = S.costos.packPrices || {};
+  const fxc = v => S.fx && v > 0 ? `<div class="fx"><span>U$S <b>${(v / S.fx).toLocaleString('es-AR', { maximumFractionDigits: 0 })}</b></span><span>· exterior +20% <b>${(v * 1.2 / S.fx).toLocaleString('es-AR', { maximumFractionDigits: 0 })}</b></span></div>` : '';
+  const total = SECTIONS.reduce((a, s) => a + s.services.length, 0);
+  const filled = SECTIONS.reduce((a, s) => a + s.services.filter(x => (packPrices[x.id] || prices[x.id] || 0) > 0).length, 0);
+  return `<div class="banner info">Son tus costos de producción en pesos, por servicio. Pedro los usa para armar presupuestos. Se guardan solos al escribir. ${S.costos._updated ? 'Última actualización: ' + h(S.costos._updated.slice(0, 10)) + '.' : ''}${S.role === 'pedro' ? ' <b>Estás viendo las tarifas de Paula.</b>' : ''}</div>
+  <div class="prog" style="margin-bottom:14px"><span>${filled}/${total} cargados</span><div class="bar"><i style="transform:scaleX(${filled / total})"></i></div><span id="costosSave" class="mute">Guardado</span></div>
+  ${SECTIONS.map(sec => `<div class="card" style="margin-bottom:14px"><h3>${h(sec.name)}</h3>${sec.note ? `<p class="mute" style="margin:-4px 0 8px;font-size:13px">${h(sec.note)}</p>` : ''}
+    ${sec.type === 'catalog' ? `<div class="grid g3">${sec.packs.map(pk => { const id = 'pack_' + pk.key; const v = packPrices[id] || 0; return `<div class="svc" style="flex-direction:column;border:1px solid var(--line);border-radius:16px;padding:12px;gap:6px"><div class="i"><b>${h(pk.label)}</b><small>${h(pk.hint)}</small></div><div class="p" style="width:100%"><input class="in" type="number" inputmode="numeric" placeholder="0" value="${v || ''}" oninput="setCosto('${id}',this.value,true)">${fxc(v)}</div></div>`; }).join('')}</div>
+      ${sec.adicionales.map(ad => { const v = prices[ad.id] || 0; return `<div class="svc"><div class="i"><b>${h(ad.name)} <span class="pill mute">${h(ad.badge)}</span></b><small>${h(ad.desc)}</small></div><div class="p"><input class="in" type="number" inputmode="numeric" placeholder="0" value="${v || ''}" oninput="setCosto('${ad.id}',this.value)">${fxc(v)}</div></div>`; }).join('')}`
+      : sec.services.map(sv => { const v = prices[sv.id] || 0; return `<div class="svc"><div class="i"><b>${h(sv.name)} ${sv.cuenta ? `<span class="pill acc">${h(sv.cuenta)}</span>` : ''}${sv.badge ? ` <span class="pill mute">${h(sv.badge)}</span>` : ''}</b><small>${h(sv.desc)}</small>${sv.tasks ? `<details class="tk"><summary>Tu rol en este servicio</summary><p>${h(sv.tasks)}</p></details>` : ''}</div><div class="p"><input class="in" type="number" inputmode="numeric" placeholder="0" value="${v || ''}" oninput="setCosto('${sv.id}',this.value)"><div class="mute" style="font-size:11.5px;text-align:right;margin-top:4px">ARS por mes</div>${fxc(v)}</div></div>`; }).join('')}
+  </div>`).join('')}`;
+}
+async function cargarCostos() { try { const j = await api.get({ action: 'costos' }); S.costos = j.data || { prices: {}, packPrices: {} }; if (S.view === 'costos') render(); } catch (e) { S.costos = { prices: {}, packPrices: {}, _error: e.message }; if (S.view === 'costos') render(); } }
+function setCosto(id, val, pack) {
+  const n = Math.max(0, Number(val) || 0); (pack ? (S.costos.packPrices = S.costos.packPrices || {}) : (S.costos.prices = S.costos.prices || {}))[id] = n;
+  const s = $('#costosSave'); if (s) s.textContent = 'Guardando…';
+  clearTimeout(costosTimer); costosTimer = setTimeout(async () => { try { await api.post({ action: 'costos_save', prices: S.costos.prices, packPrices: S.costos.packPrices }); if (s) s.textContent = 'Guardado ✓'; setSync('ok'); } catch (e) { if (s) s.textContent = 'Error al guardar'; toast(e.message, 'err'); } }, 1200);
+}
+</script>
+</body>
+</html>
