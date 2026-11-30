@@ -519,7 +519,8 @@ async function cargarTodo(silencioso) {
 }
 // Guarda una copia local para abrir al instante la próxima vez. Devuelve si cambió algo.
 function cacheKey() { return 'pp_data_' + S.rol + '_' + (S.cliente_id || ''); }
-function ponerDatos(data) { const raw = JSON.stringify(data); const ch = raw !== S._raw; S._raw = raw; if (ch) { Object.assign(S.data, data); try { localStorage.setItem(cacheKey(), raw); } catch (e) {} } S.loaded = true; return ch; }
+function fixCli() { if (S.rol !== 'cliente' && S.cliente !== 'all' && (S.data.clientes || []).length && !S.data.clientes.some(c => c.id === S.cliente)) { S.cliente = 'all'; try { localStorage.setItem('pp_cli', 'all'); } catch (e) {} } }
+function ponerDatos(data) { const raw = JSON.stringify(data); const ch = raw !== S._raw; S._raw = raw; if (ch) { Object.assign(S.data, data); fixCli(); try { localStorage.setItem(cacheKey(), raw); } catch (e) {} } S.loaded = true; return ch; }
 async function cargarMesesExtra(desde, hasta) { if (desde < S.rango.desde) S.rango.desde = desde; if (hasta > S.rango.hasta) S.rango.hasta = hasta; await cargarTodo(true); render(); }
 function leerArchivo(file) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(file); }); }
 async function subirArchivo(file, folder) { if (!file) return null; if (file.size > 25 * 1024 * 1024) throw new Error('Pesa más de 25 MB: subilo a Drive y pegá el link.'); const j = await api.post({ action: 'upload', folder: folder || 'archivos', name: file.name, mime: file.type, base64: await leerArchivo(file) }); return j.file; }
@@ -557,7 +558,7 @@ async function entrar(ses) {
   $('#login').style.display = 'none'; $('#app').style.display = '';
   buildNav(); let listo = false;
   if (ses.data) { ponerDatos(ses.data); listo = true; }
-  else { try { const c = localStorage.getItem(cacheKey()); if (c) { Object.assign(S.data, JSON.parse(c)); S._raw = c; listo = true; } } catch (e) {} }
+  else { try { const c = localStorage.getItem(cacheKey()); if (c) { Object.assign(S.data, JSON.parse(c)); S._raw = c; fixCli(); listo = true; } } catch (e) {} }
   if (listo) { route(); flush(); } else { renderTop(); $('#view').innerHTML = '<div class="empty">Cargando…</div>'; }
   if (es('pedro', 'paula')) fetch('https://dolarapi.com/v1/dolares/oficial').then(r => r.json()).then(j => { S.fx = j.venta; }).catch(() => {});
   if (!ses.data) { const ch = await cargarTodo(true); if (!listo) { route(); flush(); } else if (ch && !cola.length && !$('.ov')) render(); }
