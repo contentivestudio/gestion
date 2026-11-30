@@ -452,7 +452,7 @@ function revisarCopy(p) {
   if (/—/.test(txt)) probs.push('Tiene rayas (—): usar comas o puntos');
   if (/tecno\s+tips|tecnotips|Tecnotips|TECNOTIPS|TecnoTIPS/.test(txt.replace(/TecnoTips/g, ''))) probs.push('"TecnoTips" va en una palabra con T mayúscula');
   if (/arepa/i.test(txt) && /donna/i.test(p.cliente_id || '')) probs.push('Donna no vende arepas');
-  if (/pan de jam[oó]n/i.test(txt) && /donna/i.test(p.cliente_id || '') && !/^\d{4}-10/.test(p.fecha_publica || '')) probs.push('Pan de jamón es solo de octubre');
+  if (/pan de jam[oó]n/i.test(txt) && /donna/i.test(p.cliente_id || '') && p.fecha_publica && !/^\d{4}-1[012]/.test(p.fecha_publica)) probs.push('Pan de jamón es solo de temporada (octubre a diciembre)');
   if (/plot media/i.test(txt)) probs.push('No mencionar "Plot Media"');
   if (/\bpedro\b/i.test(p.copy || '')) probs.push('No usar "Pedro" en copy para afuera: "el equipo de Contentive"');
   if (['aprobado', 'programado'].includes(p.estado) && !(p.copy || '').trim()) probs.push('Sin copy');
