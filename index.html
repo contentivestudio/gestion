@@ -440,6 +440,12 @@ function histArr(p) { try { return JSON.parse(p.hist || '[]'); } catch (e) { ret
 function enviadoClienteEl(p) { const hs = histArr(p).filter(x => x.e === 'cliente'); return hs.length ? hs[hs.length - 1].ts.slice(0, 10) : p.enviado_cliente || ''; }
 function selCliOpts() { return Object.fromEntries(clientesActivos().map(c => [c.id, c.nombre])); }
 
+// ─── disponibilidad de Pedro (llega desde su calendario, sin el detalle) ───
+const AG_LBL = { reunion: 'En reunión', produccion: 'En producción', ocupado: 'No disponible' };
+function agendaPedro(f) { try { const a = JSON.parse(cfg('agenda_pedro', '{}')); return (a.items || []).filter(x => x.f === f).sort((x, y) => (x.d || '') < (y.d || '') ? -1 : 1); } catch (e) { return []; } }
+function agendaHtml(f) { if (S.rol === 'cliente') return ''; return agendaPedro(f).map(x => `<div class="ev" style="--cc:#9AA3B2;opacity:.85;cursor:default;white-space:normal" title="Pedro no está disponible en este horario">Pedro · ${AG_LBL[x.t] || 'No disponible'}${x.d ? ' ' + x.d + (x.h ? ' a ' + x.h : '') : ' todo el día'}</div>`).join(''); }
+function agendaHoy() { if (es('pedro', 'cliente')) return ''; const a = agendaPedro(hoy()); return a.length ? `<div class="banner info" style="margin-bottom:14px">Pedro hoy: ${a.map(x => (AG_LBL[x.t] || 'No disponible').toLowerCase() + (x.d ? ' de ' + x.d + (x.h ? ' a ' + x.h : '') : ' todo el día')).join(' · ')}. En esos horarios no está disponible.</div>` : ''; }
+
 // ─── reglas de copy ───────────────────────────────────────────────────────
 function revisarCopy(p) {
   const txt = (p.titulo || '') + '\n' + (p.copy || '') + '\n' + (p.hashtags || ''); const probs = [];
@@ -909,7 +915,7 @@ VFN.hoy = function () {
   const notis = notisMias().filter(n => n.leida !== '1').slice(0, 6);
   return `
   <div class="hh">${saludo}, <em>${h(nombre)}</em>. ${hoyPub.length + hoyHist.length ? `Hoy salen <em>${hoyPub.length + hoyHist.length}</em> publicaciones.` : 'Hoy no hay publicaciones programadas.'}${mias.length ? ` Tenés <em>${mias.length}</em> en tu cancha.` : ''}</div>
-  <div class="grid g4">
+  ${agendaHoy()}<div class="grid g4">
     <div class="tile y" onclick="location.hash='#semana'"><b>${hoyPub.length + hoyHist.length}</b><span>Publicar hoy · ${hoyPub.length} piezas · ${hoyHist.length} historias</span></div>
     <div class="tile ${atras.length ? 'r' : 'g'}" onclick="filtroTab.q='';location.hash='#tablero'"><b>${atras.length}</b><span>Atrasadas (pasó la fecha y no salieron)</span></div>
     <div class="tile b" onclick="location.hash='#tablero'"><b>${esp.length}</b><span>Esperando respuesta hace 3+ días</span></div>
@@ -1004,7 +1010,7 @@ VFN.semana = function () {
   const pedidos = pz.filter(p => esperando(p) >= 2 && ['cliente', 'revision_pedro', 'revision_paula'].includes(p.estado));
   const mias = pz.filter(enMiCancha).filter(p => !['publicado', 'medido'].includes(p.estado));
   return `<div class="chips"><div class="period"><button onclick="semIni=sumD(semIni,-7);render()">‹</button><b>${h(fmtF(dias[0], { day: 'numeric', month: 'short' }))} al ${h(fmtF(dias[6], { day: 'numeric', month: 'short' }))}</b><button onclick="semIni=sumD(semIni,7);render()">›</button></div><button class="btn sm" onclick="semIni=lunesDe(hoy());render()">Esta semana</button><span class="mute" style="margin-left:auto;font-size:13px">Lo que sale, lo que espera y lo que tenés que pedir</span></div>
-  <div class="wk">${dias.map(f => { const dp = sortBy(pz.filter(p => p.fecha_publica === f), p => p.hora || '99'); const dh = hs.filter(x => x.fecha === f); return `<div class="dcol ${f === t ? 'today' : ''}"><h4>${h(fmtF(f, { weekday: 'short' }))} <b>${f.slice(8)}</b></h4>
+  <div class="wk">${dias.map(f => { const dp = sortBy(pz.filter(p => p.fecha_publica === f), p => p.hora || '99'); const dh = hs.filter(x => x.fecha === f); return `<div class="dcol ${f === t ? 'today' : ''}"><h4>${h(fmtF(f, { weekday: 'short' }))} <b>${f.slice(8)}</b></h4>${agendaHtml(f)}
     ${dp.map(p => `<div class="ev ${['publicado', 'medido'].includes(p.estado) ? 'pub' : ''}" style="--cc:${cliColor(p.cliente_id)};white-space:normal;margin-bottom:5px" onclick="editarPieza('${p.id}')">${p.hora ? '<small class="mute">' + h(p.hora) + '</small> ' : ''}${h(p.titulo)}<br><small class="mute">${h(cliN(p.cliente_id).split(' ').pop())} · ${h((EST[p.estado] || {}).s)}</small></div>`).join('')}
     ${dh.map(x => `<div class="ev st ${x.estado === 'publicada' ? 'pub' : ''}" style="--cc:${cliColor(x.cliente_id)};margin-bottom:4px" onclick="editarHistoria('${x.id}')">◐ ${h(x.titulo || 'Historia')}</div>`).join('')}
     ${!dp.length && !dh.length ? '<div class="mute" style="font-size:12px">—</div>' : ''}</div>`; }).join('')}</div>
@@ -1212,7 +1218,7 @@ VFN.calendario = function () {
   for (let d = 1; d <= dias; d++) {
     const f = S.mes + '-' + String(d).padStart(2, '0'); const dp = sortBy(pz.filter(p => p.fecha_publica === f), p => p.hora || '99'); const dh = hs.filter(x => x.fecha === f);
     cells += `<div class="dy ${f === t ? 'today' : ''}" ondragover="dragOver(event)" ondragleave="this.classList.remove('over')" ondrop="dropFecha(event,'${f}')">
-      <div class="n"><span>${d}</span>${es('paula', 'pedro', 'victoria') ? `<button title="Agregar" onclick="menuDia('${f}')">+</button>` : ''}</div>
+      <div class="n"><span>${d}</span>${es('paula', 'pedro', 'victoria') ? `<button title="Agregar" onclick="menuDia('${f}')">+</button>` : ''}</div>${agendaHtml(f)}
       ${dp.map(p => `<div class="ev ${['publicado', 'medido'].includes(p.estado) ? 'pub' : ''}" style="--cc:${cliColor(p.cliente_id)}" draggable="true" ondragstart="dragStart(event,'${p.id}')" onclick="editarPieza('${p.id}')" title="${h(p.titulo)} · ${h((EST[p.estado] || {}).n)}">${p.hora ? '<small class="mute">' + h(p.hora) + '</small> ' : ''}${h(p.titulo)}</div>`).join('')}
       ${dh.map(x => `<div class="ev st ${x.estado === 'publicada' ? 'pub' : ''}" style="--cc:${cliColor(x.cliente_id)}" draggable="true" ondragstart="dragStart(event,'${x.id}')" onclick="editarHistoria('${x.id}')" title="Historia · ${h(x.titulo || '')}">◐ ${h(x.titulo || 'Historia')}</div>`).join('')}
     </div>`;
