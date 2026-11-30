@@ -514,9 +514,12 @@ function save(col, row, silent) {
 function del(col, id) { const list = S.data[col]; const i = list.findIndex(x => x.id === id); if (i >= 0) list.splice(i, 1); enviar({ action: 'delete', col, id }); }
 async function cargarTodo(silencioso) {
   setSync('busy');
-  try { const j = await api.get({ action: 'all', desde: S.rango.desde, hasta: S.rango.hasta }); Object.assign(S.data, j.data); S.loaded = true; setSync('ok'); if (!silencioso) toast('Datos al día ✓'); }
-  catch (e) { setSync('off'); if (!silencioso) toast('No pude cargar: ' + e.message, 'err'); }
+  try { const j = await api.get({ action: 'all', desde: S.rango.desde, hasta: S.rango.hasta }); const ch = ponerDatos(j.data); setSync('ok'); if (!silencioso) toast('Datos al día ✓'); return ch; }
+  catch (e) { setSync('off'); if (!silencioso) toast('No pude cargar: ' + e.message, 'err'); return false; }
 }
+// Guarda una copia local para abrir al instante la próxima vez. Devuelve si cambió algo.
+function cacheKey() { return 'pp_data_' + S.rol + '_' + (S.cliente_id || ''); }
+function ponerDatos(data) { const raw = JSON.stringify(data); const ch = raw !== S._raw; S._raw = raw; if (ch) { Object.assign(S.data, data); try { localStorage.setItem(cacheKey(), raw); } catch (e) {} } S.loaded = true; return ch; }
 async function cargarMesesExtra(desde, hasta) { if (desde < S.rango.desde) S.rango.desde = desde; if (hasta > S.rango.hasta) S.rango.hasta = hasta; await cargarTodo(true); render(); }
 function leerArchivo(file) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(file); }); }
 async function subirArchivo(file, folder) { if (!file) return null; if (file.size > 25 * 1024 * 1024) throw new Error('Pesa más de 25 MB: subilo a Drive y pegá el link.'); const j = await api.post({ action: 'upload', folder: folder || 'archivos', name: file.name, mime: file.type, base64: await leerArchivo(file) }); return j.file; }
@@ -541,7 +544,7 @@ let verificando = false;
 async function checkPin(auto) {
   if (verificando) return; verificando = true; const pin = pinBuf; $('#perr').textContent = 'Verificando…';
   try {
-    const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'login', pin, dev: devId(), auto: auto === true ? 1 : 0 }) }); const j = await r.json();
+    const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'login', pin, dev: devId(), auto: auto === true ? 1 : 0, desde: S.rango.desde, hasta: S.rango.hasta }) }); const j = await r.json();
     if (!j.ok) throw new Error(j.error || 'PIN incorrecto');
     localStorage.setItem('pp_tok', JSON.stringify({ token: j.token, rol: j.rol, cliente_id: j.cliente_id, nombre: j.nombre }));
     $('#perr').textContent = ''; entrar(j);
@@ -552,13 +555,15 @@ async function entrar(ses) {
   S.token = ses.token; S.rol = ses.rol; S.cliente_id = ses.cliente_id || ''; S.nombre = ses.nombre || NOMBRES[ses.rol];
   if (S.rol === 'cliente') S.cliente = S.cliente_id;
   $('#login').style.display = 'none'; $('#app').style.display = '';
-  buildNav(); renderTop(); $('#view').innerHTML = '<div class="empty">Cargando…</div>';
-  await cargarTodo(true);
+  buildNav(); let listo = false;
+  if (ses.data) { ponerDatos(ses.data); listo = true; }
+  else { try { const c = localStorage.getItem(cacheKey()); if (c) { Object.assign(S.data, JSON.parse(c)); S._raw = c; listo = true; } } catch (e) {} }
+  if (listo) { route(); flush(); } else { renderTop(); $('#view').innerHTML = '<div class="empty">Cargando…</div>'; }
   if (es('pedro', 'paula')) fetch('https://dolarapi.com/v1/dolares/oficial').then(r => r.json()).then(j => { S.fx = j.venta; }).catch(() => {});
-  route(); flush();
-  setInterval(() => { if (!cola.length && !enviando && document.visibilityState === 'visible' && !$('.ov')) cargarTodo(true).then(() => { if (!$('.ov')) render(); }); }, 120000);
+  if (!ses.data) { const ch = await cargarTodo(true); if (!listo) { route(); flush(); } else if (ch && !cola.length && !$('.ov')) render(); }
+  setInterval(() => { if (!cola.length && !enviando && document.visibilityState === 'visible' && !$('.ov')) cargarTodo(true).then(ch => { if (ch && !cola.length && !$('.ov')) render(); }); }, 120000);
 }
-function salir() { const t = S.token; localStorage.removeItem('pp_tok'); if (t) fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'logout', token: t }) }).catch(() => {}); location.hash = ''; setTimeout(() => location.reload(), 200); }
+function salir() { const t = S.token; localStorage.removeItem('pp_tok'); try { localStorage.removeItem(cacheKey()); } catch (e) {} if (t) fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'logout', token: t }) }).catch(() => {}); location.hash = ''; setTimeout(() => location.reload(), 200); }
 
 // ─── navegación por rol ───────────────────────────────────────────────────
 const ICON = {
@@ -612,8 +617,9 @@ const VFN = {};
 function render() {
   if (!S.token) return;
   renderTop(); badges();
-  const v = $('#view'); v.scrollTop = 0; const fn = VFN[S.view];
-  try { v.innerHTML = fn ? fn() : '<div class="empty">Vista no disponible</div>'; if (window['after_' + S.view]) window['after_' + S.view](); }
+  const v = $('#view'); const fn = VFN[S.view]; const clave = S.view + '/' + (S.param || '') + '/' + S.mes + '/' + S.cliente; const misma = render._k === clave; render._k = clave;
+  const st = misma ? v.scrollTop : 0; const bd = misma && $('.board', v) ? $('.board', v).scrollLeft : 0;
+  try { v.innerHTML = fn ? fn() : '<div class="empty">Vista no disponible</div>'; if (window['after_' + S.view]) window['after_' + S.view](); v.scrollTop = st; if (bd && $('.board', v)) $('.board', v).scrollLeft = bd; }
   catch (e) { console.error(e); v.innerHTML = `<div class="banner">Algo falló al dibujar esta pantalla: ${h(e.message)}</div>`; }
 }
 function renderTop() {
