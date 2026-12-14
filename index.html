@@ -348,6 +348,15 @@ details.tk p{white-space:pre-line;margin:8px 0 0}
 .et.tiene .num{background:var(--accent);color:#1A1400}
 .et header b{font-size:15px;font-weight:600}
 .et header .qn{color:var(--mute);font-size:13px}
+.et header .hd{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}.et header .hd small{color:var(--mute);font-size:12.5px;font-weight:400;line-height:1.35}
+.eg{font-size:12.5px;font-weight:700;color:var(--ink);padding:8px 4px 2px;display:flex;gap:6px;align-items:center}.eg span{color:var(--mute);font-weight:600}
+.eg .btn{margin-left:auto}
+.edia{display:flex;gap:5px;align-items:center;font-size:12px;font-weight:600;color:var(--mute);padding:9px 6px 3px}.edia span{display:inline;opacity:.7}.edia.dhoy{color:var(--ink)}.edia.bad{color:var(--bad)}
+.efl{display:flex;flex-wrap:wrap;gap:6px;padding:4px 2px 6px}
+.efl button{border:1px solid var(--line);background:transparent;color:var(--mute);border-radius:99px;padding:5px 11px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
+.efl button span{color:var(--ink);font-weight:700;margin-left:2px}
+.efl button.on{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.32);color:var(--ink)}
+.efl button:hover{background:rgba(255,255,255,.08)}
 .et header .ct{margin-left:auto;font-weight:700;font-size:15px;min-width:20px;text-align:right}
 .et header .fl{width:14px;color:var(--mute);transition:transform .15s;text-align:center}
 .et.abierta header .fl{transform:rotate(90deg)}
@@ -504,7 +513,7 @@ const ESTADOS = [
   { id: 'medido',         n: 'Medido',                s: 'Medido',         resp: 'paula' }
 ];
 const EST = Object.fromEntries(ESTADOS.map(e => [e.id, e]));
-const TIPOS = { reel: 'Reel', carrusel: 'Carrusel', video_ia: 'Video IA', post: 'Post', youtube: 'YouTube', banner: 'Banner tienda', ml: 'Arte Mercado Libre', otro: 'Otro' };
+const TIPOS = { reel: 'Reel', carrusel: 'Carrusel', video_ia: 'Video IA', video_cliente: 'Video del cliente', post: 'Post', youtube: 'YouTube', banner: 'Banner tienda', ml: 'Arte Mercado Libre', otro: 'Otro' };
 const AREAS = { redes: 'Redes', ml: 'Mercado Libre', tienda: 'Tienda / web', otro: 'Otro' };
 const REDES = { ig: 'Instagram', tt: 'TikTok', yt: 'YouTube', fb: 'Facebook' };
 const RESP = { paula: 'Paula', victoria: 'Victoria', daniela: 'Daniela', pedro: 'Pedro', editor: 'Editor/a', creador: 'Creador/a', cliente: 'Cliente' };
@@ -761,7 +770,7 @@ const VIEWS_ROL = {
   cliente:  ['aprobar', 'plan', 'resultados']
 };
 const VN = { mitablero: 'Mi tablero', videos: 'Mis videos', hoy: 'Hoy', semana: 'Semana', tablero: 'Contenido', calendario: 'Calendario', historias: 'Historias', clientes: 'Clientes', resultados: 'Resultados', tareas: 'Tareas', facturas: 'Facturas', bandeja: 'Mi bandeja', aprobar: 'Para aprobar', plan: 'Plan del mes', control: 'Equipo', costos: 'Tarifas', ajustes: 'Ajustes' };
-const VSUB = { mitablero: 'Tu tablero personal, igual que en Trello: arrastrá tarjetas y listas.', hoy: 'Tus tareas de hoy.', calendario: 'Qué sale cada día. Arrastrá una pieza para cambiarle la fecha.', tablero: 'Piezas e historias del mes, según en qué paso están.', historias: 'Las historias de cada día.', clientes: 'Fichas, reglas y accesos de cada cuenta.', resultados: 'Cómo le fue a lo publicado.', tareas: 'Pendientes con fecha. Lo que no hacés hoy pasa solo a mañana.', facturas: 'Facturas del mes y comprobantes de pago.', control: 'Cómo viene cada persona y dónde se traba el trabajo.', costos: 'Tarifas internas.', ajustes: 'Equipo, editores, accesos, mails y Metricool.', semana: 'La semana completa, día por día.', bandeja: 'Las piezas que tenés para diseñar.', videos: 'Todos tus videos: para editar, en revisión y publicados.', aprobar: '', plan: '' };
+const VSUB = { mitablero: 'Tu tablero personal, igual que en Trello: arrastrá tarjetas y listas.', hoy: 'Tus tareas de hoy.', calendario: 'Qué sale cada día. Arrastrá una pieza para cambiarle la fecha.', tablero: 'Cada pieza e historia del mes, en el paso en que está: quién la tiene y qué falta.', historias: 'Las historias de cada día.', clientes: 'Fichas, reglas y accesos de cada cuenta.', resultados: 'Cómo le fue a lo publicado.', tareas: 'Pendientes con fecha. Lo que no hacés hoy pasa solo a mañana.', facturas: 'Facturas del mes y comprobantes de pago.', control: 'Cómo viene cada persona y dónde se traba el trabajo.', costos: 'Tarifas internas.', ajustes: 'Equipo, editores, accesos, mails y Metricool.', semana: 'La semana completa, día por día.', bandeja: 'Las piezas que tenés para diseñar.', videos: 'Todos tus videos: para editar, en revisión y publicados.', aprobar: '', plan: '' };
 function vistasRol() { return (VIEWS_ROL[S.rol] || []).filter(v => v !== '|').map(v => v.replace('~', '')); }
 function buildNav() {
   const n = $('#nav'); n.innerHTML = '';
@@ -1198,7 +1207,10 @@ function esperandoOtros(rol) {
   if (rol !== 'victoria') { const c = pz.filter(p => p.estado === 'crear'); if (c.length) out.push({ ic: '✍️', t: `Victoria escribe ${plural(c.length, 'pieza')}`, d: chipsCli(c) }); }
   const dis = pz.filter(p => p.estado === 'produccion' && (p.responsable === 'daniela' || ['carrusel', 'post', 'banner', 'ml'].includes(p.tipo)));
   if (dis.length && rol !== 'daniela') out.push({ ic: '🎨', t: `Daniela diseña ${plural(dis.length, 'pieza')}`, d: chipsCli(dis) });
-  const gra = pz.filter(p => p.estado === 'produccion' && !dis.includes(p));
+  const vcl = pz.filter(p => p.estado === 'produccion' && p.tipo === 'video_cliente');
+  const vclFalta = vcl.filter(p => !esUrl(p.archivo_url));
+  if (vclFalta.length) out.push({ ic: '📥', t: `Falta que el cliente mande ${plural(vclFalta.length, 'video')} editado`, d: chipsCli(vclFalta) });
+  const gra = pz.filter(p => p.estado === 'produccion' && !dis.includes(p) && !vcl.includes(p));
   if (gra.length) out.push({ ic: '🎥', t: `Se están grabando ${plural(gra.length, 'video')}`, d: chipsCli(gra) + '<span>creadores</span>' });
   const ed = pz.filter(p => p.estado === 'edicion' && p.editor); const porEd = {}; ed.forEach(p => (porEd[p.editor] = porEd[p.editor] || []).push(p));
   Object.entries(porEd).forEach(([e, arr]) => { const prox = sortBy(arr.filter(p => p.entrega), p => p.entrega)[0]; const ca = arr.filter(p => p.cambios_abiertos === '1').length; out.push({ ic: '🎬', t: `${editorN(e)} edita ${plural(arr.length, 'video')}`, d: chipsCli(arr) + (prox ? `<span>próxima entrega ${h(fmtF(prox.entrega))}</span>` : '') + (ca ? `<span>${ca} con cambios</span>` : '') }); });
@@ -1776,16 +1788,57 @@ VFN.tablero = function () {
 // ─── CONTENIDO POR ETAPAS (una debajo de la otra, cada una con su responsable) ───
 const DISENO = ['carrusel', 'post', 'banner', 'ml'];
 const ETAPAS = [
-  { k: 'idea', n: 'Ideas', est: ['idea'], quien: 'sin arrancar' },
-  { k: 'guion', n: 'Guion', est: ['crear'], quien: 'Victoria' },
-  { k: 'prod', n: 'Grabar o diseñar', est: ['produccion'], quien: 'Pedro y Daniela' },
-  { k: 'edit', n: 'Editar', est: ['edicion'], quien: '' },
-  { k: 'revpa', n: 'Revisa', est: ['revision_paula'], quien: 'Paula' },
-  { k: 'revpe', n: 'Aprueba', est: ['revision_pedro'], quien: 'Pedro' },
-  { k: 'cli', n: 'Lo ve el cliente', est: ['cliente'], quien: '' },
-  { k: 'prog', n: 'Programar o subir', est: ['aprobado', 'programado'], quien: 'Paula' },
-  { k: 'pub', n: 'Publicado', est: ['publicado', 'medido'], quien: '' }
+  { k: 'idea', n: 'Ideas anotadas', est: ['idea'], quien: '', d: 'Ideas sueltas que anota cualquiera del equipo. Victoria elige cuáles se hacen y les escribe el guion.' },
+  { k: 'guion', n: 'Victoria escribe el guion', est: ['crear'], quien: 'Victoria', d: 'Arma el guion, la tapa y el texto de la publicación. Cuando termina, pasa a grabación o diseño.' },
+  { k: 'prod', n: 'Grabar, diseñar o recibir el video', est: ['produccion'], quien: '', d: 'Los videos los graban los creadores, los diseños los hace Daniela, los videos con IA los hace Pedro y algunos clientes mandan sus videos ya editados.' },
+  { k: 'edit', n: 'Edición del video', est: ['edicion'], quien: '', d: '' },
+  { k: 'revpa', n: 'Paula revisa', est: ['revision_paula'], quien: 'Paula', d: 'Mira el video o el diseño terminado y, si está bien, se lo pasa a Pedro.' },
+  { k: 'revpe', n: 'Pedro aprueba', est: ['revision_pedro'], quien: 'Pedro', d: 'Último ok del equipo antes de mandárselo al cliente.' },
+  { k: 'cli', n: 'El cliente aprueba', est: ['cliente'], quien: '', d: 'El cliente lo ve en su panel y aprueba o pide cambios.' },
+  { k: 'prog', n: 'Listo para salir: Paula lo programa', est: ['aprobado', 'programado'], quien: 'Paula', d: 'Reels y carruseles: se mandan a Metricool y salen solos. Historias: se suben a mano el día que salen.' },
+  { k: 'pub', n: 'Publicado', est: ['publicado', 'medido'], quien: '', d: 'Ya salió.' }
 ];
+const GRUPO_PROD = { grab: '🎥 Para grabar', dis: '🎨 Para diseñar · Daniela', ia: '🤖 Videos con IA · los hace Pedro', cli: '📥 Videos que manda el cliente, ya editados · no pasan por edición' };
+function grupoProd(x) { if (esHist(x)) return x.tipo === 'diseno' ? 'dis' : 'grab'; return DISENO.includes(x.tipo) ? 'dis' : x.tipo === 'video_ia' ? 'ia' : x.tipo === 'video_cliente' ? 'cli' : 'grab'; }
+// Paso ⑧ (y publicado): qué es cada cosa, con filtro chico
+const CAT_PROG = { vid: '🎬 Reels y videos · falta mandarlos a Metricool', dis: '🖼 Carruseles y posts · falta mandarlos a Metricool', hist: '◐ Historias · Paula las sube a mano el día que salen', ok: '✅ Ya programados en Metricool · salen solos' };
+const CAT_CHIP = { vid: 'Reels y videos', dis: 'Carruseles', hist: 'Historias', ok: 'Ya en Metricool' };
+function catSalida(x, conOk) { if (esHist(x)) return 'hist'; if (conOk && x.estado === 'programado') return 'ok'; return DISENO.includes(x.tipo) ? 'dis' : 'vid'; }
+let etFiltro = {};
+function porDia(xs, fila) {
+  const t = hoy(); let ult = null;
+  return xs.map(x => { const f = x.fecha || x.fecha_publica || ''; const k = !f ? 'sin' : f < t ? 'atr' : f; let sep = '';
+    if (k !== ult) { ult = k; const n = xs.filter(y => { const g = y.fecha || y.fecha_publica || ''; return (!g ? 'sin' : g < t ? 'atr' : g) === k; }).length;
+      const cap = x => x.charAt(0).toUpperCase() + x.slice(1); const lbl = k === 'sin' ? 'Sin fecha' : k === 'atr' ? 'Atrasadas · ya pasó el día' : k === t ? 'Hoy · ' + fmtF(k) : k === sumD(t, 1) ? 'Mañana · ' + fmtF(k) : cap(fmtF(k));
+      sep = `<div class="edia ${k === 'atr' ? 'bad' : k === t ? 'dhoy' : ''}">${h(lbl)} <span>${n}</span></div>`; }
+    return sep + fila(x); }).join('');
+}
+function etFiltrar(k, c) { etFiltro[k] = etFiltro[k] === c ? '' : c; render(); }
+function chipsEtapa(k, items, conOk) {
+  const cats = Object.keys(CAT_CHIP).filter(c => (conOk || c !== 'ok') && items.some(x => catSalida(x, conOk) === c)); if (cats.length < 2) return '';
+  const cur = etFiltro[k] || '';
+  return `<div class="efl"><button class="${cur ? '' : 'on'}" onclick="event.stopPropagation();etFiltrar('${k}','')">Todo <span>${items.length}</span></button>${cats.map(c => `<button class="${cur === c ? 'on' : ''}" onclick="event.stopPropagation();etFiltrar('${k}','${c}')">${CAT_CHIP[c]} <span>${items.filter(x => catSalida(x, conOk) === c).length}</span></button>`).join('')}</div>`;
+}
+function grabaQuien(p) { return /^cliente$/i.test(p.creador || '') ? cliN(p.cliente_id) : p.creador ? creadorCorto(p.creador) : 'Pedro'; }
+function textoEditores() {
+  const cs = clientesActivos().filter(c => esSel(c.id)); const por = {};
+  cs.forEach(c => { const e = editorCli(c.id); if (e) (por[e] = por[e] || []).push(c.nombre.replace('Panadería Venezolana ', '')); });
+  const t = Object.entries(por).map(([e, cl]) => editorN(e) + ' edita ' + cl.join(' y ')).join(' · ');
+  return (t ? t + '. ' : '') + 'Cuando suben el video editado, pasa a Paula.';
+}
+function quienTexto(p) {
+  switch (p.estado) {
+    case 'idea': return p.por && !/trello|importa/i.test(p.por) ? 'Anotada por ' + quien(p.por) : '';
+    case 'crear': return 'Escribe Victoria';
+    case 'produccion': return grupoProd(p) === 'dis' ? 'Diseña Daniela' : grupoProd(p) === 'ia' ? 'Lo hace Pedro con IA' : grupoProd(p) === 'cli' ? (esUrl(p.archivo_url) ? 'Ya lo mandó ' + cliN(p.cliente_id) + ' · falta revisarlo' : 'Lo manda ' + cliN(p.cliente_id) + ' editado') : 'Graba ' + grabaQuien(p);
+    case 'edicion': return p.editor ? 'Edita ' + editorN(p.editor) : 'Falta asignar editor';
+    case 'revision_paula': return 'Revisa Paula';
+    case 'revision_pedro': return 'Aprueba Pedro';
+    case 'cliente': return 'Lo revisa ' + cliN(p.cliente_id);
+    case 'aprobado': return '';
+    default: return '';
+  }
+}
 const NUMS = ['', '①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧'];
 let etAbiertas = (() => { try { return JSON.parse(localStorage.getItem('pp_etapas') || 'null') || {}; } catch (e) { return {}; } })();
 function etToggle(k, def) { etAbiertas[k] = !(k in etAbiertas ? etAbiertas[k] : def); try { localStorage.setItem('pp_etapas', JSON.stringify(etAbiertas)); } catch (e) {} render(); }
@@ -1806,14 +1859,14 @@ function quienTiene(p) {
 function siguientePaso(p) {
   const v = es('paula', 'victoria');
   switch (p.estado) {
-    case 'idea': return v ? { t: 'Pasar a guion', fn: `cambiarEstado('${p.id}','crear')` } : null;
-    case 'crear': return v ? { t: 'Guion listo', fn: `cambiarEstado('${p.id}','produccion')` } : null;
-    case 'produccion': return es('paula') ? (DISENO.includes(p.tipo) || p.tipo === 'video_ia' ? { t: 'A revisar', fn: `cambiarEstado('${p.id}','revision_paula')` } : { t: 'Grabado, a edición', fn: `cambiarEstado('${p.id}','edicion')` }) : null;
-    case 'edicion': { if (!es('paula')) return null; if (p.editor) return { t: 'A revisar', fn: `cambiarEstado('${p.id}','revision_paula')` }; const ed = editorCli(p.cliente_id); return ed ? { t: 'Mandar a ' + editorN(ed), fn: `save('piezas',{id:'${p.id}',editor:'${ed}',responsable:'editor'},true);render()` } : { t: 'Elegir editor', fn: `elegirEditor(['${p.id}'],()=>render())` }; }
-    case 'revision_paula': return es('paula') ? { t: 'Mandar a Pedro', fn: `cambiarEstado('${p.id}','revision_pedro')` } : null;
+    case 'idea': return v ? { t: 'Que la escriba Victoria', fn: `cambiarEstado('${p.id}','crear')` } : null;
+    case 'crear': return v ? { t: 'Guion listo, a producir', fn: `cambiarEstado('${p.id}','produccion')` } : null;
+    case 'produccion': { if (!es('paula')) return null; const g = grupoProd(p); if (g === 'dis') return { t: 'Diseño listo, a revisar', fn: `cambiarEstado('${p.id}','revision_paula')` }; if (g === 'ia') return { t: 'Video listo, a revisar', fn: `cambiarEstado('${p.id}','revision_paula')` }; if (g === 'cli') return { t: 'Video recibido, a revisar', fn: `cambiarEstado('${p.id}','revision_paula')` }; const ed = p.editor || editorCli(p.cliente_id); return { t: 'Ya se grabó, a edición' + (ed ? ' (' + editorN(ed) + ')' : ''), fn: `cambiarEstado('${p.id}','edicion')` }; }
+    case 'edicion': { if (!es('paula')) return null; if (p.editor) return { t: 'Ya lo editó, a revisar', fn: `cambiarEstado('${p.id}','revision_paula')` }; const ed = editorCli(p.cliente_id); return ed ? { t: 'Mandárselo a ' + editorN(ed), fn: `save('piezas',{id:'${p.id}',editor:'${ed}',responsable:'editor'},true);render()` } : { t: 'Elegir quién edita', fn: `elegirEditor(['${p.id}'],()=>render())` }; }
+    case 'revision_paula': return es('paula') ? { t: 'Revisado, a Pedro', fn: `cambiarEstado('${p.id}','revision_pedro')` } : null;
     case 'cliente': return es('paula') ? { t: 'El cliente aprobó', fn: `cambiarEstado('${p.id}','aprobado')` } : null;
-    case 'aprobado': return es('paula') ? (p.metricool === 'cola' ? null : { t: 'Mandar a Metricool', fn: `mandarMetricool(['${p.id}'])` }) : null;
-    case 'programado': return es('paula') ? { t: 'Ya salió', fn: `cambiarEstado('${p.id}','publicado')` } : null;
+    case 'aprobado': return es('paula') ? (p.metricool === 'cola' ? null : { t: 'Programar en Metricool', fn: `mandarMetricool(['${p.id}'])` }) : null;
+    case 'programado': return es('paula') ? { t: 'Ya se publicó', fn: `cambiarEstado('${p.id}','publicado')` } : null;
     default: return null;
   }
 }
@@ -1824,11 +1877,11 @@ function esHist(x) { return !!x && String(x.id || '').startsWith('h_') && 'fecha
 function historiasMes() { let hs = S.data.historias.filter(x => esSel(x.cliente_id) && (x.fecha || '').startsWith(S.mes)); if (S.rol === 'daniela') hs = hs.filter(x => x.tipo === 'diseno'); return hs; }
 function etapaHist(x) { if (x.estado === 'publicada') return 'pub'; if (x.estado === 'lista' || ['repost', 'encuesta'].includes(x.tipo)) return 'prog'; return 'prod'; }
 function quienHist(x) { return etapaHist(x) !== 'prod' ? '' : x.tipo === 'diseno' ? 'Daniela' : 'grabación'; }
+function quienHistTexto(x) { const e = etapaHist(x); if (e === 'prod') return x.tipo === 'diseno' ? 'Diseña Daniela' : 'Hay que grabarla'; return ''; }
 function filaHist(x) {
-  const late = x.fecha && x.fecha < hoy() && x.estado !== 'publicada'; const nArch = S.data.archivos.filter(a => a.pieza_id === x.id).length; const q = quienHist(x); const v = es('paula', 'victoria');
-  const sig = !v ? null : x.estado === 'publicada' ? null : x.estado === 'lista' || etapaHist(x) === 'prog' ? { t: 'Ya salió', fn: `marcarHistoria('${x.id}')` } : { t: 'Lista para subir', fn: `save('historias',{id:'${x.id}',estado:'lista'},true);render()` };
+  const late = x.fecha && x.fecha < hoy() && x.estado !== 'publicada'; const nArch = S.data.archivos.filter(a => a.pieza_id === x.id).length; const q = quienHistTexto(x); const v = es('paula', 'victoria');
+  const sig = !v ? null : x.estado === 'publicada' ? null : x.estado === 'lista' || etapaHist(x) === 'prog' ? { t: 'Ya la subí', fn: `marcarHistoria('${x.id}')` } : { t: x.tipo === 'diseno' ? 'Diseño listo, para subir' : 'Ya se grabó, para subir', fn: `save('historias',{id:'${x.id}',estado:'lista'},true);render()` };
   const extra = [];
-  if (etapaHist(x) === 'prog' && x.estado !== 'publicada') extra.push('<span class="warn">falta subir</span>');
   if (nArch) extra.push('📎 ' + nArch);
   return `<div class="er" style="--cc:${cliColor(x.cliente_id)}" draggable="true" ondragstart="dragStart(event,'${x.id}')" ondragend="this.classList.remove('drag')" onclick="editarHistoria('${x.id}')">
     <div class="t"><b>◐ ${h(x.titulo || 'Historia')}</b><small>${q ? `<span class="qt">${h(q)}</span>·` : ''}<span>Historia · ${h(TIPO_HIS[x.tipo] || x.tipo || '')}</span>· <span class="${late ? 'late' : ''}">${x.fecha ? 'sale ' + h(fmtF(x.fecha)) + (x.hora ? ' ' + h(x.hora) : '') : '<span class="warn">sin fecha</span>'}</span>${extra.length ? '· ' + extra.join(' · ') : ''}</small></div>
@@ -1845,12 +1898,12 @@ function masContenido() {
   hoja('Más opciones', it);
 }
 function filaEtapa(p) {
-  const late = atrasada(p); const nArch = S.data.archivos.filter(a => a.pieza_id === p.id).length; const q = ['produccion', 'edicion'].includes(p.estado) ? quienTiene(p) : ''; const sig = siguientePaso(p); const esp = esperando(p);
+  const late = atrasada(p); const nArch = S.data.archivos.filter(a => a.pieza_id === p.id).length; const q = quienTexto(p); const sig = siguientePaso(p); const esp = esperando(p);
   const extra = [];
   if (p.estado === 'edicion' && !p.editor) extra.push('<span class="warn">sin editor</span>');
   if (p.cambios_abiertos === '1') extra.push('<span class="warn">⚠ cambios pedidos</span>');
-  if (p.estado === 'aprobado') extra.push(p.metricool === 'cola' ? 'yendo a Metricool' : p.metricool === 'error' ? '<span class="bad">Metricool no pudo</span>' : '<span class="warn">falta programar</span>');
-  if (p.estado === 'programado') extra.push('<span class="good">programada ✓</span>');
+  if (p.estado === 'aprobado' && p.metricool === 'cola') extra.push('<span class="good">yendo a Metricool…</span>');
+  if (p.estado === 'aprobado' && p.metricool === 'error') extra.push('<span class="bad">Metricool no pudo: ' + h((p.metricool_info || '').slice(0, 60)) + '</span>');
   if (esp >= 2) extra.push(`<span class="warn">esperando ${esp} días</span>`);
   if (nArch) extra.push('📎 ' + nArch);
   return `<div class="er" style="--cc:${cliColor(p.cliente_id)}" draggable="true" ondragstart="dragStart(event,'${p.id}')" ondragend="this.classList.remove('drag')" onclick="editarPieza('${p.id}')">
@@ -1866,17 +1919,21 @@ function etapasHtml(pz, hs) {
     const items = sortBy([...pz.filter(p => e.est.includes(p.estado || 'idea')), ...hs.filter(x => etapaHist(x) === e.k)], p => (p.fecha_publica || p.fecha || '9') + (p.hora || ''));
     if (e.k === 'idea' && !items.length && !es('paula', 'victoria')) return '';
     const num = e.k === 'idea' ? '💡' : NUMS[++n];
-    let quien = e.quien;
-    if (e.k === 'edit') { const xs = [...new Set(items.map(p => p.editor).filter(Boolean).map(editorN))]; const fijo = S.cliente && S.cliente !== 'all' ? editorCli(S.cliente) : ''; quien = xs.length ? xs.join(' y ') : fijo ? editorN(fijo) : (editores().map(x => x.nombre).join(' o ') || 'edición'); }
-    if (e.k === 'prod' && items.length) quien = juntarQuien(items.map(x => esHist(x) ? quienHist(x) : quienTiene(x)));
-    if (e.k === 'prog') quien = 'Paula';
-    if (e.k === 'cli') quien = S.cliente && S.cliente !== 'all' ? cliN(S.cliente) : 'el cliente';
+    let d = e.d;
+    if (e.k === 'edit') d = textoEditores();
+    if (e.k === 'cli' && S.cliente && S.cliente !== 'all') d = cliN(S.cliente) + ' lo ve en su panel y aprueba o pide cambios.';
+    const fila = x => esHist(x) ? filaHist(x) : filaEtapa(x);
+    let cuerpo;
+    if (e.k === 'prod') cuerpo = ['grab', 'dis', 'ia', 'cli'].map(g => { const xs = items.filter(x => grupoProd(x) === g); if (!xs.length) return ''; const quienes = g === 'grab' ? juntarQuien(xs.map(x => esHist(x) ? '' : grabaQuien(x))) : ''; return `<div class="eg">${h(GRUPO_PROD[g])}${quienes ? ' · graba ' + h(quienes) : ''} <span>${xs.length}</span></div>` + xs.map(fila).join(''); }).join('');
+    else if (e.k === 'prog') { const f = etFiltro.prog || ''; cuerpo = chipsEtapa('prog', items, true) + ['vid', 'dis', 'hist', 'ok'].filter(c => !f || f === c).map(c => { const xs = items.filter(x => catSalida(x, true) === c); if (!xs.length) return ''; const van = (c === 'vid' || c === 'dis') && es('paula') ? xs.filter(p => p.estado === 'aprobado' && p.metricool !== 'cola') : []; return `<div class="eg">${h(CAT_PROG[c])} <span>${xs.length}</span>${van.length > 1 ? `<button class="btn xs" onclick="event.stopPropagation();mandarMetricool([${van.map(p => `'${p.id}'`).join(',')}])">Mandar los ${van.length} a Metricool ›</button>` : ''}</div>` + (c === 'hist' ? porDia(xs, fila) : xs.map(fila).join('')); }).join(''); }
+    else if (e.k === 'pub') { const f = etFiltro.pub || ''; cuerpo = chipsEtapa('pub', items, false) + items.filter(x => !f || catSalida(x, false) === f).map(fila).join(''); }
+    else cuerpo = items.map(fila).join('');
     const def = items.length > 0 && !['prog', 'pub'].includes(e.k);
     const abierta = items.length > 0 && (e.k in etAbiertas ? etAbiertas[e.k] : def);
     const ide = e.est[0];
     return `<section class="et ${items.length ? 'tiene' : 'vacia'} ${abierta ? 'abierta' : ''}" ondragover="dragOver(event)" ondragleave="this.classList.remove('over')" ondrop="dropEst(event,'${ide}')">
-      <header ${items.length ? `onclick="etToggle('${e.k}',${def})"` : ''}><span class="num">${num}</span><b>${h(e.n)}</b>${quien ? `<span class="qn">${h(quien)}</span>` : ''}${e.k === 'idea' && es('paula', 'victoria') ? `<button class="btn xs ghost" onclick="event.stopPropagation();editarPieza(null,{estado:'idea'})">+ idea</button>` : ''}<span class="ct">${items.length}</span><span class="fl">${items.length ? '›' : ''}</span></header>
-      <div class="its">${abierta ? items.map(x => esHist(x) ? filaHist(x) : filaEtapa(x)).join('') : ''}</div>
+      <header ${items.length ? `onclick="etToggle('${e.k}',${def})"` : ''}><span class="num">${num}</span><span class="hd"><b>${h(e.n)}</b><small>${h(d)}</small></span>${e.k === 'idea' && es('paula', 'victoria') ? `<button class="btn xs ghost" onclick="event.stopPropagation();editarPieza(null,{estado:'idea'})">+ Anotar idea</button>` : ''}<span class="ct">${items.length}</span><span class="fl">${items.length ? '›' : ''}</span></header>
+      <div class="its">${abierta ? cuerpo : ''}</div>
     </section>`;
   }).join('')}</div>`;
 }
