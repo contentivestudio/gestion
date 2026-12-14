@@ -693,7 +693,24 @@ async function entrar(ses) {
   if (es('pedro', 'paula')) fetch('https://dolarapi.com/v1/dolares/oficial').then(r => r.json()).then(j => { S.fx = j.venta; }).catch(() => {});
   if (!ses.data) { const ch = await cargarTodo(true); if (!listo) { route(); flush(); } else if (ch && !cola.length && !$('.ov')) render(); }
   try { iniciarRelay(); } catch (e) { console.warn(e); }
-  setInterval(() => { if (!cola.length && !enviando && document.visibilityState === 'visible' && !$('.ov')) cargarTodo(true).then(ch => { if (ch && !cola.length && !$('.ov')) render(); }); }, 120000);
+  ultimoFull = Date.now();
+  setInterval(chequearCambios, 12000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') chequearCambios(); });
+}
+// En vivo: cada 12 s pregunta si alguien cambió algo; si cambió, trae todo y redibuja (sin pisar lo que estás escribiendo)
+let verVisto = '', chequeando = false, ultimoFull = 0;
+function escribiendo() { const a = document.activeElement; return !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.closest('#view')) || !!dragId; }
+async function chequearCambios() {
+  if (chequeando || !S.token || document.visibilityState !== 'visible') return; chequeando = true;
+  try {
+    let v = '';
+    try { const j = await api.get({ action: 'ver' }); v = String(j.v || ''); } catch (e) { if (Date.now() - ultimoFull < 120000) return; }
+    if (v && !verVisto && Date.now() - ultimoFull < 20000) { verVisto = v; return; }
+    const toca = (v && v !== verVisto) || Date.now() - ultimoFull > 300000;
+    if (!toca || cola.length || enviando || $('.ov') || escribiendo()) return;
+    const ch = await cargarTodo(true); ultimoFull = Date.now(); if (v) verVisto = v;
+    if (ch && !cola.length && !$('.ov') && !escribiendo()) { render(); if (typeof badges === 'function') try { badges(); } catch (e) {} }
+  } finally { chequeando = false; }
 }
 // Puente para traer los archivos de Trello: solo con ?relay=trello, sesión de Paula o Pedro y mensajes de trello.com
 function iniciarRelay() {
@@ -736,15 +753,15 @@ const ICON = {
   ajustes: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>'
 };
 const VIEWS_ROL = {
-  paula:    ['hoy', 'calendario', 'tablero', 'historias', 'mitablero', '|', 'clientes', 'resultados', 'tareas', '|', 'facturas', '~semana'],
-  victoria: ['hoy', 'calendario', 'tablero', 'historias', '|', 'clientes', 'tareas', '~semana'],
-  daniela:  ['hoy', 'bandeja', 'calendario', '|', 'clientes', 'tareas', '~tablero'],
+  paula:    ['hoy', 'tareas', 'calendario', 'tablero', 'mitablero', '|', 'clientes', 'resultados', '|', 'facturas', '~semana'],
+  victoria: ['hoy', 'tareas', 'calendario', 'tablero', '|', 'clientes', '~semana'],
+  daniela:  ['hoy', 'tareas', 'bandeja', 'calendario', '|', 'clientes', '~tablero'],
   pedro:    ['hoy', 'calendario', 'tablero', 'historias', '|', 'clientes', 'resultados', 'tareas', 'control', '|', 'facturas', 'costos', 'ajustes', '~semana', '~mitablero'],
   editor:   ['hoy', 'videos'],
   cliente:  ['aprobar', 'plan', 'resultados']
 };
 const VN = { mitablero: 'Mi tablero', videos: 'Mis videos', hoy: 'Hoy', semana: 'Semana', tablero: 'Contenido', calendario: 'Calendario', historias: 'Historias', clientes: 'Clientes', resultados: 'Resultados', tareas: 'Tareas', facturas: 'Facturas', bandeja: 'Mi bandeja', aprobar: 'Para aprobar', plan: 'Plan del mes', control: 'Equipo', costos: 'Tarifas', ajustes: 'Ajustes' };
-const VSUB = { mitablero: 'Tu tablero personal, igual que en Trello: arrastrá tarjetas y listas.', hoy: 'Tus tareas de hoy.', calendario: 'Qué sale cada día. Arrastrá una pieza para cambiarle la fecha.', tablero: 'Todas las piezas del mes, según en qué paso están.', historias: 'Las historias de cada día.', clientes: 'Fichas, reglas y accesos de cada cuenta.', resultados: 'Cómo le fue a lo publicado.', tareas: 'Pendientes con fecha. Lo que no hacés hoy pasa solo a mañana.', facturas: 'Facturas del mes y comprobantes de pago.', control: 'Cómo viene cada persona y dónde se traba el trabajo.', costos: 'Tarifas internas.', ajustes: 'Equipo, editores, accesos, mails y Metricool.', semana: 'La semana completa, día por día.', bandeja: 'Las piezas que tenés para diseñar.', videos: 'Todos tus videos: para editar, en revisión y publicados.', aprobar: '', plan: '' };
+const VSUB = { mitablero: 'Tu tablero personal, igual que en Trello: arrastrá tarjetas y listas.', hoy: 'Tus tareas de hoy.', calendario: 'Qué sale cada día. Arrastrá una pieza para cambiarle la fecha.', tablero: 'Piezas e historias del mes, según en qué paso están.', historias: 'Las historias de cada día.', clientes: 'Fichas, reglas y accesos de cada cuenta.', resultados: 'Cómo le fue a lo publicado.', tareas: 'Pendientes con fecha. Lo que no hacés hoy pasa solo a mañana.', facturas: 'Facturas del mes y comprobantes de pago.', control: 'Cómo viene cada persona y dónde se traba el trabajo.', costos: 'Tarifas internas.', ajustes: 'Equipo, editores, accesos, mails y Metricool.', semana: 'La semana completa, día por día.', bandeja: 'Las piezas que tenés para diseñar.', videos: 'Todos tus videos: para editar, en revisión y publicados.', aprobar: '', plan: '' };
 function vistasRol() { return (VIEWS_ROL[S.rol] || []).filter(v => v !== '|').map(v => v.replace('~', '')); }
 function buildNav() {
   const n = $('#nav'); n.innerHTML = '';
@@ -764,6 +781,7 @@ function badges() {
 function notisMias() { const yo = S.rol === 'cliente' ? 'cliente:' + S.cliente_id : S.rol === 'editor' ? 'editor:' + S.cliente_id : S.rol; return sortBy(S.data.notificaciones.filter(n => n.para === yo), n => n.created, true); }
 function route() {
   const hsh = (location.hash || '').slice(1).split('/');
+  if (hsh[0] === 'historias') { hsh[0] = 'tablero'; try { filtroTab.tipo = 'historia'; } catch (e) {} }
   const vs = vistasRol(); S.view = vs.includes(hsh[0]) ? hsh[0] : vs[0]; S.param = hsh[1] || '';
   $$('#nav a').forEach(a => a.classList.toggle('on', a.dataset.v === S.view));
   render();
@@ -1722,24 +1740,25 @@ VFN.tablero = function () {
   if (S.rol === 'daniela') pz = pz.filter(p => p.responsable === 'daniela' || ['carrusel', 'post', 'banner', 'ml'].includes(p.tipo) || S.data.archivos.some(a => a.pieza_id === p.id && a.por === 'daniela'));
   if (filtroTab.red) pz = pz.filter(p => redesArr(p.redes).includes(filtroTab.red));
   if (filtroTab.resp) pz = pz.filter(p => p.responsable === filtroTab.resp);
-  if (filtroTab.tipo) pz = pz.filter(p => p.tipo === filtroTab.tipo);
-  const tot = piezasMes().length, pub = piezasMes().filter(p => ['publicado', 'medido'].includes(p.estado)).length;
+  if (filtroTab.tipo === 'historia') pz = []; else if (filtroTab.tipo && filtroTab.tipo !== 'piezas') pz = pz.filter(p => p.tipo === filtroTab.tipo);
+  const hsMes = historiasMes(); let hs = hsMes;
+  if ((filtroTab.tipo && filtroTab.tipo !== 'historia') || (filtroTab.red && filtroTab.red !== 'ig') || filtroTab.resp) hs = [];
+  const tot = piezasMes().length + hsMes.length, pub = piezasMes().filter(p => ['publicado', 'medido'].includes(p.estado)).length + hsMes.filter(x => x.estado === 'publicada').length;
   const head = `
   <div class="chips">
-    ${es('paula', 'pedro', 'victoria') ? `<button class="btn pri sm" onclick="editarPieza()">+ Nueva pieza</button><button class="btn sm" onclick="cargaLote()">Cargar en lote</button><button class="btn sm" onclick="autoFechas()">Fechas automáticas</button>` : ''}
-    ${es('paula', 'pedro') ? `<button class="btn sm" onclick="exportarMetricool()">CSV Metricool</button><button class="btn sm pc-only" onclick="duplicarMes()">Duplicar mes</button>` : ''}
+    ${es('paula', 'pedro', 'victoria') ? `<button class="btn pri sm" onclick="editarPieza()">+ Nueva pieza</button><button class="btn sm" onclick="editarHistoria()">+ Historia</button><button class="btn sm" onclick="masContenido()">Más ▾</button>` : ''}
     <span style="flex:1"></span>
     <select class="btn sm" onchange="filtroTab.red=this.value;render()">${sel(REDES, filtroTab.red, 'Todas las redes')}</select>
-    <select class="btn sm" onchange="filtroTab.tipo=this.value;render()">${sel(TIPOS, filtroTab.tipo, 'Todos los tipos')}</select>
+    <select class="btn sm" onchange="filtroTab.tipo=this.value;render()">${sel(Object.assign({ piezas: 'Solo piezas', historia: 'Solo historias' }, TIPOS), filtroTab.tipo, 'Piezas e historias')}</select>
     <div class="seg"><button class="${filtroTab.vista === 'board' ? 'on' : ''}" onclick="filtroTab.vista='board';localStorage.setItem('pp_tabvista','board');render()">Por etapas</button><button class="${filtroTab.vista === 'lista' ? 'on' : ''}" onclick="filtroTab.vista='lista';localStorage.setItem('pp_tabvista','lista');render()">Lista</button></div>
   </div>
   <div class="prog" style="margin-bottom:12px"><span>${pub}/${tot} publicadas en ${nombreMes(S.mes, true)}</span><div class="bar"><i style="transform:scaleX(${tot ? pub / tot : 0})"></i></div><span>${tot ? Math.round(pub / tot * 100) : 0}%</span></div>`;
   if (filtroTab.vista === 'lista') {
     return head + `<div class="card"><div class="tw"><table><thead><tr><th>Fecha</th><th>Cliente</th><th>Pieza</th><th>Tipo</th><th>Redes</th><th>Estado</th><th>Resp.</th><th>Avisos</th><th></th></tr></thead><tbody>
-      ${sortBy(pz, p => (p.fecha_publica || '9') + (p.hora || '')).map(p => { const pr = revisarCopy(p); return `<tr class="click" onclick="editarPieza('${p.id}')"><td class="num ${atrasada(p) ? 'bad' : ''}">${h(p.fecha_publica || '—')}${p.hora ? '<br><small class="mute">' + h(p.hora) + '</small>' : ''}</td><td><span class="cdot" style="--cc:${cliColor(p.cliente_id)}"></span>${h(cliN(p.cliente_id))}</td><td><b>${h(p.titulo)}</b></td><td>${h(TIPOS[p.tipo] || '')}</td><td>${redesHtml(p.redes)}</td><td><span class="pill ${['publicado', 'medido'].includes(p.estado) ? 'good' : p.estado === 'aprobado' || p.estado === 'programado' ? 'acc' : 'mute'}">${h((EST[p.estado] || {}).s || p.estado)}</span></td><td>${h(RESP[p.responsable] || '')}</td><td>${pr.length ? '<span class="bad">' + pr.length + '</span>' : '✓'}</td><td><button class="btn xs" onclick="event.stopPropagation();moverPieza('${p.id}')">Cambiar paso</button></td></tr>`; }).join('') || '<tr><td colspan="9" class="empty">Sin piezas con estos filtros.</td></tr>'}
+      ${sortBy([...pz, ...hs], p => (p.fecha_publica || p.fecha || '9') + (p.hora || '')).map(p => { if (esHist(p)) return filaListaHist(p); const pr = revisarCopy(p); return `<tr class="click" onclick="editarPieza('${p.id}')"><td class="num ${atrasada(p) ? 'bad' : ''}">${h(p.fecha_publica || '—')}${p.hora ? '<br><small class="mute">' + h(p.hora) + '</small>' : ''}</td><td><span class="cdot" style="--cc:${cliColor(p.cliente_id)}"></span>${h(cliN(p.cliente_id))}</td><td><b>${h(p.titulo)}</b></td><td>${h(TIPOS[p.tipo] || '')}</td><td>${redesHtml(p.redes)}</td><td><span class="pill ${['publicado', 'medido'].includes(p.estado) ? 'good' : p.estado === 'aprobado' || p.estado === 'programado' ? 'acc' : 'mute'}">${h((EST[p.estado] || {}).s || p.estado)}</span></td><td>${h(RESP[p.responsable] || '')}</td><td>${pr.length ? '<span class="bad">' + pr.length + '</span>' : '✓'}</td><td><button class="btn xs" onclick="event.stopPropagation();moverPieza('${p.id}')">Cambiar paso</button></td></tr>`; }).join('') || '<tr><td colspan="9" class="empty">Sin piezas con estos filtros.</td></tr>'}
     </tbody></table></div></div>`;
   }
-  return head + etapasHtml(pz);
+  return head + etapasHtml(pz, hs);
   const cols = S.rol === 'daniela' ? ESTADOS.filter(e => ['idea', 'crear', 'produccion', 'edicion', 'revision_paula', 'revision_pedro', 'cliente', 'aprobado'].includes(e.id)) : ESTADOS;
   return head + `<div class="board">${cols.map(e => {
     const items = sortBy(pz.filter(p => (p.estado || 'idea') === e.id), p => (p.fecha_publica || '9') + (p.hora || ''));
@@ -1760,7 +1779,7 @@ const ETAPAS = [
   { k: 'revpa', n: 'Revisa', est: ['revision_paula'], quien: 'Paula' },
   { k: 'revpe', n: 'Aprueba', est: ['revision_pedro'], quien: 'Pedro' },
   { k: 'cli', n: 'Lo ve el cliente', est: ['cliente'], quien: '' },
-  { k: 'prog', n: 'Programar', est: ['aprobado', 'programado'], quien: 'Paula' },
+  { k: 'prog', n: 'Programar o subir', est: ['aprobado', 'programado'], quien: 'Paula' },
   { k: 'pub', n: 'Publicado', est: ['publicado', 'medido'], quien: '' }
 ];
 const NUMS = ['', '①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧'];
@@ -1794,6 +1813,33 @@ function siguientePaso(p) {
     default: return null;
   }
 }
+// Historias dentro de Contenido: misma lista por etapas
+const EST_HIS = { plan: 'Planificada', lista: 'Lista para subir', publicada: 'Publicada' };
+const TIPO_HIS = { diseno: 'Diseño', grabada: 'Grabada', repost: 'Repost', encuesta: 'Encuesta' };
+function esHist(x) { return !!x && String(x.id || '').startsWith('h_') && 'fecha' in x && !('fecha_publica' in x); }
+function historiasMes() { let hs = S.data.historias.filter(x => esSel(x.cliente_id) && (x.fecha || '').startsWith(S.mes)); if (S.rol === 'daniela') hs = hs.filter(x => x.tipo === 'diseno'); return hs; }
+function etapaHist(x) { if (x.estado === 'publicada') return 'pub'; if (x.estado === 'lista' || ['repost', 'encuesta'].includes(x.tipo)) return 'prog'; return 'prod'; }
+function quienHist(x) { return etapaHist(x) !== 'prod' ? '' : x.tipo === 'diseno' ? 'Daniela' : 'grabación'; }
+function filaHist(x) {
+  const late = x.fecha && x.fecha < hoy() && x.estado !== 'publicada'; const nArch = S.data.archivos.filter(a => a.pieza_id === x.id).length; const q = quienHist(x); const v = es('paula', 'victoria');
+  const sig = !v ? null : x.estado === 'publicada' ? null : x.estado === 'lista' || etapaHist(x) === 'prog' ? { t: 'Ya salió', fn: `marcarHistoria('${x.id}')` } : { t: 'Lista para subir', fn: `save('historias',{id:'${x.id}',estado:'lista'},true);render()` };
+  const extra = [];
+  if (etapaHist(x) === 'prog' && x.estado !== 'publicada') extra.push('<span class="warn">falta subir</span>');
+  if (nArch) extra.push('📎 ' + nArch);
+  return `<div class="er" style="--cc:${cliColor(x.cliente_id)}" draggable="true" ondragstart="dragStart(event,'${x.id}')" ondragend="this.classList.remove('drag')" onclick="editarHistoria('${x.id}')">
+    <div class="t"><b>◐ ${h(x.titulo || 'Historia')}</b><small>${q ? `<span class="qt">${h(q)}</span>·` : ''}<span>Historia · ${h(TIPO_HIS[x.tipo] || x.tipo || '')}</span>· <span class="${late ? 'late' : ''}">${x.fecha ? 'sale ' + h(fmtF(x.fecha)) + (x.hora ? ' ' + h(x.hora) : '') : '<span class="warn">sin fecha</span>'}</span>${extra.length ? '· ' + extra.join(' · ') : ''}</small></div>
+    <div class="bt">${sig ? `<button class="btn xs" onclick="event.stopPropagation();${h(sig.fn)}">${h(sig.t)} ›</button>` : ''}</div>
+  </div>`;
+}
+function filaListaHist(x) {
+  return `<tr class="click" onclick="editarHistoria('${x.id}')"><td class="num ${x.fecha && x.fecha < hoy() && x.estado !== 'publicada' ? 'bad' : ''}">${h(x.fecha || '—')}${x.hora ? '<br><small class="mute">' + h(x.hora) + '</small>' : ''}</td><td><span class="cdot" style="--cc:${cliColor(x.cliente_id)}"></span>${h(cliN(x.cliente_id))}</td><td><b>◐ ${h(x.titulo || 'Historia')}</b></td><td>Historia</td><td><span class="rn"><i class="ig">IG</i></span></td><td><span class="pill ${x.estado === 'publicada' ? 'good' : x.estado === 'lista' ? 'acc' : 'mute'}">${h(EST_HIS[x.estado] || x.estado || '')}</span></td><td>${h(quienHist(x))}</td><td>✓</td><td></td></tr>`;
+}
+function masContenido() {
+  const it = [];
+  if (es('paula', 'pedro', 'victoria')) it.push({ label: 'Cargar piezas en lote', fn: cargaLote }, { label: 'Cargar historias en lote', fn: loteHistorias }, { label: 'Generar las historias del mes', fn: autoHistorias }, { label: 'Fechas automáticas', fn: autoFechas });
+  if (es('paula', 'pedro')) it.push({ label: 'Bajar CSV para Metricool', fn: () => exportarMetricool() }, { label: 'Duplicar el mes', fn: duplicarMes });
+  hoja('Más opciones', it);
+}
 function filaEtapa(p) {
   const late = atrasada(p); const nArch = S.data.archivos.filter(a => a.pieza_id === p.id).length; const q = ['produccion', 'edicion'].includes(p.estado) ? quienTiene(p) : ''; const sig = siguientePaso(p); const esp = esperando(p);
   const extra = [];
@@ -1808,23 +1854,25 @@ function filaEtapa(p) {
     <div class="bt">${sig ? `<button class="btn xs" onclick="event.stopPropagation();${h(sig.fn)}">${h(sig.t)} ›</button>` : ''}<button class="btn xs ghost" title="Cambiar paso o fecha" onclick="event.stopPropagation();moverPieza('${p.id}')">⋯</button></div>
   </div>`;
 }
-function etapasHtml(pz) {
+function etapasHtml(pz, hs) {
+  hs = hs || [];
   const vis = S.rol === 'daniela' ? ETAPAS.filter(e => !['pub'].includes(e.k)) : ETAPAS;
   let n = 0;
   return `<div class="etl">${vis.map(e => {
-    const items = sortBy(pz.filter(p => e.est.includes(p.estado || 'idea')), p => (p.fecha_publica || '9') + (p.hora || ''));
+    const items = sortBy([...pz.filter(p => e.est.includes(p.estado || 'idea')), ...hs.filter(x => etapaHist(x) === e.k)], p => (p.fecha_publica || p.fecha || '9') + (p.hora || ''));
     if (e.k === 'idea' && !items.length && !es('paula', 'victoria')) return '';
     const num = e.k === 'idea' ? '💡' : NUMS[++n];
     let quien = e.quien;
     if (e.k === 'edit') { const xs = [...new Set(items.map(p => p.editor).filter(Boolean).map(editorN))]; quien = xs.length ? xs.join(' y ') : (editores().map(x => x.nombre).join(' o ') || 'edición'); }
-    if (e.k === 'prod' && items.length) quien = juntarQuien(items.map(quienTiene));
+    if (e.k === 'prod' && items.length) quien = juntarQuien(items.map(x => esHist(x) ? quienHist(x) : quienTiene(x)));
+    if (e.k === 'prog') quien = 'Paula';
     if (e.k === 'cli') quien = S.cliente && S.cliente !== 'all' ? cliN(S.cliente) : 'el cliente';
     const def = items.length > 0 && !['prog', 'pub'].includes(e.k);
     const abierta = items.length > 0 && (e.k in etAbiertas ? etAbiertas[e.k] : def);
     const ide = e.est[0];
     return `<section class="et ${items.length ? 'tiene' : 'vacia'} ${abierta ? 'abierta' : ''}" ondragover="dragOver(event)" ondragleave="this.classList.remove('over')" ondrop="dropEst(event,'${ide}')">
       <header ${items.length ? `onclick="etToggle('${e.k}',${def})"` : ''}><span class="num">${num}</span><b>${h(e.n)}</b>${quien ? `<span class="qn">${h(quien)}</span>` : ''}${e.k === 'idea' && es('paula', 'victoria') ? `<button class="btn xs ghost" onclick="event.stopPropagation();editarPieza(null,{estado:'idea'})">+ idea</button>` : ''}<span class="ct">${items.length}</span><span class="fl">${items.length ? '›' : ''}</span></header>
-      <div class="its">${abierta ? items.map(filaEtapa).join('') : ''}</div>
+      <div class="its">${abierta ? items.map(x => esHist(x) ? filaHist(x) : filaEtapa(x)).join('') : ''}</div>
     </section>`;
   }).join('')}</div>`;
 }
@@ -1841,7 +1889,7 @@ function cardPieza(p) {
 let dragId = null;
 function dragStart(e, id) { dragId = id; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', id); setTimeout(() => e.target.classList.add('drag'), 0); }
 function dragOver(e) { e.preventDefault(); e.currentTarget.classList.add('over'); }
-function dropEst(e, est) { e.preventDefault(); e.currentTarget.classList.remove('over'); const id = dragId || e.dataTransfer.getData('text/plain'); dragId = null; if (id && !id.startsWith('h_')) cambiarEstado(id, est); }
+function dropEst(e, est) { e.preventDefault(); e.currentTarget.classList.remove('over'); const id = dragId || e.dataTransfer.getData('text/plain'); dragId = null; if (!id) return; if (!id.startsWith('h_')) return cambiarEstado(id, est); const he = { produccion: 'plan', aprobado: 'lista', publicado: 'publicada' }[est]; if (!he) return toast('Las historias van en Grabar o diseñar, Programar o subir, o Publicado', 'warn'); const row = { id, estado: he }; if (he === 'publicada') row.publicado_el = hoy(); save('historias', row, true); render(); }
 function dropFecha(e, fecha) { e.preventDefault(); e.currentTarget.classList.remove('over'); const id = dragId || e.dataTransfer.getData('text/plain'); dragId = null; if (!id) return; if (id.startsWith('h_')) save('historias', { id, fecha }, true); else save('piezas', { id, fecha_publica: fecha, mes: fecha.slice(0, 7) }, true); render(); }
 
 // ─── FICHA DE PIEZA (ordenada por bloques, lo raro va plegado) ────────────
