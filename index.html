@@ -410,6 +410,12 @@ details.dt[open]>summary::before{content:'▾  '}
 .tbe{display:flex;flex-direction:column;gap:8px}
 .tber{display:flex;gap:8px;align-items:center}.tber .in{flex:1;padding:7px 11px}
 @media (max-width:760px){.board.tb{grid-auto-columns:82vw}.tbcol{max-height:calc(100vh - 250px)}.tbq{width:100%}}
+.minis{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}
+.mini{width:92px;display:flex;flex-direction:column;gap:4px;text-decoration:none;color:var(--mute);font-size:11px}
+.mini img,.mini span{width:92px;height:120px;object-fit:cover;border-radius:10px;background:rgba(255,255,255,.07);display:flex;align-items:center;justify-content:center;font-size:26px;color:var(--ink);border:1px solid rgba(255,255,255,.08)}
+.mini small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini:hover img,.mini:hover span{border-color:var(--accent)}
+.hfiles{display:flex;align-items:center;gap:8px;margin:4px 0 2px;font-size:13px}
 </style>
 </head>
 <body>
@@ -519,6 +525,11 @@ function toast(msg, kind, accion) { const t = $('#toast'); $('#toastMsg').textCo
 function dl(nombre, contenido, mime) { const b = new Blob(['﻿' + contenido], { type: mime || 'text/plain;charset=utf-8' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = nombre; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
 function csvCell(v) { v = String(v ?? ''); return /[",\n;]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
 function sel(opts, val, ph) { return (ph ? `<option value="">${h(ph)}</option>` : '') + Object.entries(opts).map(([k, v]) => `<option value="${h(k)}" ${k === val ? 'selected' : ''}>${h(v)}</option>`).join(''); }
+function driveId(url) { const m = String(url || '').match(/[-\w]{25,}/); return m ? m[0] : ''; }
+function miniUrl(url, w) { const id = /drive\.google\.com|googleusercontent/.test(url || '') ? driveId(url) : ''; return id ? `https://drive.google.com/thumbnail?id=${id}&sz=w${w || 400}` : url; }
+function esImagen(a) { return /\.(png|jpe?g|webp|gif|heic)$/i.test(a.nombre || '') || /image\//.test(a.mime || ''); }
+function esVideo(a) { return /\.(mp4|mov|m4v|webm)$/i.test(a.nombre || ''); }
+function miniArchivos(arr) { if (!arr.length) return ''; return `<div class="minis">${arr.map(a => `<a class="mini" href="${h(a.url)}" target="_blank" rel="noopener" title="${h(a.nombre || '')}">${esImagen(a) ? `<img src="${h(miniUrl(a.url, 300))}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'🖼'}))">` : `<span>${esVideo(a) ? '▶' : '📄'}</span>`}<small>${h((a.nombre || '').replace(/\.[a-z0-9]+$/i, '').slice(0, 22))}</small></a>`).join('')}</div>`; }
 function driveView(url) { const m = String(url || '').match(/[-\w]{25,}/); return m ? 'https://drive.google.com/uc?export=view&id=' + m[0] : url; }
 function linkDrivePublico(url) { const m = String(url || '').match(/[-\w]{25,}/); return m ? 'https://drive.google.com/uc?export=download&id=' + m[0] : url; }
 function esUrl(s) { return /^https?:\/\//i.test(String(s || '')); }
@@ -650,7 +661,26 @@ async function entrar(ses) {
   if (listo) { route(); flush(); } else { renderTop(); $('#view').innerHTML = '<div class="empty">Cargando…</div>'; }
   if (es('pedro', 'paula')) fetch('https://dolarapi.com/v1/dolares/oficial').then(r => r.json()).then(j => { S.fx = j.venta; }).catch(() => {});
   if (!ses.data) { const ch = await cargarTodo(true); if (!listo) { route(); flush(); } else if (ch && !cola.length && !$('.ov')) render(); }
+  try { iniciarRelay(); } catch (e) { console.warn(e); }
   setInterval(() => { if (!cola.length && !enviando && document.visibilityState === 'visible' && !$('.ov')) cargarTodo(true).then(ch => { if (ch && !cola.length && !$('.ov')) render(); }); }, 120000);
+}
+// Puente para traer los archivos de Trello: solo con ?relay=trello, sesión de Paula o Pedro y mensajes de trello.com
+function iniciarRelay() {
+  if (new URLSearchParams(location.search).get('relay') !== 'trello' || !['paula', 'pedro'].includes(S.rol) || window.__relay) return; window.__relay = true;
+  const st = { ok: 0, err: 0, mb: 0 };
+  const pinta = t => { let b = $('#relayBox'); if (!b) { b = document.createElement('div'); b.id = 'relayBox'; b.className = 'banner info'; b.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:99;max-width:600px;box-shadow:0 10px 40px rgba(0,0,0,.5)'; document.body.appendChild(b); } b.textContent = t; };
+  pinta('Listo para traer los archivos de Trello. No cierres esta pestaña.');
+  window.addEventListener('message', async ev => {
+    if (ev.origin !== 'https://trello.com' || !ev.data || ev.data.k !== 'subir') return; const d = ev.data;
+    try {
+      const file = new File([d.buf], d.name, { type: d.mime || 'application/octet-stream' }); let j;
+      if (d.dest === 'libre') j = { ok: true, file: await subirArchivo(file, 'archivos') };
+      else { j = await subirAPieza(d.dest, file, d.tipo, d.nota || '', null, true); if (j && j.archivo) S.data.archivos.push(j.archivo); }
+      st.ok++; st.mb += file.size / 1e6; ev.source.postMessage({ k: 'ok', n: d.n, j }, ev.origin);
+    } catch (e) { st.err++; ev.source.postMessage({ k: 'err', n: d.n, e: String(e.message || e) }, ev.origin); }
+    pinta(`Trayendo archivos de Trello: ${st.ok} listos (${Math.round(st.mb)} MB)${st.err ? ' · ' + st.err + ' con error' : ''}. No cierres esta pestaña.`);
+  });
+  if (window.opener) try { window.opener.postMessage({ k: 'listo' }, 'https://trello.com'); } catch (e) {}
 }
 function salir() { const t = S.token; localStorage.removeItem('pp_tok'); try { localStorage.removeItem(cacheKey()); } catch (e) {} if (t) fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'logout', token: t }) }).catch(() => {}); location.hash = ''; setTimeout(() => location.reload(), 200); }
 
@@ -711,7 +741,7 @@ window.addEventListener('hashchange', route);
 const VFN = {};
 function render() {
   if (!S.token) return;
-  renderTop(); try { badges(); } catch (e) { console.error(e); }
+  cliPorVista(); renderTop(); try { badges(); } catch (e) { console.error(e); }
   const v = $('#view'); const fn = VFN[S.view]; const clave = S.view + '/' + (S.param || '') + '/' + S.mes + '/' + S.cliente; const misma = render._k === clave; render._k = clave;
   const st = misma ? v.scrollTop : 0; const bd = misma && $('.board', v) ? $('.board', v).scrollLeft : 0;
   try { v.innerHTML = fn ? fn() : '<div class="empty">Vista no disponible</div>'; if (window['after_' + S.view]) window['after_' + S.view](); v.scrollTop = st; if (bd && $('.board', v)) $('.board', v).scrollLeft = bd; }
@@ -719,19 +749,27 @@ function render() {
 }
 function renderTop() {
   const t = $('#top');
-  const conCliente = !['cliente', 'editor'].includes(S.rol) && !['facturas', 'costos', 'ajustes', 'clientes', 'bandeja', 'mitablero'].includes(S.view);
+  const conCliente = !['cliente', 'editor'].includes(S.rol) && !['facturas', 'costos', 'ajustes', 'clientes', 'bandeja'].includes(S.view);
   const conMes = ['tablero', 'calendario', 'historias', 'resultados', 'plan', 'control', 'bandeja'].includes(S.view);
   const ini = ['cliente', 'editor'].includes(S.rol) ? (S.nombre || 'C').slice(0, 2).toUpperCase() : S.rol.slice(0, 2).toUpperCase();
   t.innerHTML = `
     <div class="tt"><h1>${h(VN[S.view] || '')}</h1>${VSUB[S.view] ? `<small>${h(VSUB[S.view])}</small>` : ''}</div>
-    ${conCliente ? `<div class="seg" id="segCli"><button class="${S.cliente === 'all' ? 'on' : ''}" onclick="setCli('all')">Todos</button>${clientesActivos().map(c => `<button data-c="1" style="--cc:${h(c.color)}" class="${S.cliente === c.id ? 'on' : ''}" onclick="setCli('${h(c.id)}')">${h(c.nombre.split(' ').pop())}</button>`).join('')}</div>` : ''}
+    ${conCliente ? `<div class="seg" id="segCli">${grupoCli() === 'todos' ? `<button class="${S.cliente === 'all' ? 'on' : ''}" onclick="setCli('all')">Todos</button>` : ''}${clientesActivos().map(c => `<button data-c="1" style="--cc:${h(c.color)}" class="${S.cliente === c.id ? 'on' : ''}" onclick="setCli('${h(c.id)}')">${h(c.nombre.split(' ').pop())}</button>`).join('')}</div>` : ''}
     ${conMes ? `<div class="period"><button onclick="setMes(-1)">‹</button><b>${h(nombreMes(S.mes, true))}</b><button onclick="setMes(1)">›</button></div>` : ''}
     ${!['cliente', 'editor'].includes(S.rol) ? `<button class="btn sm pc-only" onclick="buscar()">Buscar <span class="kbd">Ctrl K</span></button>` : ''}
     ${es('paula', 'pedro', 'victoria') ? `<button class="btn sm" onclick="statusSemanal()">Status</button>` : ''}
     <button class="btn sm" onclick="verNotis()" title="Avisos" style="position:relative">🔔<span class="badge" id="bellN" style="position:absolute;top:-4px;right:-4px"></span></button>
     <span class="who" title="Salir" onclick="salir()"><i>${ini}</i>${h(S.nombre || NOMBRES[S.rol])}${DEPT[S.rol] ? `<small class="pc-only" style="opacity:.65;margin-left:6px">· ${DEPT[S.rol]}</small>` : ''}</span>`;
 }
-function setCli(c) { S.cliente = c; localStorage.setItem('pp_cli', c); render(); }
+// Vistas de contenido: siempre un cliente a la vez (sin "Todos"). Hoy, Tareas y Equipo pueden ver todo junto.
+const VISTAS_UN_CLI = ['tablero', 'calendario', 'historias', 'resultados', 'semana', 'mitablero'];
+function grupoCli() { return VISTAS_UN_CLI.includes(S.view) ? 'uno' : 'todos'; }
+function cliPorVista() {
+  if (['cliente', 'editor'].includes(S.rol)) return; const act = clientesActivos(); if (!act.length) return;
+  if (grupoCli() === 'uno') { let c = S.cliUno || localStorage.getItem('pp_cli1') || S.cliente; if (!act.some(x => x.id === c)) c = act[0].id; S.cliUno = c; S.cliente = c; }
+  else { const c = S.cliTodos || localStorage.getItem('pp_cli') || 'all'; S.cliente = c === 'all' || act.some(x => x.id === c) ? c : 'all'; }
+}
+function setCli(c) { S.cliente = c; if (grupoCli() === 'uno') { S.cliUno = c; localStorage.setItem('pp_cli1', c); } else { S.cliTodos = c; localStorage.setItem('pp_cli', c); } render(); }
 function setMes(n) { S.mes = mesSig(S.mes, n); localStorage.setItem('pp_mes', S.mes); if (S.mes < S.rango.desde || S.mes > S.rango.hasta) cargarMesesExtra(S.mes < S.rango.desde ? S.mes : S.rango.desde, S.mes > S.rango.hasta ? S.mes : S.rango.hasta); render(); }
 
 // ─── notificaciones (campana) ─────────────────────────────────────────────
@@ -1345,14 +1383,15 @@ function verMaterial(id) {
 }
 // Subida de archivos: hasta 20 MB de una; más pesado, en partes directo al Drive del estudio
 const PARTE = 8 * 1024 * 1024;
-async function subirAPieza(piezaId, file, tipo, nota, onProg) {
+async function subirAPieza(piezaId, file, tipo, nota, onProg, migra) {
+  const mg = migra ? '1' : '';
   const mime = file.type || 'application/octet-stream';
-  if (file.size <= 20 * 1024 * 1024) { onProg && onProg(0.15); const j = await api.post({ action: 'archivo', pieza_id: piezaId, tipo, nota: nota || '', name: file.name, mime, base64: await leerArchivo(file) }); onProg && onProg(1); return j; }
-  const ini = await api.post({ action: 'subida_inicio', pieza_id: piezaId, tipo, name: file.name, mime, size: file.size });
+  if (file.size <= 20 * 1024 * 1024) { onProg && onProg(0.15); const j = await api.post({ action: 'archivo', pieza_id: piezaId, tipo, nota: nota || '', name: file.name, mime, migra: mg, base64: await leerArchivo(file) }); onProg && onProg(1); return j; }
+  const ini = await api.post({ action: 'subida_inicio', pieza_id: piezaId, tipo, name: file.name, mime, size: file.size, migra: mg });
   let desde = 0, j = null;
   while (desde < file.size) {
     const parte = file.slice(desde, Math.min(file.size, desde + PARTE)); const b64 = await leerArchivo(parte);
-    for (let intento = 0; ; intento++) { try { j = await api.post({ action: 'subida_parte', sesion: ini.sesion, desde, total: file.size, mime, base64: b64, pieza_id: piezaId, tipo, nota: nota || '' }); break; } catch (e) { if (intento >= 3) throw e; await new Promise(r => setTimeout(r, 2500 * (intento + 1))); } }
+    for (let intento = 0; ; intento++) { try { j = await api.post({ action: 'subida_parte', sesion: ini.sesion, desde, total: file.size, mime, base64: b64, pieza_id: piezaId, tipo, nota: nota || '', migra: mg }); break; } catch (e) { if (intento >= 3) throw e; await new Promise(r => setTimeout(r, 2500 * (intento + 1))); } }
     desde += parte.size; onProg && onProg(desde / file.size);
   }
   return j;
@@ -1471,7 +1510,7 @@ function tbMd(s) {
   let out = '', last = 0, m;
   while ((m = re.exec(s))) {
     out += tbTxt(s.slice(last, m.index)); last = re.lastIndex;
-    if (m[2]) out += /trello\.com/.test(m[2]) ? `<a href="${h(m[2])}" target="_blank" rel="noopener">🖼 ${h(m[1] || 'imagen')} (en Trello)</a>` : `<a href="${h(m[2])}" target="_blank" rel="noopener"><img src="${h(m[2])}" alt="" loading="lazy" style="max-width:100%;border-radius:10px"></a>`;
+    if (m[2]) out += `<a href="${h(m[2])}" target="_blank" rel="noopener"><img src="${h(miniUrl(m[2], 900))}" alt="" loading="lazy" style="max-width:100%;border-radius:10px;display:block;margin:6px 0"></a>`;
     else { const u = m[4] || m[5]; const t = m[3] && m[3] !== u && !/^https?:/.test(m[3]) ? m[3] : tbCorto(u); out += `<a href="${h(u)}" target="_blank" rel="noopener">${h(t)}</a>`; }
   }
   return out + tbTxt(s.slice(last));
@@ -1489,7 +1528,7 @@ window.after_mitablero = function () {
   if (tbF._foco) { const q = $('#tbq'); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } tbF._foco = false; }
 };
 VFN.mitablero = function () {
-  const ls = tbListas(); const ets = tbEtiquetas(); const arch = tbRows('tarjeta').filter(c => c.archivada === '1').length + tbRows('lista').filter(l => l.archivada === '1').length;
+  const ls = tbListas().filter(l => !l.cliente_id || l.cliente_id === S.cliente); const ets = tbEtiquetas(); const arch = tbRows('tarjeta').filter(c => c.archivada === '1').length + tbRows('lista').filter(l => l.archivada === '1').length;
   const filtrando = tbF.q.trim() || tbF.et;
   const head = `<div class="chips tbtop">
     <input class="in tbq" id="tbq" placeholder="Buscar en el tablero…" value="${h(tbF.q)}" oninput="clearTimeout(tbF._t);tbF.q=this.value;tbF._t=setTimeout(()=>{tbF._foco=true;tbRender()},250)">
@@ -1573,7 +1612,7 @@ function tbPintar(ov, id) {
       <div class="bar" style="margin:4px 0 8px"><i style="transform:scaleX(${tot ? ok / tot : 0})"></i></div>
       ${(g.items || []).map((x, ii) => `<div class="tbit"><label><input type="checkbox" ${x.ok === '1' ? 'checked' : ''} data-ck="${gi}:${ii}"> <span class="${x.ok === '1' ? 'tach' : ''}">${tbMd(x.t)}</span></label><button class="tbx" data-delit="${gi}:${ii}" title="Quitar">×</button></div>`).join('')}
       <input class="in" placeholder="Agregar un elemento (Enter)" data-addit="${gi}" style="margin-top:6px"></div>`; }).join('')}
-    <div class="ft"><div class="l"><button class="btn sm ghost" data-newck>+ Checklist</button><button class="btn sm ghost" data-copia>Copiar</button>${c.trello_url ? `<a class="btn sm ghost" href="${h(c.trello_url)}" target="_blank" rel="noopener" title="Cómo estaba en Trello">Original ↗</a>` : ''}</div>
+    <div class="ft"><div class="l"><button class="btn sm ghost" data-newck>+ Checklist</button><button class="btn sm ghost" data-copia>Copiar</button></div>
       ${c.archivada === '1' ? `<button class="btn sm" data-rest>Restaurar</button><button class="btn sm ghost" data-del>Eliminar</button>` : `<button class="btn sm" data-arch>Archivar</button>`}</div>`;
   const q = s => ov.querySelector(s); const rep = () => { tbRender(); tbPintar(ov, id); };
   q('[data-x]').onclick = () => cerrar(ov);
@@ -1602,7 +1641,7 @@ function tbPintar(ov, id) {
   if (q('[data-del]')) q('[data-del]').onclick = () => confirmar('¿Eliminar la tarjeta para siempre? No se puede deshacer.', () => { del('tablero', id); cerrar(ov); tbRender(); });
 }
 // ─── listas ───
-function tbNuevaLista() { pedir('Nueva lista', F('Nombre', I('n', '', 'text', 'autofocus')), ov => { const n = fv(ov, 'n'); if (!n) return false; const ls = tbListas(); save('tablero', { tipo: 'lista', tablero: 'paula', titulo: n, orden: String(tbOrden(ls, ls.length)) }, true); setTimeout(() => { const b = $('.board.tb'); if (b) b.scrollLeft = b.scrollWidth; }, 60); tbRender(); }); }
+function tbNuevaLista() { pedir('Nueva lista', F('Nombre', I('n', '', 'text', 'autofocus')), ov => { const n = fv(ov, 'n'); if (!n) return false; const ls = tbListas(); save('tablero', { tipo: 'lista', tablero: 'paula', titulo: n, cliente_id: S.cliente !== 'all' ? S.cliente : '', orden: String(tbOrden(ls, ls.length)) }, true); setTimeout(() => { const b = $('.board.tb'); if (b) b.scrollLeft = b.scrollWidth; }, 60); tbRender(); }); }
 function tbRenombrar(lid) { const l = tbGet(lid); pedir('Nombre de la lista', F('Nombre', I('n', l.titulo, 'text', 'autofocus')), ov => { const n = fv(ov, 'n'); if (!n) return false; save('tablero', { id: lid, titulo: n }, true); tbRender(); }); }
 function tbMenuLista(lid) {
   const ls = tbListas(); const i = ls.findIndex(l => l.id === lid); const cs = tbTarjetas(lid);
@@ -1725,7 +1764,8 @@ function editarPieza(id, pre) {
     <div class="fr">${F('Cliente', SEL('cliente_id', selCliOpts(), p.cliente_id))}${F('Tipo', SEL('tipo', TIPOS, p.tipo))}${F('¿En qué paso está?', SEL('estado', Object.fromEntries(ESTADOS.map(e => [e.id, e.n])), p.estado))}</div>
     <div class="fr">${F('Día que sale', I('fecha_publica', p.fecha_publica, 'date'))}${F('Hora', I('hora', p.hora, 'time'))}${F('Redes', CKS('redes', REDES, p.redes))}</div>
     <details class="dt" ${abreGuion ? 'open' : ''}><summary>Guion y texto</summary>
-      <div class="fr one">${F('Guion (qué se dice y qué se muestra; lo ven los creadores y el editor)', T('guion', p.guion, 6))}</div>
+      ${p.guion ? `<div class="tbdesc" style="max-height:340px;overflow:auto;margin-bottom:8px">${tbMd(p.guion)}</div>` : ''}
+      <details class="dt" ${p.guion ? '' : 'open'}><summary>${p.guion ? 'Editar el guion' : 'Escribir el guion'}</summary><div class="fr one">${F('Guion (qué se dice y qué se muestra; lo ven los creadores y el editor)', T('guion', p.guion, 8))}</div></details>
       <div class="fr one">${F('Copy (el texto que se publica)', T('copy', p.copy, 5))}</div>
       <div class="fr one">${F('Hashtags', T('hashtags', p.hashtags, 2))}</div>
     </details>
@@ -1733,6 +1773,7 @@ function editarPieza(id, pre) {
       <div class="fr">${F('Lo tiene ahora', SEL('responsable', RESP, p.responsable))}${F('Creador/a', I('creador', p.creador))}${F('Editor/a', SEL('editor', edOpts, p.editor || ''))}${F('Entrega de la edición', I('entrega', p.entrega, 'date'))}</div>
     </details>
     ${id ? `<div class="card" style="padding:12px 14px;margin:8px 0 10px"><h3>Archivos <span class="pill mute">${archs.length}</span><label class="btn xs sp">Subir archivo<input type="file" style="display:none" data-upa></label><button class="btn xs" data-link>Pegar link</button></h3>
+      ${miniArchivos(archs.filter(a => esImagen(a) || esVideo(a)))}
       <div class="files" id="files">${archs.map(a => `<div class="row"><span class="d">${h(TIPO_ARCHIVO[a.tipo] || a.tipo)}<small>v${h(a.version)}</small></span><div class="t"><b><a href="${h(a.url)}" target="_blank" rel="noopener">${h(a.nombre || a.url)}</a></b><small>${h(quien(a.por))} · ${h(hace(a.created))}${a.nota ? ' · ' + h(a.nota) : ''}</small></div></div>`).join('') || '<div class="empty" style="padding:8px">Todavía sin archivos. Subí el crudo, el editado, la portada o el diseño.</div>'}</div></div>` : ''}
     <details class="dt" ${['aprobado', 'programado'].includes(p.estado) || p.metricool ? 'open' : ''}><summary>Publicación</summary>
       ${metricoolHtml(p)}
@@ -1922,13 +1963,19 @@ function autoHistorias() {
   if (!rows.length) return toast('El mes ya está cubierto', 'warn');
   confirmar(`Voy a crear ${rows.length} historias planificadas para ${nombreMes(S.mes, true)} según la cadencia de cada cliente (sin huecos largos). Después les cambiás el tema.`, () => { rows.forEach(r => S.data.historias.push(r)); enviar({ action: 'upsert_many', col: 'historias', rows }); toast(rows.length + ' historias creadas ✓'); render(); });
 }
-function editarHistoria(id, pre) {
+function editarHistoria(id, pre) { const ov = editarHistoria0(id, pre); if (ov) { const md = ov.querySelector('.md'); md.classList.remove('sm'); md.style.width = 'min(760px,100%)'; } }
+function editarHistoria0(id, pre) {
   const x = id ? S.data.historias.find(z => z.id === id) : Object.assign({ cliente_id: S.cliente !== 'all' ? S.cliente : (clientesActivos()[0] || {}).id, fecha: hoy(), tipo: 'diseno', estado: 'plan', hora: '' }, pre || {});
   if (!x) return;
-  pedir(id ? 'Historia' : 'Nueva historia',
+  return pedir(id ? 'Historia' : 'Nueva historia',
     F('Cliente', SEL('cliente_id', selCliOpts(), x.cliente_id)) + F('Fecha', I('fecha', x.fecha, 'date')) + F('Hora', I('hora', x.hora, 'time')) + F('Tipo', SEL('tipo', { diseno: 'Diseño', grabada: 'Grabada', repost: 'Repost / reel al story', encuesta: 'Encuesta / sticker' }, x.tipo)) + F('Estado', SEL('estado', { plan: 'Planificada', lista: 'Lista para publicar', publicada: 'Publicada' }, x.estado)),
     ov => { const row = { id: x.id }; ['cliente_id', 'fecha', 'hora', 'tipo', 'estado', 'titulo', 'copy', 'sticker', 'archivo_url', 'notas'].forEach(k => row[k] = fv(ov, k)); if (row.estado === 'publicada' && !x.publicado_el) row.publicado_el = hoy(); save('historias', row); render(); },
-    `<div class="fr one">${F('Título / tema', I('titulo', x.titulo, 'text', 'autofocus'))}</div><div class="fr one">${F('Texto en pantalla / copy', T('copy', x.copy, 2))}</div><div class="fr">${F('Sticker / CTA', I('sticker', x.sticker))}${F('Archivo', I('archivo_url', x.archivo_url, 'url'))}</div><div class="fr one">${F('Notas', T('notas', x.notas, 2))}</div>${id ? `<div style="display:flex;gap:6px;margin-bottom:8px"><button class="btn sm ghost danger" onclick="confirmar('¿Borrar historia?',()=>{del('historias','${id}');cerrarTodo();render()})">Borrar</button><button class="btn sm" onclick="marcarHistoria('${id}');cerrarTodo()">Publicada ✓</button></div>` : ''}`);
+    `<div class="fr one">${F('Título / tema', I('titulo', x.titulo, 'text', 'autofocus'))}</div>${x.copy ? `<div class="tbdesc" style="max-height:360px;overflow:auto;margin-bottom:10px">${tbMd(x.copy)}</div>` : ''}${id ? `<div class="hfiles"><b>Archivos</b> <span class="pill mute">${S.data.archivos.filter(a => a.pieza_id === id).length}</span><label class="btn xs" style="margin-left:auto">Subir archivo<input type="file" style="display:none" onchange="subirArchivoHistoria('${id}',this)"></label></div>${miniArchivos(S.data.archivos.filter(a => a.pieza_id === id))}` : ''}<details class="dt" ${x.copy ? '' : 'open'}><summary>${x.copy ? 'Editar el texto' : 'Escribir el texto'}</summary><div class="fr one">${F('Contenido (texto en pantalla, sticker, botón, fotos)', T('copy', x.copy, 10))}</div></details><div class="fr">${F('Sticker / CTA', I('sticker', x.sticker))}${F('Archivo', I('archivo_url', x.archivo_url, 'url'))}</div><div class="fr one">${F('Notas', T('notas', x.notas, 2))}</div>${id ? `<div style="display:flex;gap:6px;margin-bottom:8px"><button class="btn sm ghost danger" onclick="confirmar('¿Borrar historia?',()=>{del('historias','${id}');cerrarTodo();render()})">Borrar</button><button class="btn sm" onclick="marcarHistoria('${id}');cerrarTodo()">Publicada ✓</button></div>` : ''}`);
+}
+async function subirArchivoHistoria(id, inp) {
+  const f = inp.files && inp.files[0]; if (!f) return; const lb = inp.parentElement; lb.firstChild.textContent = 'Subiendo… ';
+  try { const j = await subirAPieza(id, f, 'final', ''); if (j && j.archivo) { S.data.archivos.push(j.archivo); const x = S.data.historias.find(z => z.id === id); if (x && !x.archivo_url) x.archivo_url = j.archivo.url; } toast('Archivo subido ✓'); cerrarTodo(); editarHistoria(id); }
+  catch (e) { toast('No se pudo subir: ' + e.message, 'err'); lb.firstChild.textContent = 'Subir archivo'; }
 }
 function marcarHistoria(id) { save('historias', { id, estado: 'publicada', publicado_el: hoy() }, true); toast('Historia publicada ✓'); render(); }
 function loteHistorias() {
