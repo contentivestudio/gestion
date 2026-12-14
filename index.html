@@ -1111,7 +1111,7 @@ function plural(n, uno, varios) { return n + ' ' + (n === 1 ? uno : (varios || u
 function idsJs(arr) { return "['" + arr.map(p => p.id || p).join("','") + "']"; }
 function chipsCli(arr) {
   const g = {}; arr.forEach(p => { g[p.cliente_id] = (g[p.cliente_id] || 0) + 1; });
-  return Object.entries(g).map(([c, n]) => `<span class="cc" style="--cc:${h(cliColor(c))}">${h(cliN(c).split(' ').slice(-1)[0])}${n > 1 || Object.keys(g).length > 1 ? ' ' + n : ''}</span>`).join('');
+  return Object.entries(g).map(([c, n]) => `<span class="cc" style="--cc:${h(cliColor(c))}" title="${n} de ${h(cliN(c))}">${h(cliN(c).split(' ').slice(-1)[0])} · ${n}</span>`).join('');
 }
 function cuentasDeRol(rol) { if (!['paula', 'victoria', 'daniela'].includes(rol)) return null; return cuentasRol(rol); }
 function piezasDe(rol) { const ok = rol !== S.rol ? cuentasDeRol(rol) : null; return piezasSel().filter(p => !ok || ok.includes(p.cliente_id)); }
@@ -1204,21 +1204,26 @@ function accionesDe(rol) {
 function esperandoOtros(rol) {
   const out = []; const t = hoy(); const pz = piezasDe(rol).filter(p => !FIN.includes(p.estado));
   const dias = arr => Math.max(0, ...arr.map(p => esperando(p) || diasEntre((p.updated || t).slice(0, 10), t)));
-  if (rol !== 'victoria') { const c = pz.filter(p => p.estado === 'crear'); if (c.length) out.push({ ic: '✍️', t: `Victoria escribe ${plural(c.length, 'pieza')}`, d: chipsCli(c) }); }
-  const dis = pz.filter(p => p.estado === 'produccion' && (p.responsable === 'daniela' || ['carrusel', 'post', 'banner', 'ml'].includes(p.tipo)));
-  if (dis.length && rol !== 'daniela') out.push({ ic: '🎨', t: `Daniela diseña ${plural(dis.length, 'pieza')}`, d: chipsCli(dis) });
+  const mesTxt = m => m ? 'de ' + nombreMes(m).split(' ')[0].toLowerCase() + (m.slice(0, 4) !== t.slice(0, 4) && m < t.slice(0, 7) ? ' ' + m.slice(0, 4) : '') : 'sin mes';
+  // una línea por mes, así se ve de qué mes es cada cosa
+  const porMes = (arr, fn) => { const g = {}; arr.forEach(p => (g[mesDe(p)] = g[mesDe(p)] || []).push(p)); Object.keys(g).sort().forEach(m => out.push(Object.assign({ mes: m }, fn(g[m], mesTxt(m))))); };
+  if (rol !== 'victoria') porMes(pz.filter(p => p.estado === 'crear'), (a, m) => ({ ic: '✍️', t: `Victoria escribe ${plural(a.length, 'pieza')} ${m}`, d: chipsCli(a) }));
+  const dis = pz.filter(p => p.estado === 'produccion' && (p.responsable === 'daniela' || DISENO.includes(p.tipo)));
+  if (rol !== 'daniela') porMes(dis, (a, m) => ({ ic: '🎨', t: `Daniela diseña ${plural(a.length, 'pieza')} ${m}`, d: chipsCli(a) }));
   const vcl = pz.filter(p => p.estado === 'produccion' && p.tipo === 'video_cliente');
-  const vclFalta = vcl.filter(p => !esUrl(p.archivo_url));
-  if (vclFalta.length) out.push({ ic: '📥', t: `Falta que el cliente mande ${plural(vclFalta.length, 'video')} editado`, d: chipsCli(vclFalta) });
-  const gra = pz.filter(p => p.estado === 'produccion' && !dis.includes(p) && !vcl.includes(p));
-  if (gra.length) out.push({ ic: '🎥', t: `Se están grabando ${plural(gra.length, 'video')}`, d: chipsCli(gra) + '<span>creadores</span>' });
+  porMes(vcl.filter(p => !esUrl(p.archivo_url)), (a, m) => ({ ic: '📥', t: `Falta que el cliente mande ${plural(a.length, 'video')} ${m}`, d: chipsCli(a) + '<span>vienen ya editados</span>' }));
+  const ia = pz.filter(p => p.estado === 'produccion' && p.tipo === 'video_ia' && !dis.includes(p));
+  porMes(ia, (a, m) => ({ ic: '🤖', t: `Pedro hace ${plural(a.length, 'video')} con IA ${m}`, d: chipsCli(a) }));
+  const gra = pz.filter(p => p.estado === 'produccion' && !dis.includes(p) && !vcl.includes(p) && !ia.includes(p));
+  porMes(gra, (a, m) => ({ ic: '🎥', t: `Falta grabar ${plural(a.length, 'video')} ${m}`, d: chipsCli(a) + `<span>graban ${h(juntarQuien(a.map(grabaQuien)))}</span>` }));
   const ed = pz.filter(p => p.estado === 'edicion' && p.editor); const porEd = {}; ed.forEach(p => (porEd[p.editor] = porEd[p.editor] || []).push(p));
-  Object.entries(porEd).forEach(([e, arr]) => { const prox = sortBy(arr.filter(p => p.entrega), p => p.entrega)[0]; const ca = arr.filter(p => p.cambios_abiertos === '1').length; out.push({ ic: '🎬', t: `${editorN(e)} edita ${plural(arr.length, 'video')}`, d: chipsCli(arr) + (prox ? `<span>próxima entrega ${h(fmtF(prox.entrega))}</span>` : '') + (ca ? `<span>${ca} con cambios</span>` : '') }); });
-  if (rol !== 'pedro') { const r = pz.filter(p => p.estado === 'revision_pedro'); if (r.length) { const dd = dias(r); out.push({ ic: '👀', t: `Pedro revisa ${plural(r.length, 'pieza')}`, d: chipsCli(r) + (dd ? `<span>hace ${plural(dd, 'día')}</span>` : ''), b: dd >= 2 ? 'Recordarle' : '', href: wa(WA_PEDRO, `Pedro, cuando puedas: tenés ${r.length} piezas para revisar en el panel (${r.slice(0, 5).map(p => p.titulo).join(', ')}).`) }); } }
+  Object.entries(porEd).forEach(([e, arr0]) => porMes(arr0, (arr, m) => { const prox = sortBy(arr.filter(p => p.entrega), p => p.entrega)[0]; const ca = arr.filter(p => p.cambios_abiertos === '1').length; return { ic: '🎬', t: `${editorN(e)} edita ${plural(arr.length, 'video')} ${m}`, d: chipsCli(arr) + (prox ? `<span>próxima entrega ${h(fmtF(prox.entrega))}</span>` : '') + (ca ? `<span>${ca} con cambios</span>` : '') }; }));
+  if (rol !== 'pedro') porMes(pz.filter(p => p.estado === 'revision_pedro'), (r, m) => { const dd = dias(r); return { ic: '👀', t: `Pedro revisa ${plural(r.length, 'pieza')} ${m}`, d: chipsCli(r) + (dd ? `<span>hace ${plural(dd, 'día')}</span>` : ''), b: dd >= 2 ? 'Recordarle' : '', href: wa(WA_PEDRO, `Pedro, cuando puedas: tenés ${r.length} piezas para revisar en el panel (${r.slice(0, 5).map(p => p.titulo).join(', ')}).`) }; });
   const cl = pz.filter(p => p.estado === 'cliente'); const porC = {}; cl.forEach(p => (porC[p.cliente_id] = porC[p.cliente_id] || []).push(p));
-  Object.entries(porC).forEach(([c, arr]) => { const dd = dias(arr); const tel = cli(c).telefono; out.push({ ic: '🤝', t: `${cliN(c)} revisa ${plural(arr.length, 'pieza')}`, d: dd ? `<span>hace ${plural(dd, 'día')}</span>` : '', b: tel && dd >= 2 ? 'Recordar' : '', href: tel ? wa(tel, `Hola! Les recuerdo que tienen ${arr.length} piezas para aprobar en el panel. Cualquier duda nos dicen. Gracias!`) : '' }); });
+  Object.entries(porC).forEach(([c, arr0]) => porMes(arr0, (arr, m) => { const dd = dias(arr); const tel = cli(c).telefono; return { ic: '🤝', t: `${cliN(c)} revisa ${plural(arr.length, 'pieza')} ${m}`, d: dd ? `<span>hace ${plural(dd, 'día')}</span>` : '', b: tel && dd >= 2 ? 'Recordar' : '', href: tel ? wa(tel, `Hola! Les recuerdo que tienen ${arr.length} piezas para aprobar en el panel. Cualquier duda nos dicen. Gracias!`) : '' }; }));
   const cola = pz.filter(p => p.metricool === 'cola'); if (cola.length) out.push({ ic: '📤', t: `Metricool programa ${plural(cola.length, 'pieza')}`, d: chipsCli(cola) + '<span>en menos de 1 hora</span>' });
-  return out;
+  // primero lo del mes en curso (y atrasado), después lo que se adelanta
+  const mA = t.slice(0, 7); return out.map((x, i) => [x, i]).sort((a, b) => ((a[0].mes || mA) > mA) - ((b[0].mes || mA) > mA) || a[1] - b[1]).map(x => x[0]);
 }
 function filaAccion(a, i) {
   return `<div class="ac ${a.urg ? 'urg' : ''}"><span class="n dot" aria-hidden="true"></span><div class="t"><b>${h(a.t)}</b>${a.d ? `<small>${a.d}</small>` : ''}</div><div class="bt">${a.go2 ? `<button class="btn sm" onclick="${h(a.go2)}">${h(a.b2)}</button>` : ''}<button class="btn sm" onclick="${h(a.go)}">${h(a.b)}</button></div></div>`;
