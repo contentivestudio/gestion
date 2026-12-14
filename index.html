@@ -363,6 +363,53 @@ details.dt[open]>summary::before{content:'▾  '}
 .drop:hover{border-color:var(--accent)}
 .guion{white-space:pre-wrap;background:rgba(255,255,255,.06);padding:14px;border-radius:14px;font-size:14.5px;line-height:1.55;max-height:46vh;overflow:auto}
 @media (max-width:760px){.ac{flex-wrap:wrap}.ac .bt{width:100%;justify-content:flex-start;padding-left:44px}.wk7{gap:4px}.wk7 button{padding:8px 2px;font-size:10.5px}.blk .bt small{display:none}.top .tt small{display:none}}
+/* mi tablero (estilo Trello) */
+.tbtop{align-items:center}
+.tbq{width:min(260px,100%);padding:7px 13px;border-radius:99px}
+.tbfil{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.board.tb{grid-auto-columns:280px;min-height:auto;align-items:start;padding-bottom:14px}
+.tbcol{min-height:0;max-height:calc(100vh - 205px);padding:8px;gap:6px;border-radius:18px}
+.tbcol.drag{opacity:.45}
+.tbcol.ins-l{box-shadow:-4px 0 0 var(--accent)}.tbcol.ins-r{box-shadow:4px 0 0 var(--accent)}
+.tbcol>h3{cursor:grab;gap:6px;padding:4px 4px 2px 8px}
+.tbcol>h3 b{flex:1;font-weight:700;font-size:13.5px;line-height:1.25;cursor:text;overflow-wrap:anywhere}
+.tbmenu{background:none;border:0;color:var(--mute);font-size:17px;line-height:1;padding:2px 6px;border-radius:8px}
+.tbmenu:hover{background:rgba(255,255,255,.1);color:var(--ink)}
+.tbcards{display:flex;flex-direction:column;gap:7px;overflow-y:auto;min-height:6px;padding:2px 2px 4px;scrollbar-width:thin}
+.tbc{background:rgba(255,255,255,.085);border:1px solid rgba(255,255,255,.09);border-radius:12px;padding:8px 10px;cursor:pointer;display:flex;flex-direction:column;gap:5px;flex-shrink:0;transition:border-color .15s,background .15s}
+.tbc:hover{border-color:rgba(255,255,255,.28);background:rgba(255,255,255,.11)}
+.tbc.drag{opacity:.35}
+.tbc.ins-a{box-shadow:0 -3px 0 var(--accent)}.tbc.ins-b{box-shadow:0 3px 0 var(--accent)}
+.tbc.hecha b{opacity:.6}
+.tbc b{font-size:13.5px;font-weight:500;line-height:1.3;overflow-wrap:anywhere}
+.tbls{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.tbl{display:inline-block;border:0;border-radius:5px;padding:0 7px;min-width:36px;height:16px;line-height:16px;font-size:10.5px;font-weight:700;color:#1D2125;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.tbl.dk{color:#fff}
+.tbl.big{height:auto;line-height:1.3;padding:5px 10px;font-size:12px;border-radius:7px;cursor:pointer}
+.tbl.off{opacity:.38}.tbl.on{box-shadow:0 0 0 2px var(--ink)}
+.tbmeta{display:flex;gap:10px;flex-wrap:wrap;color:var(--mute);font-size:11.5px}
+.tbmeta .ok{color:var(--good)}.tbmeta .late{color:var(--bad);font-weight:700}.tbmeta .warn{color:var(--warn);font-weight:700}
+.tbadd{background:none;border:0;color:var(--mute);text-align:left;padding:8px 10px;border-radius:10px;font-size:13px;font-weight:600}
+.tbadd:hover{background:rgba(255,255,255,.08);color:var(--ink)}
+.tbcomp{display:flex;flex-direction:column;gap:6px}.tbcomp textarea{min-height:58px;border-radius:12px}.tbcomp div{display:flex;gap:6px}
+.tbnewlist{background:rgba(255,255,255,.06);border:1px dashed rgba(255,255,255,.2);border-radius:18px;padding:14px;color:var(--mute);font-weight:600;text-align:left}
+.tbnewlist:hover{background:rgba(255,255,255,.1);color:var(--ink)}
+.md.tbmd{width:min(760px,100%)}
+.tbmd h2{align-items:flex-start}
+.tbtit{flex:1;background:transparent;border:1px solid transparent;border-radius:10px;color:var(--ink);font:inherit;font-size:20px;font-weight:700;resize:none;padding:4px 8px;field-sizing:content;min-height:38px}
+.tbtit:focus{background:rgba(255,255,255,.07);border-color:var(--line);outline:0}
+.tbsub{display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:var(--mute);font-size:13px;margin:-6px 0 12px 8px}
+.tbsec{margin-top:16px}
+.tbh{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13px;margin:0 0 8px;color:var(--ink)}
+.tbdesc{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07);border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.55;cursor:text;overflow-wrap:anywhere}
+.tbdesc a,.tbit a{color:var(--accent)}
+.tbit{display:flex;align-items:flex-start;gap:8px;padding:4px 2px}.tbit label{flex:1;display:flex;gap:8px;align-items:flex-start;font-size:14px}
+.tbit .tach{text-decoration:line-through;opacity:.6}
+.tbx{background:none;border:0;color:var(--mute);font-size:17px;line-height:1;padding:0 6px;border-radius:6px}.tbx:hover{color:var(--bad)}
+.tbok{display:flex;gap:6px;align-items:center;font-size:13px}
+.tbe{display:flex;flex-direction:column;gap:8px}
+.tber{display:flex;gap:8px;align-items:center}.tber .in{flex:1;padding:7px 11px}
+@media (max-width:760px){.board.tb{grid-auto-columns:82vw}.tbcol{max-height:calc(100vh - 250px)}.tbq{width:100%}}
 </style>
 </head>
 <body>
@@ -432,7 +479,7 @@ const TIPO_ARCHIVO = { crudo: 'Material crudo', editado: 'Editado', final: 'Fina
 
 const S = {
   rol: null, token: null, cliente_id: '', nombre: '', loaded: false, lastSync: null,
-  data: { clientes: [], piezas: [], historias: [], campanas: [], resultados: [], tareas: [], facturas: [], biblioteca: [], config: [], notificaciones: [], archivos: [] },
+  data: { clientes: [], piezas: [], historias: [], campanas: [], resultados: [], tareas: [], facturas: [], biblioteca: [], config: [], notificaciones: [], archivos: [], tablero: [] },
   costos: null, fx: null,
   cliente: localStorage.getItem('pp_cli') || 'all',
   mes: localStorage.getItem('pp_mes') || mesActual(),
@@ -542,10 +589,10 @@ window.addEventListener('online', flush);
 // Guardado: local primero, servidor después. Manda solo lo que cambió.
 function save(col, row, silent) {
   const list = S.data[col]; const key = col === 'config' ? 'key' : 'id';
-  if (!row[key]) row[key] = uid({ clientes: 'c', piezas: 'p', historias: 'h', campanas: 'k', resultados: 'r', tareas: 't', facturas: 'f', biblioteca: 'b', notificaciones: 'n', archivos: 'a' }[col] || 'x');
+  if (!row[key]) row[key] = uid({ clientes: 'c', piezas: 'p', historias: 'h', campanas: 'k', resultados: 'r', tareas: 't', facturas: 'f', biblioteca: 'b', notificaciones: 'n', archivos: 'a', tablero: 'tb' }[col] || 'x');
   const i = list.findIndex(x => x[key] === row[key]); const prev = i >= 0 ? list[i] : null;
   let out = Object.assign({}, row);
-  if (prev) { out = {}; Object.keys(row).forEach(k => { if (String(row[k] ?? '') !== String(prev[k] ?? '')) out[k] = row[k]; }); if (!Object.keys(out).length) return row[key]; out[key] = row[key]; out._seen = prev.updated || ''; }
+  if (prev) { out = {}; Object.keys(row).forEach(k => { if (String(row[k] ?? '') !== String(prev[k] ?? '')) out[k] = row[k]; }); if (!Object.keys(out).length) return row[key]; out[key] = row[key]; if (col !== 'tablero') out._seen = prev.updated || ''; }
   const now = ahora(); row.updated = now; if (i < 0 && !row.created) row.created = now;
   if (i >= 0) list[i] = Object.assign({}, list[i], row); else list.push(Object.assign({}, row));
   enviar({ action: 'upsert', col, row: out });
@@ -624,18 +671,19 @@ const ICON = {
   control: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   costos: '<circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5h3.5a1.75 1.75 0 0 1 0 3.5H10a1.75 1.75 0 0 0 0 3.5h4.5"/>',
   videos: '<rect x="3" y="5" width="14" height="14" rx="3"/><path d="m17 10 4-2v8l-4-2"/>',
+  mitablero: '<rect x="3" y="3" width="18" height="18" rx="3"/><rect x="6.5" y="6.5" width="4.5" height="10" rx="1"/><rect x="13" y="6.5" width="4.5" height="6" rx="1"/>',
   ajustes: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>'
 };
 const VIEWS_ROL = {
-  paula:    ['hoy', 'calendario', 'tablero', 'historias', '|', 'clientes', 'resultados', 'tareas', '|', 'facturas', '~semana'],
+  paula:    ['hoy', 'calendario', 'tablero', 'historias', 'mitablero', '|', 'clientes', 'resultados', 'tareas', '|', 'facturas', '~semana'],
   victoria: ['hoy', 'calendario', 'tablero', 'historias', '|', 'clientes', 'tareas', '~semana'],
   daniela:  ['hoy', 'bandeja', 'calendario', '|', 'clientes', 'tareas', '~tablero'],
-  pedro:    ['hoy', 'calendario', 'tablero', 'historias', '|', 'clientes', 'resultados', 'tareas', 'control', '|', 'facturas', 'costos', 'ajustes', '~semana'],
+  pedro:    ['hoy', 'calendario', 'tablero', 'historias', '|', 'clientes', 'resultados', 'tareas', 'control', '|', 'facturas', 'costos', 'ajustes', '~semana', '~mitablero'],
   editor:   ['hoy', 'videos'],
   cliente:  ['aprobar', 'plan', 'resultados']
 };
-const VN = { videos: 'Mis videos', hoy: 'Hoy', semana: 'Semana', tablero: 'Contenido', calendario: 'Calendario', historias: 'Historias', clientes: 'Clientes', resultados: 'Resultados', tareas: 'Tareas', facturas: 'Facturas', bandeja: 'Mi bandeja', aprobar: 'Para aprobar', plan: 'Plan del mes', control: 'Equipo', costos: 'Tarifas', ajustes: 'Ajustes' };
-const VSUB = { hoy: 'Lo que tenés que hacer, en orden.', calendario: 'Qué sale cada día. Arrastrá una pieza para cambiarle la fecha.', tablero: 'Todas las piezas del mes, según en qué paso están.', historias: 'Las historias de cada día.', clientes: 'Fichas, reglas y accesos de cada cuenta.', resultados: 'Cómo le fue a lo publicado.', tareas: 'Pendientes con fecha. Lo que no hacés hoy pasa solo a mañana.', facturas: 'Facturas del mes y comprobantes de pago.', control: 'Cómo viene cada persona y dónde se traba el trabajo.', costos: 'Tarifas internas.', ajustes: 'Equipo, editores, accesos, mails y Metricool.', semana: 'La semana completa, día por día.', bandeja: 'Las piezas que tenés para diseñar.', videos: 'Todos tus videos: para editar, en revisión y publicados.', aprobar: '', plan: '' };
+const VN = { mitablero: 'Mi tablero', videos: 'Mis videos', hoy: 'Hoy', semana: 'Semana', tablero: 'Contenido', calendario: 'Calendario', historias: 'Historias', clientes: 'Clientes', resultados: 'Resultados', tareas: 'Tareas', facturas: 'Facturas', bandeja: 'Mi bandeja', aprobar: 'Para aprobar', plan: 'Plan del mes', control: 'Equipo', costos: 'Tarifas', ajustes: 'Ajustes' };
+const VSUB = { mitablero: 'Tu tablero personal, igual que en Trello: arrastrá tarjetas y listas.', hoy: 'Lo que tenés que hacer, en orden.', calendario: 'Qué sale cada día. Arrastrá una pieza para cambiarle la fecha.', tablero: 'Todas las piezas del mes, según en qué paso están.', historias: 'Las historias de cada día.', clientes: 'Fichas, reglas y accesos de cada cuenta.', resultados: 'Cómo le fue a lo publicado.', tareas: 'Pendientes con fecha. Lo que no hacés hoy pasa solo a mañana.', facturas: 'Facturas del mes y comprobantes de pago.', control: 'Cómo viene cada persona y dónde se traba el trabajo.', costos: 'Tarifas internas.', ajustes: 'Equipo, editores, accesos, mails y Metricool.', semana: 'La semana completa, día por día.', bandeja: 'Las piezas que tenés para diseñar.', videos: 'Todos tus videos: para editar, en revisión y publicados.', aprobar: '', plan: '' };
 function vistasRol() { return (VIEWS_ROL[S.rol] || []).filter(v => v !== '|').map(v => v.replace('~', '')); }
 function buildNav() {
   const n = $('#nav'); n.innerHTML = '';
@@ -671,7 +719,7 @@ function render() {
 }
 function renderTop() {
   const t = $('#top');
-  const conCliente = !['cliente', 'editor'].includes(S.rol) && !['facturas', 'costos', 'ajustes', 'clientes', 'bandeja'].includes(S.view);
+  const conCliente = !['cliente', 'editor'].includes(S.rol) && !['facturas', 'costos', 'ajustes', 'clientes', 'bandeja', 'mitablero'].includes(S.view);
   const conMes = ['tablero', 'calendario', 'historias', 'resultados', 'plan', 'control', 'bandeja'].includes(S.view);
   const ini = ['cliente', 'editor'].includes(S.rol) ? (S.nombre || 'C').slice(0, 2).toUpperCase() : S.rol.slice(0, 2).toUpperCase();
   t.innerHTML = `
@@ -745,6 +793,7 @@ function buscar() {
     S.data.tareas.forEach(t => { if (t.texto.toLowerCase().includes(s)) hits.push({ k: 'Tarea', t: t.texto, s: fmtF(t.vence), go: () => editarTarea(t.id) }); });
     S.data.biblioteca.forEach(b => { if ((b.titulo + ' ' + b.contenido).toLowerCase().includes(s)) hits.push({ k: 'Plantilla', t: b.titulo, s: CATS_BIB[b.categoria] || '', go: () => abrirBib(b.id) }); });
     S.data.clientes.forEach(c => { if ((c.nombre + ' ' + (c.notas || '') + ' ' + (c.no_decir || '')).toLowerCase().includes(s)) hits.push({ k: 'Cliente', t: c.nombre, s: c.plan || '', go: () => { location.hash = '#clientes/' + c.id; } }); });
+    (S.data.tablero || []).forEach(c => { if (c.tipo === 'tarjeta' && c.archivada !== '1' && (c.titulo + ' ' + (c.descripcion || '')).toLowerCase().includes(s)) hits.push({ k: 'Mi tablero', t: c.titulo, s: (tbGet(c.lista_id) || {}).titulo || '', go: () => { location.hash = '#mitablero'; setTimeout(() => tbAbrir(c.id), 80); } }); });
     S.data.campanas.forEach(c => { if ((c.nombre + ' ' + c.objetivo).toLowerCase().includes(s)) hits.push({ k: 'Campaña', t: c.nombre, s: cliN(c.cliente_id) + ' · ' + c.mes, go: () => editarCampana(c.id) }); });
     out.innerHTML = hits.slice(0, 30).map((x, i) => `<div class="row click" data-i="${i}"><span class="pill mute">${x.k}</span><div class="t"><b>${h(x.t)}</b><small>${h(x.s)}</small></div></div>`).join('') || '<div class="empty">Nada por acá.</div>';
     $$('[data-i]', out).forEach(r => r.onclick = () => { cerrar(ov); hits[+r.dataset.i].go(); });
@@ -1401,6 +1450,197 @@ VFN.semana = function () {
     <div class="card"><h3>Esperando respuesta <span class="pill ${pedidos.length ? 'warn' : 'mute'} sp">${pedidos.length}</span></h3><div class="list">${pedidos.map(p => `<div class="row click" onclick="editarPieza('${p.id}')"><span class="d bad"><small>hace</small>${esperando(p)}d</span><div class="t"><b>${h(p.titulo)}</b><small>${h(cliN(p.cliente_id))} · ${h((EST[p.estado] || {}).n)}</small></div>${p.estado === 'cliente' && cli(p.cliente_id).telefono ? `<div class="bt"><a class="btn xs" target="_blank" onclick="event.stopPropagation()" href="${wa(cli(p.cliente_id).telefono, 'Hola! Te recuerdo que tenemos pendiente la aprobación de "' + p.titulo + '" para seguir con la producción. Cualquier duda me decís. Gracias!')}">WA</a></div>` : ''}</div>`).join('') || '<div class="empty">Nadie te debe nada.</div>'}</div></div>
   </div>`;
 };
+
+// ─── MI TABLERO (el tablero personal de Paula, como en Trello) ───────────
+const TB_COLORES = { green: '#4BCE97', yellow: '#F5CD47', orange: '#FEA362', red: '#F87168', purple: '#9F8FEF', blue: '#579DFF', sky: '#6CC3E0', lime: '#94C748', pink: '#E774BB', black: '#8590A2', green_dark: '#1F845A', yellow_dark: '#946F00', orange_dark: '#C25100', red_dark: '#C9372C', purple_dark: '#6E5DC6', blue_dark: '#0C66E4', sky_dark: '#227D9B', lime_dark: '#5B7F24', pink_dark: '#AE4787', black_dark: '#626F86' };
+const TB_COLNOM = { green: 'Verde', yellow: 'Amarillo', orange: 'Naranja', red: 'Rojo', purple: 'Violeta', blue: 'Azul', sky: 'Celeste', lime: 'Lima', pink: 'Rosa', black: 'Gris', green_dark: 'Verde oscuro', yellow_dark: 'Mostaza', orange_dark: 'Naranja oscuro', red_dark: 'Bordó', purple_dark: 'Violeta oscuro', blue_dark: 'Azul oscuro', sky_dark: 'Petróleo', lime_dark: 'Oliva', pink_dark: 'Fucsia', black_dark: 'Gris oscuro' };
+const tbF = { q: '', et: '' };
+let tbComp = null, tbDrag = null; const tbScroll = {};
+function tbRows(tipo) { return (S.data.tablero || []).filter(r => r.tipo === tipo && (r.tablero || 'paula') === 'paula'); }
+function tbGet(id) { return (S.data.tablero || []).find(r => r.id === id); }
+function tbListas() { return sortBy(tbRows('lista').filter(l => l.archivada !== '1'), l => +l.orden || 0); }
+function tbEtiquetas() { return sortBy(tbRows('etiqueta'), e => +e.orden || 0); }
+function tbTarjetas(lid) { return sortBy(tbRows('tarjeta').filter(c => c.lista_id === lid && c.archivada !== '1'), c => +c.orden || 0); }
+function tbEts(c) { return String(c.etiquetas || '').split(',').filter(Boolean); }
+function tbCheck(c) { try { const v = JSON.parse(c.checklist || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+function tbTxt(t) { return h(t).replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>'); }
+function tbCorto(u) { try { const x = new URL(u); const p = x.pathname.length > 1 ? x.pathname : ''; return x.hostname.replace(/^www\./, '') + (p.length > 26 ? p.slice(0, 26) + '…' : p); } catch (e) { return u; } }
+// Descripción: negritas, links y saltos de línea, igual que se ve en Trello
+function tbMd(s) {
+  s = String(s || ''); const re = /!\[([^\]]*)\]\((https?:\/\/[^\s)]+)(?:\s+"[^"]*")?\)|\[([^\]]*)\]\((https?:\/\/[^\s)]+)(?:\s+"[^"]*")?\)|(https?:\/\/[^\s<>()]+[^\s<>().,;:!?'"*])/g;
+  let out = '', last = 0, m;
+  while ((m = re.exec(s))) {
+    out += tbTxt(s.slice(last, m.index)); last = re.lastIndex;
+    if (m[2]) out += /trello\.com/.test(m[2]) ? `<a href="${h(m[2])}" target="_blank" rel="noopener">🖼 ${h(m[1] || 'imagen')} (en Trello)</a>` : `<a href="${h(m[2])}" target="_blank" rel="noopener"><img src="${h(m[2])}" alt="" loading="lazy" style="max-width:100%;border-radius:10px"></a>`;
+    else { const u = m[4] || m[5]; const t = m[3] && m[3] !== u && !/^https?:/.test(m[3]) ? m[3] : tbCorto(u); out += `<a href="${h(u)}" target="_blank" rel="noopener">${h(t)}</a>`; }
+  }
+  return out + tbTxt(s.slice(last));
+}
+function tbEtHtml(id, grande) { const e = tbGet(id); if (!e) return ''; const col = TB_COLORES[e.color] || '#8590A2'; return `<span class="tbl ${/_dark$/.test(e.color) ? 'dk' : ''} ${grande ? 'big' : ''}" style="background:${col}" title="${h(e.titulo)}">${h(e.titulo)}</span>`; }
+function tbPasa(c) {
+  if (tbF.et && !tbEts(c).includes(tbF.et)) return false;
+  const q = tbF.q.trim().toLowerCase(); return !q || (c.titulo + ' ' + (c.descripcion || '')).toLowerCase().includes(q);
+}
+// Redibuja sin perder dónde estaba cada lista
+function tbRender() { $$('.tbcards').forEach(x => tbScroll[x.dataset.l] = x.scrollTop); render(); }
+window.after_mitablero = function () {
+  $$('.tbcards').forEach(x => { if (tbScroll[x.dataset.l]) x.scrollTop = tbScroll[x.dataset.l]; });
+  const n = $('#tbnew'); if (n) { n.focus(); const box = n.closest('.tbcol').querySelector('.tbcards'); if (box) box.scrollTop = box.scrollHeight; }
+  if (tbF._foco) { const q = $('#tbq'); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } tbF._foco = false; }
+};
+VFN.mitablero = function () {
+  const ls = tbListas(); const ets = tbEtiquetas(); const arch = tbRows('tarjeta').filter(c => c.archivada === '1').length + tbRows('lista').filter(l => l.archivada === '1').length;
+  const filtrando = tbF.q.trim() || tbF.et;
+  const head = `<div class="chips tbtop">
+    <input class="in tbq" id="tbq" placeholder="Buscar en el tablero…" value="${h(tbF.q)}" oninput="clearTimeout(tbF._t);tbF.q=this.value;tbF._t=setTimeout(()=>{tbF._foco=true;tbRender()},250)">
+    <div class="tbfil">${ets.filter(e => e.titulo).map(e => `<button class="tbl big ${/_dark$/.test(e.color) ? 'dk' : ''} ${tbF.et === e.id ? 'on' : ''} ${tbF.et && tbF.et !== e.id ? 'off' : ''}" style="background:${TB_COLORES[e.color] || '#8590A2'}" onclick="tbF.et=tbF.et==='${e.id}'?'':'${e.id}';tbRender()">${h(e.titulo)}</button>`).join('')}${filtrando ? `<button class="btn xs ghost" onclick="tbF.q='';tbF.et='';tbRender()">Limpiar filtro</button>` : ''}</div>
+    <span style="flex:1"></span>
+    <button class="btn sm" onclick="tbEditarEtiquetas()">Etiquetas</button>
+    <button class="btn sm" onclick="tbArchivadas()">Archivadas${arch ? ' (' + arch + ')' : ''}</button>
+  </div>`;
+  if (!ls.length && !tbRows('tarjeta').length) return head + `<div class="empty">Tu tablero está vacío. <button class="btn sm pri" onclick="tbNuevaLista()">+ Crear la primera lista</button></div>`;
+  return head + `<div class="board tb">${ls.map(l => {
+    const cs = tbTarjetas(l.id); const vis = cs.filter(tbPasa);
+    return `<div class="colm tbcol" data-l="${l.id}" ondragover="tbOverCol(event)" ondragleave="this.classList.remove('over')" ondrop="tbDropCol(event,'${l.id}')">
+      <h3 draggable="true" ondragstart="tbDragStart(event,'${l.id}','lista')" ondragend="tbDragEnd()"><b onclick="tbRenombrar('${l.id}')" title="Tocá para cambiar el nombre">${h(l.titulo)}</b><span>${filtrando ? vis.length + '/' : ''}${cs.length}</span><button class="tbmenu" onclick="tbMenuLista('${l.id}')" title="Opciones de la lista">⋯</button></h3>
+      <div class="tbcards" data-l="${l.id}" onscroll="tbScroll[this.dataset.l]=this.scrollTop">${vis.map(tbCard).join('')}</div>
+      ${tbComp === l.id ? `<div class="tbcomp"><textarea class="in" id="tbnew" rows="2" placeholder="Título de la tarjeta (Enter para guardar)" onkeydown="tbNuevaKey(event,'${l.id}')"></textarea><div><button class="btn pri xs" onclick="tbNueva('${l.id}')">Añadir tarjeta</button><button class="btn ghost xs" onclick="tbComp=null;tbRender()">Cancelar</button></div></div>` : `<button class="tbadd" onclick="tbComp='${l.id}';tbRender()">+ Añadir una tarjeta</button>`}
+    </div>`;
+  }).join('')}<button class="tbnewlist" onclick="tbNuevaLista()">+ Añadir otra lista</button></div>`;
+};
+function tbCard(c) {
+  const ck = tbCheck(c); const it = ck.reduce((a, g) => a.concat(g.items || []), []); const ok = it.filter(x => x.ok === '1').length;
+  const nl = (String(c.descripcion || '').match(/https?:\/\//g) || []).length; const t = hoy();
+  return `<div class="tbc ${c.hecho === '1' ? 'hecha' : ''}" draggable="true" ondragstart="tbDragStart(event,'${c.id}','tarjeta')" ondragend="tbDragEnd()" ondragover="tbOverCard(event)" ondragleave="this.classList.remove('ins-a','ins-b')" ondrop="tbDropCard(event,'${c.id}')" onclick="tbAbrir('${c.id}')">
+    ${tbEts(c).length ? `<div class="tbls">${tbEts(c).map(e => tbEtHtml(e)).join('')}</div>` : ''}
+    <b>${h(c.titulo)}</b>
+    ${c.descripcion || it.length || c.vence ? `<div class="tbmeta">${c.vence ? `<span class="${c.hecho === '1' ? 'ok' : c.vence < t ? 'late' : c.vence === t ? 'warn' : ''}">📅 ${h(fmtF(c.vence))}</span>` : ''}${c.descripcion ? '<span title="Tiene descripción">≡</span>' : ''}${nl ? `<span title="Links">🔗 ${nl}</span>` : ''}${it.length ? `<span class="${ok === it.length ? 'ok' : ''}">☑ ${ok}/${it.length}</span>` : ''}</div>` : ''}
+  </div>`;
+}
+// ─── arrastrar y soltar (tarjetas y listas) ───
+function tbDragStart(e, id, tipo) { e.stopPropagation(); tbDrag = { id, tipo }; e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', id); } catch (x) {} const el = tipo === 'lista' ? e.target.closest('.tbcol') : e.target; setTimeout(() => el && el.classList.add('drag'), 0); }
+function tbDragEnd() { tbDrag = null; $$('.tbc.drag,.tbcol.drag,.tbcol.over,.tbcol.ins-l,.tbcol.ins-r').forEach(x => x.classList.remove('drag', 'over', 'ins-l', 'ins-r')); $$('.tbc.ins-a,.tbc.ins-b').forEach(x => x.classList.remove('ins-a', 'ins-b')); }
+function tbOverCard(e) {
+  if (!tbDrag || tbDrag.tipo !== 'tarjeta') return; e.preventDefault(); e.stopPropagation();
+  const el = e.currentTarget; const r = el.getBoundingClientRect(); const abajo = e.clientY > r.top + r.height / 2;
+  $$('.tbc.ins-a,.tbc.ins-b').forEach(x => x !== el && x.classList.remove('ins-a', 'ins-b')); el.classList.toggle('ins-b', abajo); el.classList.toggle('ins-a', !abajo);
+}
+function tbDropCard(e, refId) {
+  if (!tbDrag || tbDrag.tipo !== 'tarjeta') return; e.preventDefault(); e.stopPropagation();
+  const abajo = e.currentTarget.classList.contains('ins-b'); const id = tbDrag.id; tbDragEnd(); if (id === refId) return;
+  const ref = tbGet(refId); if (ref) tbMover(id, ref.lista_id, refId, abajo);
+}
+function tbOverCol(e) {
+  if (!tbDrag) return; e.preventDefault(); const el = e.currentTarget;
+  if (tbDrag.tipo === 'lista') { const r = el.getBoundingClientRect(); const der = e.clientX > r.left + r.width / 2; $$('.tbcol').forEach(x => x !== el && x.classList.remove('ins-l', 'ins-r')); el.classList.toggle('ins-r', der); el.classList.toggle('ins-l', !der); }
+  else el.classList.add('over');
+}
+function tbDropCol(e, lid) {
+  if (!tbDrag) return; e.preventDefault(); const d = tbDrag; const der = e.currentTarget.classList.contains('ins-r'); tbDragEnd();
+  if (d.tipo === 'tarjeta') tbMover(d.id, lid, null);
+  else if (d.id !== lid) { const ls = tbListas().filter(l => l.id !== d.id); const i = ls.findIndex(l => l.id === lid) + (der ? 1 : 0); save('tablero', { id: d.id, orden: String(tbOrden(ls, i)) }, true); tbRender(); }
+}
+function tbOrden(arr, i) { const a = i > 0 ? +arr[i - 1].orden || 0 : 0; if (i >= arr.length) return Math.round(a) + 1000; const b = +arr[i].orden || 0; return (a + b) / 2; }
+// Mueve una tarjeta a una lista, antes o después de otra (o al final)
+function tbMover(id, lid, refId, despues, arriba) {
+  let arr = tbTarjetas(lid).filter(c => c.id !== id);
+  let i = arriba ? 0 : refId ? arr.findIndex(c => c.id === refId) + (despues ? 1 : 0) : arr.length;
+  let o = tbOrden(arr, i);
+  if ((i > 0 && o - (+arr[i - 1].orden || 0) < 1e-6) || (i < arr.length && (+arr[i].orden || 0) - o < 1e-6)) { arr.forEach((c, k) => save('tablero', { id: c.id, orden: String((k + (k >= i ? 2 : 1)) * 1000) }, true)); o = (i + 1) * 1000; }
+  save('tablero', { id, lista_id: lid, orden: String(o) }, true); tbRender();
+}
+// ─── tarjetas ───
+function tbNuevaKey(e, lid) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); tbNueva(lid); } if (e.key === 'Escape') { tbComp = null; tbRender(); } }
+function tbNueva(lid) {
+  const t = ($('#tbnew') || {}).value; if (!t || !t.trim()) return;
+  const cs = tbTarjetas(lid); save('tablero', { tipo: 'tarjeta', tablero: 'paula', lista_id: lid, titulo: t.trim(), orden: String(tbOrden(cs, cs.length)) }, true); tbRender();
+}
+function tbAbrir(id) { const ov = modal('<div class="tbm"></div>'); ov.querySelector('.md').classList.add('tbmd'); tbPintar(ov, id); }
+function tbPintar(ov, id) {
+  const c = tbGet(id); if (!c) { cerrar(ov); return; }
+  const l = tbGet(c.lista_id) || {}; const ets = tbEtiquetas(); const mis = tbEts(c); const ck = tbCheck(c); const ed = ov._ed;
+  ov.querySelector('.tbm').innerHTML = `
+    <h2><textarea class="tbtit" rows="1" onchange="save('tablero',{id:'${id}',titulo:this.value.trim()||'Sin título'},true);tbRender()">${h(c.titulo)}</textarea><button class="x" data-x>×</button></h2>
+    <div class="tbsub">en la lista <select class="btn xs" data-mover>${tbListas().map(x => `<option value="${x.id}" ${x.id === c.lista_id ? 'selected' : ''}>${h(x.titulo)}</option>`).join('')}</select>
+      <button class="btn xs ghost" data-arriba title="Llevar arriba de todo en su lista">⤒ Arriba</button><button class="btn xs ghost" data-abajo title="Llevar al final de su lista">⤓ Abajo</button>
+      ${c.archivada === '1' ? '<span class="pill">Archivada</span>' : ''}</div>
+    <div class="tbsec"><span class="tbh">Etiquetas</span><div class="tbls">${ets.map(e => `<button class="tbl big ${/_dark$/.test(e.color) ? 'dk' : ''} ${mis.includes(e.id) ? 'on' : 'off'}" style="background:${TB_COLORES[e.color] || '#8590A2'}" data-et="${e.id}">${mis.includes(e.id) ? '✓ ' : ''}${h(e.titulo || ' ')}</button>`).join('')}<button class="btn xs ghost" data-ets>Editar etiquetas</button></div></div>
+    <div class="tbsec"><span class="tbh">Fecha</span><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><input type="date" class="in" style="width:auto" value="${h(c.vence || '')}" data-vence>${c.vence ? `<label class="tbok"><input type="checkbox" ${c.hecho === '1' ? 'checked' : ''} data-hecho> Hecha</label><button class="btn xs ghost" data-sinf>Quitar fecha</button>` : ''}</div></div>
+    <div class="tbsec"><span class="tbh">Descripción ${!ed ? '<button class="btn xs ghost" data-ed>Editar</button>' : ''}</span>
+      ${ed ? `<textarea class="in" rows="12" data-desc>${h(c.descripcion || '')}</textarea><div style="display:flex;gap:8px;margin-top:8px"><button class="btn pri sm" data-gdesc>Guardar</button><button class="btn ghost sm" data-cdesc>Cancelar</button><small class="mute" style="align-self:center">**texto** = negrita · los links se abren solos</small></div>`
+        : `<div class="tbdesc" data-ed2>${c.descripcion ? tbMd(c.descripcion) : '<span class="mute">Agregá una descripción más detallada…</span>'}</div>`}</div>
+    ${ck.map((g, gi) => { const tot = (g.items || []).length, ok = (g.items || []).filter(x => x.ok === '1').length; return `<div class="tbsec"><span class="tbh">☑ ${h(g.n || 'Checklist')} <small class="mute">${ok}/${tot}</small><button class="btn xs ghost" data-delck="${gi}">Eliminar</button></span>
+      <div class="bar" style="margin:4px 0 8px"><i style="transform:scaleX(${tot ? ok / tot : 0})"></i></div>
+      ${(g.items || []).map((x, ii) => `<div class="tbit"><label><input type="checkbox" ${x.ok === '1' ? 'checked' : ''} data-ck="${gi}:${ii}"> <span class="${x.ok === '1' ? 'tach' : ''}">${tbMd(x.t)}</span></label><button class="tbx" data-delit="${gi}:${ii}" title="Quitar">×</button></div>`).join('')}
+      <input class="in" placeholder="Agregar un elemento (Enter)" data-addit="${gi}" style="margin-top:6px"></div>`; }).join('')}
+    <div class="ft"><div class="l"><button class="btn sm ghost" data-newck>+ Checklist</button><button class="btn sm ghost" data-copia>Copiar</button>${c.trello_url ? `<a class="btn sm ghost" href="${h(c.trello_url)}" target="_blank" rel="noopener" title="Cómo estaba en Trello">Original ↗</a>` : ''}</div>
+      ${c.archivada === '1' ? `<button class="btn sm" data-rest>Restaurar</button><button class="btn sm ghost" data-del>Eliminar</button>` : `<button class="btn sm" data-arch>Archivar</button>`}</div>`;
+  const q = s => ov.querySelector(s); const rep = () => { tbRender(); tbPintar(ov, id); };
+  q('[data-x]').onclick = () => cerrar(ov);
+  q('[data-mover]').onchange = e => { tbMover(id, e.target.value, null); tbPintar(ov, id); };
+  q('[data-arriba]').onclick = () => { tbMover(id, c.lista_id, null, false, true); tbPintar(ov, id); };
+  q('[data-abajo]').onclick = () => { tbMover(id, c.lista_id, null); tbPintar(ov, id); };
+  $$('[data-et]', ov).forEach(b => b.onclick = () => { const e = b.dataset.et; const a = tbEts(tbGet(id)); save('tablero', { id, etiquetas: (a.includes(e) ? a.filter(x => x !== e) : a.concat(e)).join(',') }, true); rep(); });
+  q('[data-ets]').onclick = () => tbEditarEtiquetas(() => tbPintar(ov, id));
+  q('[data-vence]').onchange = e => { save('tablero', { id, vence: e.target.value }, true); rep(); };
+  if (q('[data-hecho]')) q('[data-hecho]').onchange = e => { save('tablero', { id, hecho: e.target.checked ? '1' : '' }, true); rep(); };
+  if (q('[data-sinf]')) q('[data-sinf]').onclick = () => { save('tablero', { id, vence: '', hecho: '' }, true); rep(); };
+  const abrirEd = () => { ov._ed = true; tbPintar(ov, id); const t = q('[data-desc]'); if (t) t.focus(); };
+  if (q('[data-ed]')) q('[data-ed]').onclick = abrirEd;
+  if (q('[data-ed2]')) q('[data-ed2]').onclick = e => { if (!e.target.closest('a')) abrirEd(); };
+  if (q('[data-gdesc]')) q('[data-gdesc]').onclick = () => { save('tablero', { id, descripcion: q('[data-desc]').value }, true); ov._ed = false; rep(); };
+  if (q('[data-cdesc]')) q('[data-cdesc]').onclick = () => { ov._ed = false; tbPintar(ov, id); };
+  const guardarCk = v => { save('tablero', { id, checklist: v.length ? JSON.stringify(v) : '' }, true); rep(); };
+  $$('[data-ck]', ov).forEach(b => b.onchange = () => { const [g, i] = b.dataset.ck.split(':').map(Number); const v = tbCheck(tbGet(id)); v[g].items[i].ok = b.checked ? '1' : ''; guardarCk(v); });
+  $$('[data-delit]', ov).forEach(b => b.onclick = () => { const [g, i] = b.dataset.delit.split(':').map(Number); const v = tbCheck(tbGet(id)); v[g].items.splice(i, 1); guardarCk(v); });
+  $$('[data-addit]', ov).forEach(b => b.onkeydown = e => { if (e.key !== 'Enter' || !b.value.trim()) return; e.preventDefault(); const g = +b.dataset.addit; const v = tbCheck(tbGet(id)); (v[g].items = v[g].items || []).push({ t: b.value.trim(), ok: '' }); guardarCk(v); const n = ov.querySelector(`[data-addit="${g}"]`); if (n) n.focus(); });
+  $$('[data-delck]', ov).forEach(b => b.onclick = () => confirmar('¿Eliminar este checklist?', () => { const v = tbCheck(tbGet(id)); v.splice(+b.dataset.delck, 1); guardarCk(v); }));
+  q('[data-newck]').onclick = () => { const v = tbCheck(tbGet(id)); v.push({ n: 'Checklist', items: [] }); guardarCk(v); const n = ov.querySelector(`[data-addit="${v.length - 1}"]`); if (n) n.focus(); };
+  q('[data-copia]').onclick = () => { const o = tbGet(id); const cs = tbTarjetas(o.lista_id); const i = cs.findIndex(x => x.id === id) + 1; const nid = save('tablero', { tipo: 'tarjeta', tablero: 'paula', lista_id: o.lista_id, titulo: o.titulo + ' (copia)', descripcion: o.descripcion || '', etiquetas: o.etiquetas || '', checklist: o.checklist || '', vence: o.vence || '', orden: String(tbOrden(cs, i)) }, true); tbRender(); tbPintar(ov, nid); toast('Tarjeta copiada ✓'); };
+  if (q('[data-arch]')) q('[data-arch]').onclick = () => { save('tablero', { id, archivada: '1' }, true); cerrar(ov); tbRender(); toast('Tarjeta archivada', '', { label: 'Deshacer', fn: () => { save('tablero', { id, archivada: '' }, true); tbRender(); } }); };
+  if (q('[data-rest]')) q('[data-rest]').onclick = () => { const o = tbGet(id); const ok = tbListas().some(x => x.id === o.lista_id); save('tablero', { id, archivada: '', lista_id: ok ? o.lista_id : (tbListas()[0] || {}).id || o.lista_id }, true); rep(); };
+  if (q('[data-del]')) q('[data-del]').onclick = () => confirmar('¿Eliminar la tarjeta para siempre? No se puede deshacer.', () => { del('tablero', id); cerrar(ov); tbRender(); });
+}
+// ─── listas ───
+function tbNuevaLista() { pedir('Nueva lista', F('Nombre', I('n', '', 'text', 'autofocus')), ov => { const n = fv(ov, 'n'); if (!n) return false; const ls = tbListas(); save('tablero', { tipo: 'lista', tablero: 'paula', titulo: n, orden: String(tbOrden(ls, ls.length)) }, true); setTimeout(() => { const b = $('.board.tb'); if (b) b.scrollLeft = b.scrollWidth; }, 60); tbRender(); }); }
+function tbRenombrar(lid) { const l = tbGet(lid); pedir('Nombre de la lista', F('Nombre', I('n', l.titulo, 'text', 'autofocus')), ov => { const n = fv(ov, 'n'); if (!n) return false; save('tablero', { id: lid, titulo: n }, true); tbRender(); }); }
+function tbMenuLista(lid) {
+  const ls = tbListas(); const i = ls.findIndex(l => l.id === lid); const cs = tbTarjetas(lid);
+  const mov = d => { const o = ls.filter(l => l.id !== lid); const j = Math.max(0, Math.min(o.length, i + d)); save('tablero', { id: lid, orden: String(tbOrden(o, j)) }, true); tbRender(); };
+  hoja(tbGet(lid).titulo, [
+    { label: '+ Añadir una tarjeta', fn: () => { tbComp = lid; tbRender(); } },
+    { label: 'Cambiar el nombre', fn: () => tbRenombrar(lid) },
+    { label: '← Mover a la izquierda', off: i <= 0, fn: () => mov(-1) },
+    { label: 'Mover a la derecha →', off: i >= ls.length - 1, fn: () => mov(1) },
+    { label: 'Ordenar tarjetas por nombre', off: cs.length < 2, fn: () => { sortBy(cs, c => c.titulo.toLowerCase().replace(/^(\d+)/, m => m.padStart(4, '0'))).forEach((c, k) => save('tablero', { id: c.id, orden: String((k + 1) * 1000) }, true)); tbRender(); } },
+    { label: `Archivar todas las tarjetas (${cs.length})`, off: !cs.length, fn: () => confirmar(`¿Archivar las ${cs.length} tarjetas de esta lista?`, () => { cs.forEach(c => save('tablero', { id: c.id, archivada: '1' }, true)); tbRender(); }) },
+    { label: 'Archivar esta lista', fn: () => { save('tablero', { id: lid, archivada: '1' }, true); tbRender(); toast('Lista archivada', '', { label: 'Deshacer', fn: () => { save('tablero', { id: lid, archivada: '' }, true); tbRender(); } }); } }
+  ]);
+}
+// ─── archivadas y etiquetas ───
+function tbArchivadas() {
+  const cs = sortBy(tbRows('tarjeta').filter(c => c.archivada === '1'), c => c.updated || '', true); const ls = tbRows('lista').filter(l => l.archivada === '1');
+  const ov = modal(`<h2>Archivadas<button class="x" data-x>×</button></h2>
+    ${ls.length ? `<h3 class="tbh">Listas</h3><div class="list">${ls.map(l => `<div class="row"><div class="t"><b>${h(l.titulo)}</b><small>${tbRows('tarjeta').filter(c => c.lista_id === l.id).length} tarjetas</small></div><button class="btn xs" data-rl="${l.id}">Restaurar</button></div>`).join('')}</div>` : ''}
+    <h3 class="tbh">Tarjetas</h3><div class="list">${cs.map(c => `<div class="row click" data-ac="${c.id}"><div class="t"><b>${h(c.titulo)}</b><small>${h((tbGet(c.lista_id) || {}).titulo || '')}</small></div><button class="btn xs" data-rc="${c.id}">Restaurar</button></div>`).join('') || '<div class="empty">No hay tarjetas archivadas.</div>'}</div>`, { sm: true });
+  ov.querySelector('[data-x]').onclick = () => cerrar(ov);
+  $$('[data-rl]', ov).forEach(b => b.onclick = () => { save('tablero', { id: b.dataset.rl, archivada: '' }, true); cerrar(ov); tbRender(); });
+  $$('[data-rc]', ov).forEach(b => b.onclick = e => { e.stopPropagation(); const o = tbGet(b.dataset.rc); const ok = tbListas().some(x => x.id === o.lista_id); save('tablero', { id: o.id, archivada: '', lista_id: ok ? o.lista_id : (tbListas()[0] || {}).id || o.lista_id }, true); cerrar(ov); tbRender(); tbArchivadas(); });
+  $$('[data-ac]', ov).forEach(r => r.onclick = () => { cerrar(ov); tbAbrir(r.dataset.ac); });
+}
+function tbEditarEtiquetas(despues) {
+  const pintar = ov => {
+    const ets = tbEtiquetas();
+    ov.querySelector('.tbe').innerHTML = ets.map(e => `<div class="tber"><span class="tbl big ${/_dark$/.test(e.color) ? 'dk' : ''}" style="background:${TB_COLORES[e.color] || '#8590A2'};min-width:22px"> </span><input class="in" value="${h(e.titulo)}" placeholder="(sin nombre)" data-n="${e.id}"><select class="btn xs" data-c="${e.id}">${Object.keys(TB_COLORES).map(k => `<option value="${k}" ${k === e.color ? 'selected' : ''}>${TB_COLNOM[k]}</option>`).join('')}</select><small class="mute">${tbRows('tarjeta').filter(c => tbEts(c).includes(e.id)).length}</small><button class="tbx" data-d="${e.id}" title="Eliminar etiqueta">×</button></div>`).join('');
+    $$('[data-n]', ov).forEach(i => i.onchange = () => { save('tablero', { id: i.dataset.n, titulo: i.value.trim() }, true); tbRender(); });
+    $$('[data-c]', ov).forEach(s => s.onchange = () => { save('tablero', { id: s.dataset.c, color: s.value }, true); tbRender(); pintar(ov); });
+    $$('[data-d]', ov).forEach(b => b.onclick = () => { const id = b.dataset.d; const n = tbRows('tarjeta').filter(c => tbEts(c).includes(id)); confirmar(`¿Eliminar la etiqueta${n.length ? ' y sacarla de ' + n.length + ' tarjetas' : ''}?`, () => { n.forEach(c => save('tablero', { id: c.id, etiquetas: tbEts(c).filter(x => x !== id).join(',') }, true)); del('tablero', id); if (tbF.et === id) tbF.et = ''; tbRender(); pintar(ov); }); });
+  };
+  const ov = modal(`<h2>Etiquetas<button class="x" data-x>×</button></h2><div class="tbe"></div><div class="ft"><button class="btn sm" data-nueva>+ Nueva etiqueta</button><button class="btn pri sm" data-x>Listo</button></div>`, { sm: true });
+  $$('[data-x]', ov).forEach(b => b.onclick = () => { cerrar(ov); if (despues) despues(); });
+  ov.querySelector('[data-nueva]').onclick = () => { const ets = tbEtiquetas(); const usados = ets.map(e => e.color); const col = Object.keys(TB_COLORES).find(k => !usados.includes(k)) || 'sky'; save('tablero', { tipo: 'etiqueta', tablero: 'paula', titulo: 'Nueva etiqueta', color: col, orden: String(tbOrden(ets, ets.length)) }, true); pintar(ov); const ins = $$('[data-n]', ov); if (ins.length) { ins[ins.length - 1].focus(); ins[ins.length - 1].select(); } };
+  pintar(ov);
+}
 
 // ─── TABLERO ──────────────────────────────────────────────────────────────
 let filtroTab = { red: '', resp: '', tipo: '', q: '', vista: localStorage.getItem('pp_tabvista') || 'board' };
