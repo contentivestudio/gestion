@@ -663,7 +663,7 @@ window.addEventListener('hashchange', route);
 const VFN = {};
 function render() {
   if (!S.token) return;
-  renderTop(); badges();
+  renderTop(); try { badges(); } catch (e) { console.error(e); }
   const v = $('#view'); const fn = VFN[S.view]; const clave = S.view + '/' + (S.param || '') + '/' + S.mes + '/' + S.cliente; const misma = render._k === clave; render._k = clave;
   const st = misma ? v.scrollTop : 0; const bd = misma && $('.board', v) ? $('.board', v).scrollLeft : 0;
   try { v.innerHTML = fn ? fn() : '<div class="empty">Vista no disponible</div>'; if (window['after_' + S.view]) window['after_' + S.view](); v.scrollTop = st; if (bd && $('.board', v)) $('.board', v).scrollLeft = bd; }
@@ -753,10 +753,11 @@ function buscar() {
 
 // ─── arranque ─────────────────────────────────────────────────────────────
 buildPad();
-(function init() {
+// Arranca cuando terminó de leerse todo el script (si no, la sesión guardada abre en blanco).
+setTimeout(function init() {
   if (SCRIPT_URL.startsWith('__')) { $('#perr').textContent = 'Falta conectar el panel (URL del script).'; }
-  try { const s = JSON.parse(localStorage.getItem('pp_tok') || 'null'); if (s && s.token) entrar(s); } catch (e) {}
-})();
+  try { const s = JSON.parse(localStorage.getItem('pp_tok') || 'null'); if (s && s.token) entrar(s).catch(e => { console.error(e); $('#view').innerHTML = '<div class="banner">No pude abrir el panel: ' + h(e.message) + '. Recargá la página.</div>'; }); } catch (e) {}
+}, 0);
 window.S = S; window.VFN = VFN; window.setTab = t => { tabCli = t; };
 
 // ─── ESTRUCTURA: 4 BLOQUES ──────────────────────────────────────────────────
