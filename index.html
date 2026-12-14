@@ -1095,6 +1095,7 @@ const FIN = ['publicado', 'medido'];
 const CERRADO = ['programado', 'publicado', 'medido'];
 function editoresTodos() { try { return JSON.parse(cfg('editores', '[]')).filter(e => e && e.id); } catch (e) { return []; } }
 function editores() { return editoresTodos().filter(e => e.activo !== '0'); }
+function editorCli(cid) { const t = String((cli(cid) || {}).editores || '').toLowerCase(); if (!t) return ''; const e = editores().find(x => x.nombre && t.includes(String(x.nombre).toLowerCase())); return e ? e.id : ''; }
 function editorN(id) { const e = editoresTodos().find(x => x.id === id); return e ? e.nombre : (id || ''); }
 function quien(por) { por = String(por || ''); if (por.startsWith('editor:')) return editorN(por.slice(7)); if (por.startsWith('cliente:')) return cliN(por.slice(8)); if (por === 'trello') return 'importación'; return NOMBRES[por] || por; }
 function plural(n, uno, varios) { return n + ' ' + (n === 1 ? uno : (varios || uno + 's')); }
@@ -1272,7 +1273,8 @@ function ultimoCambio(p) { const l = String(p.cambios || '').trim().split('\n');
 // Elegir editor para uno o varios videos
 function elegirEditor(ids, despues) {
   const eds = editores(); if (!eds.length) { toast('Primero Pedro tiene que dar de alta a los editores (Ajustes)', 'warn'); return; }
-  hoja('¿Quién edita ' + (ids.length === 1 ? 'este video' : 'estos ' + ids.length + ' videos') + '?', eds.map(e => ({ label: e.nombre, fn: () => {
+  const fijo = editorCli((S.data.piezas.find(x => x.id === ids[0]) || {}).cliente_id);
+  hoja('¿Quién edita ' + (ids.length === 1 ? 'este video' : 'estos ' + ids.length + ' videos') + '?', eds.map(e => ({ label: e.nombre + (e.id === fijo ? ' · edita esta cuenta' : ''), on: e.id === fijo, fn: () => {
     const rows = ids.map(id => { const p = S.data.piezas.find(x => x.id === id); if (p) { p.editor = e.id; p.responsable = 'editor'; } return { id, editor: e.id, responsable: 'editor' }; });
     enviar({ action: 'upsert_many', col: 'piezas', rows }); toast(`${e.nombre} recibió el aviso ✓`); despues ? despues() : render();
   } })));
@@ -1505,10 +1507,12 @@ function rowPieza(p, conAcciones) {
 function copiarCopy(id) { const p = S.data.piezas.find(x => x.id === id); copiar((p.copy || '') + (p.hashtags ? '\n\n' + p.hashtags : ''), 'Copy + hashtags copiados ✓'); }
 function cambiarEstado(id, estado, sinUndo) {
   const p = S.data.piezas.find(x => x.id === id); if (!p) return;
-  if (estado === 'edicion' && !p.editor && editores().length && p.estado !== 'edicion') return elegirEditor([id], () => cambiarEstado(id, estado, sinUndo));
+  const edAuto = estado === 'edicion' && !p.editor ? editorCli(p.cliente_id) : '';
+  if (estado === 'edicion' && !p.editor && !edAuto && editores().length && p.estado !== 'edicion') return elegirEditor([id], () => cambiarEstado(id, estado, sinUndo));
   const prevEstado = p.estado;
   if (['aprobado', 'programado'].includes(estado)) { const probs = revisarCopy(Object.assign({}, p, { estado })); if (probs.length && !sinUndo) { toast('Antes de ' + (EST[estado] || {}).n.toLowerCase() + ': ' + probs.join(' · '), 'warn'); } }
   const row = { id, estado };
+  if (edAuto) row.editor = edAuto;
   if (estado === 'publicado' && !p.publicado_el) row.publicado_el = hoy();
   if (estado === 'cliente') { if (!p.enviado_cliente) row.enviado_cliente = hoy(); row.visible_cliente = '1'; }
   if (estado === 'aprobado' && !p.aprobado_cliente) row.aprobado_cliente = hoy();
@@ -1805,7 +1809,7 @@ function siguientePaso(p) {
     case 'idea': return v ? { t: 'Pasar a guion', fn: `cambiarEstado('${p.id}','crear')` } : null;
     case 'crear': return v ? { t: 'Guion listo', fn: `cambiarEstado('${p.id}','produccion')` } : null;
     case 'produccion': return es('paula') ? (DISENO.includes(p.tipo) || p.tipo === 'video_ia' ? { t: 'A revisar', fn: `cambiarEstado('${p.id}','revision_paula')` } : { t: 'Grabado, a edición', fn: `cambiarEstado('${p.id}','edicion')` }) : null;
-    case 'edicion': return es('paula') ? (p.editor ? { t: 'A revisar', fn: `cambiarEstado('${p.id}','revision_paula')` } : { t: 'Elegir editor', fn: `elegirEditor(['${p.id}'],()=>render())` }) : null;
+    case 'edicion': { if (!es('paula')) return null; if (p.editor) return { t: 'A revisar', fn: `cambiarEstado('${p.id}','revision_paula')` }; const ed = editorCli(p.cliente_id); return ed ? { t: 'Mandar a ' + editorN(ed), fn: `save('piezas',{id:'${p.id}',editor:'${ed}',responsable:'editor'},true);render()` } : { t: 'Elegir editor', fn: `elegirEditor(['${p.id}'],()=>render())` }; }
     case 'revision_paula': return es('paula') ? { t: 'Mandar a Pedro', fn: `cambiarEstado('${p.id}','revision_pedro')` } : null;
     case 'cliente': return es('paula') ? { t: 'El cliente aprobó', fn: `cambiarEstado('${p.id}','aprobado')` } : null;
     case 'aprobado': return es('paula') ? (p.metricool === 'cola' ? null : { t: 'Mandar a Metricool', fn: `mandarMetricool(['${p.id}'])` }) : null;
@@ -1863,7 +1867,7 @@ function etapasHtml(pz, hs) {
     if (e.k === 'idea' && !items.length && !es('paula', 'victoria')) return '';
     const num = e.k === 'idea' ? '💡' : NUMS[++n];
     let quien = e.quien;
-    if (e.k === 'edit') { const xs = [...new Set(items.map(p => p.editor).filter(Boolean).map(editorN))]; quien = xs.length ? xs.join(' y ') : (editores().map(x => x.nombre).join(' o ') || 'edición'); }
+    if (e.k === 'edit') { const xs = [...new Set(items.map(p => p.editor).filter(Boolean).map(editorN))]; const fijo = S.cliente && S.cliente !== 'all' ? editorCli(S.cliente) : ''; quien = xs.length ? xs.join(' y ') : fijo ? editorN(fijo) : (editores().map(x => x.nombre).join(' o ') || 'edición'); }
     if (e.k === 'prod' && items.length) quien = juntarQuien(items.map(x => esHist(x) ? quienHist(x) : quienTiene(x)));
     if (e.k === 'prog') quien = 'Paula';
     if (e.k === 'cli') quien = S.cliente && S.cliente !== 'all' ? cliN(S.cliente) : 'el cliente';
@@ -1930,7 +1934,7 @@ function editarPieza(id, pre) {
       <div class="fr one">${F('Hashtags', T('hashtags', p.hashtags, 2))}</div>
     </details>
     <details class="dt" ${['produccion', 'edicion'].includes(p.estado) ? 'open' : ''}><summary>Quién lo hace</summary>
-      <div class="fr">${F('Lo tiene ahora', SEL('responsable', RESP, p.responsable))}${F('Creador/a', I('creador', p.creador))}${F('Editor/a', SEL('editor', edOpts, p.editor || ''))}${F('Entrega de la edición', I('entrega', p.entrega, 'date'))}</div>
+      <div class="fr">${F('Lo tiene ahora', SEL('responsable', RESP, p.responsable))}${F('Creador/a', I('creador', p.creador))}${F('Editor/a', SEL('editor', edOpts, p.editor || (['reel', 'video_ia', 'youtube'].includes(p.tipo || 'reel') ? editorCli(p.cliente_id) : '')))}${F('Entrega de la edición', I('entrega', p.entrega, 'date'))}</div>
     </details>
     ${id ? `<div class="card" style="padding:12px 14px;margin:8px 0 10px"><h3>Archivos <span class="pill mute">${archs.length}</span><label class="btn xs sp">Subir archivo<input type="file" style="display:none" data-upa></label><button class="btn xs" data-link>Pegar link</button></h3>
       ${miniArchivos(archs.filter(a => esImagen(a) || esVideo(a)))}
@@ -2254,7 +2258,7 @@ function editarCliente(id) {
     <div class="fr">${F('Instagram', I('instagram', c.instagram, 'url'))}${F('TikTok', I('tiktok', c.tiktok, 'url'))}${F('YouTube', I('youtube', c.youtube, 'url'))}${F('Facebook', I('facebook', c.facebook, 'url'))}</div>
     <div class="fr">${F('Contacto', I('contacto', c.contacto))}${F('WhatsApp del contacto', I('telefono', c.telefono, 'tel', 'placeholder="549..."'))}${F('Grupo de WhatsApp (link)', I('grupo_whatsapp', c.grupo_whatsapp, 'url'))}</div>
     <div class="fr">${F('Tono de voz', T('tono', c.tono, 2))}${F('Qué NO se dice / reglas', T('no_decir', c.no_decir, 2))}</div>
-    <div class="fr">${F('Horarios (ej: Reels 18:00 · historias 12:00 · fines de semana)', I('horarios', c.horarios))}${F('Creadores', I('creadores', c.creadores))}${F('Editores', I('editores', c.editores))}</div>
+    <div class="fr">${F('Horarios (ej: Reels 18:00 · historias 12:00 · fines de semana)', I('horarios', c.horarios))}${F('Creadores', I('creadores', c.creadores))}${F('Editor de video (ej: Ari)', I('editores', c.editores))}</div>
     <div class="fr">${F('Drive', I('drive', c.drive, 'url'))}${F('Canva', I('canva', c.canva, 'url'))}${F('Metricool: número de marca (blogId)', I('metricool_id', c.metricool_id, 'text', 'inputmode="numeric" placeholder="ej: 8411769"'))}${F('Trello', I('trello', c.trello, 'url'))}</div>
     ${es('pedro') ? `<div class="fr">${F('PIN del panel del cliente (5 o 6 dígitos, distinto a los del equipo)', I('pin', c.pin, 'text', 'inputmode="numeric" maxlength="8"'))}${F('Mail del cliente (para avisos)', I('email', c.email, 'email'))}</div>` : ''}
     <div class="fr one">${F('Notas', T('notas', c.notas, 3))}</div>
