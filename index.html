@@ -338,6 +338,28 @@ details.tk p{white-space:pre-line;margin:8px 0 0}
 .ac.click{cursor:pointer}
 .ac .n{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.1);font-weight:700;font-size:13px}
 .ac.urg .n{background:var(--bad);color:#2A0B0B}
+.ac .n.dot{width:10px;height:10px;margin:0 4px 0 2px;background:rgba(255,255,255,.35)}.ac.urg .n.dot{background:var(--bad);box-shadow:0 0 0 4px color-mix(in srgb,var(--bad) 22%,transparent)}
+.etl{display:flex;flex-direction:column;gap:8px}
+.et{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.07);border-radius:18px;transition:background .15s,border-color .15s}
+.et.over{background:color-mix(in srgb,var(--accent) 10%,transparent);border-color:var(--accent)}
+.et>header{display:flex;align-items:center;gap:12px;padding:12px 16px;cursor:pointer;user-select:none}
+.et .num{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.1);font-weight:700;font-size:13px}
+.et.tiene .num{background:var(--accent);color:#1A1400}
+.et header b{font-size:15px;font-weight:600}
+.et header .qn{color:var(--mute);font-size:13px}
+.et header .ct{margin-left:auto;font-weight:700;font-size:15px;min-width:20px;text-align:right}
+.et header .fl{width:14px;color:var(--mute);transition:transform .15s;text-align:center}
+.et.abierta header .fl{transform:rotate(90deg)}
+.et.vacia{opacity:.45}.et.vacia>header{cursor:default;padding-top:8px;padding-bottom:8px}
+.et .its{display:none;padding:0 10px 10px}
+.et.abierta .its{display:flex;flex-direction:column;gap:6px}
+.er{display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:14px;background:var(--glass);border:1px solid var(--line);border-left:3px solid var(--cc,var(--line));cursor:pointer;animation:rise .25s ease both}
+.er:hover{background:rgba(255,255,255,.09)}
+.er .t{flex:1;min-width:0}.er .t b{display:block;font-size:14px;font-weight:600;line-height:1.3}
+.er .t small{display:flex;flex-wrap:wrap;gap:6px;align-items:center;color:var(--mute);font-size:12.5px;margin-top:3px}
+.er .qt{color:var(--ink);font-weight:600}.er .late{color:var(--bad);font-weight:700}
+.er .bt{display:flex;gap:6px;flex:none;align-items:center}
+@media(max-width:700px){.er{flex-wrap:wrap}.er .bt{width:100%;justify-content:flex-end}.et>header{padding:11px 12px;gap:10px}}
 .ac.wait .n{background:rgba(255,255,255,.06);font-size:15px}
 .ac .t{flex:1;min-width:0}
 .ac .t b{display:block;font-size:15px;font-weight:600;line-height:1.3}
@@ -714,7 +736,7 @@ const VIEWS_ROL = {
   cliente:  ['aprobar', 'plan', 'resultados']
 };
 const VN = { mitablero: 'Mi tablero', videos: 'Mis videos', hoy: 'Hoy', semana: 'Semana', tablero: 'Contenido', calendario: 'Calendario', historias: 'Historias', clientes: 'Clientes', resultados: 'Resultados', tareas: 'Tareas', facturas: 'Facturas', bandeja: 'Mi bandeja', aprobar: 'Para aprobar', plan: 'Plan del mes', control: 'Equipo', costos: 'Tarifas', ajustes: 'Ajustes' };
-const VSUB = { mitablero: 'Tu tablero personal, igual que en Trello: arrastrá tarjetas y listas.', hoy: 'Lo que tenés que hacer, en orden.', calendario: 'Qué sale cada día. Arrastrá una pieza para cambiarle la fecha.', tablero: 'Todas las piezas del mes, según en qué paso están.', historias: 'Las historias de cada día.', clientes: 'Fichas, reglas y accesos de cada cuenta.', resultados: 'Cómo le fue a lo publicado.', tareas: 'Pendientes con fecha. Lo que no hacés hoy pasa solo a mañana.', facturas: 'Facturas del mes y comprobantes de pago.', control: 'Cómo viene cada persona y dónde se traba el trabajo.', costos: 'Tarifas internas.', ajustes: 'Equipo, editores, accesos, mails y Metricool.', semana: 'La semana completa, día por día.', bandeja: 'Las piezas que tenés para diseñar.', videos: 'Todos tus videos: para editar, en revisión y publicados.', aprobar: '', plan: '' };
+const VSUB = { mitablero: 'Tu tablero personal, igual que en Trello: arrastrá tarjetas y listas.', hoy: 'Tus tareas de hoy.', calendario: 'Qué sale cada día. Arrastrá una pieza para cambiarle la fecha.', tablero: 'Todas las piezas del mes, según en qué paso están.', historias: 'Las historias de cada día.', clientes: 'Fichas, reglas y accesos de cada cuenta.', resultados: 'Cómo le fue a lo publicado.', tareas: 'Pendientes con fecha. Lo que no hacés hoy pasa solo a mañana.', facturas: 'Facturas del mes y comprobantes de pago.', control: 'Cómo viene cada persona y dónde se traba el trabajo.', costos: 'Tarifas internas.', ajustes: 'Equipo, editores, accesos, mails y Metricool.', semana: 'La semana completa, día por día.', bandeja: 'Las piezas que tenés para diseñar.', videos: 'Todos tus videos: para editar, en revisión y publicados.', aprobar: '', plan: '' };
 function vistasRol() { return (VIEWS_ROL[S.rol] || []).filter(v => v !== '|').map(v => v.replace('~', '')); }
 function buildNav() {
   const n = $('#nav'); n.innerHTML = '';
@@ -1160,7 +1182,7 @@ function esperandoOtros(rol) {
   return out;
 }
 function filaAccion(a, i) {
-  return `<div class="ac ${a.urg ? 'urg' : ''}"><span class="n">${i + 1}</span><div class="t"><b>${h(a.t)}</b>${a.d ? `<small>${a.d}</small>` : ''}</div><div class="bt">${a.go2 ? `<button class="btn sm" onclick="${h(a.go2)}">${h(a.b2)}</button>` : ''}<button class="btn sm ${i === 0 ? 'pri' : ''}" onclick="${h(a.go)}">${h(a.b)}</button></div></div>`;
+  return `<div class="ac ${a.urg ? 'urg' : ''}"><span class="n dot" aria-hidden="true"></span><div class="t"><b>${h(a.t)}</b>${a.d ? `<small>${a.d}</small>` : ''}</div><div class="bt">${a.go2 ? `<button class="btn sm" onclick="${h(a.go2)}">${h(a.b2)}</button>` : ''}<button class="btn sm" onclick="${h(a.go)}">${h(a.b)}</button></div></div>`;
 }
 function filaEspera(e) {
   return `<div class="ac wait"><span class="n" aria-hidden="true">${e.ic || '•'}</span><div class="t"><b>${h(e.t)}</b>${e.d ? `<small>${e.d}</small>` : ''}</div>${e.b && e.href ? `<div class="bt"><a class="btn sm" target="_blank" rel="noopener" href="${h(e.href)}">${h(e.b)}</a></div>` : ''}</div>`;
@@ -1188,15 +1210,14 @@ VFN.hoy = function () {
   if (S.rol === 'editor') return hoyEditor();
   const t = hoy(); const hora = new Date().getHours(); const saludo = hora < 13 ? 'Buen día' : hora < 20 ? 'Buenas tardes' : 'Buenas noches';
   const acc = accionesDe(S.rol); const esp = S.rol === 'daniela' ? [] : esperandoOtros(S.rol); const sal = saleHoy();
-  const partes = [acc.length ? `tenés ${plural(acc.length, 'cosa', 'cosas')} para hacer` : 'no tenés nada pendiente']; if (sal && S.rol !== 'daniela') partes.push(sal === 1 ? 'sale 1 publicación' : `salen ${sal} publicaciones`);
-  const lim = S._verTodo ? 99 : 5;
+  const partes = [acc.length ? `hoy tenés ${plural(acc.length, 'tarea', 'tareas')}` : 'hoy no tenés nada pendiente']; if (sal && S.rol !== 'daniela') partes.push(sal === 1 ? 'sale 1 publicación' : `salen ${sal} publicaciones`);
   return `<div class="hoy">
     <div class="hi"><h2>${saludo}, <em>${h(S.nombre || NOMBRES[S.rol])}</em></h2><p>${h(fmtF(t, { weekday: 'long', day: 'numeric', month: 'long' }))} · ${h(partes.join(' y '))}.</p></div>
     ${agendaHoy()}
     ${S.rol === 'pedro' ? equipoHoy() : ''}
     <div class="cols"><div class="col">
-    <section class="blk"><h3 class="bt">⚡ ${acc.length ? 'Hacé esto, en este orden' : 'Todo al día'}</h3>
-      ${acc.length ? `<div class="acs">${acc.slice(0, lim).map(filaAccion).join('')}</div>${acc.length > lim ? `<button class="btn sm ghost" style="margin-top:8px" onclick="S._verTodo=1;render()">Ver ${acc.length - lim} más</button>` : ''}` : '<div class="empty">No hay nada pendiente tuyo. 🙌</div>'}
+    <section class="blk"><h3 class="bt">✅ ${acc.length ? 'Tus tareas de hoy' : 'Todo al día'}</h3>
+      ${acc.length ? `<div class="acs">${acc.map(filaAccion).join('')}</div>` : '<div class="empty">No hay nada pendiente tuyo. 🙌</div>'}
     </section>
     </div><div class="col">
     ${esp.length ? `<section class="blk"><h3 class="bt">⏳ Esperando a otros <small>no depende de vos</small></h3><div class="acs">${esp.map(filaEspera).join('')}</div></section>` : ''}
@@ -1701,8 +1722,7 @@ VFN.tablero = function () {
     <span style="flex:1"></span>
     <select class="btn sm" onchange="filtroTab.red=this.value;render()">${sel(REDES, filtroTab.red, 'Todas las redes')}</select>
     <select class="btn sm" onchange="filtroTab.tipo=this.value;render()">${sel(TIPOS, filtroTab.tipo, 'Todos los tipos')}</select>
-    <select class="btn sm pc-only" onchange="filtroTab.resp=this.value;render()">${sel(RESP, filtroTab.resp, 'Responsable')}</select>
-    <div class="seg"><button class="${filtroTab.vista === 'board' ? 'on' : ''}" onclick="filtroTab.vista='board';localStorage.setItem('pp_tabvista','board');render()">Tablero</button><button class="${filtroTab.vista === 'lista' ? 'on' : ''}" onclick="filtroTab.vista='lista';localStorage.setItem('pp_tabvista','lista');render()">Lista</button></div>
+    <div class="seg"><button class="${filtroTab.vista === 'board' ? 'on' : ''}" onclick="filtroTab.vista='board';localStorage.setItem('pp_tabvista','board');render()">Por etapas</button><button class="${filtroTab.vista === 'lista' ? 'on' : ''}" onclick="filtroTab.vista='lista';localStorage.setItem('pp_tabvista','lista');render()">Lista</button></div>
   </div>
   <div class="prog" style="margin-bottom:12px"><span>${pub}/${tot} publicadas en ${nombreMes(S.mes, true)}</span><div class="bar"><i style="transform:scaleX(${tot ? pub / tot : 0})"></i></div><span>${tot ? Math.round(pub / tot * 100) : 0}%</span></div>`;
   if (filtroTab.vista === 'lista') {
@@ -1710,6 +1730,7 @@ VFN.tablero = function () {
       ${sortBy(pz, p => (p.fecha_publica || '9') + (p.hora || '')).map(p => { const pr = revisarCopy(p); return `<tr class="click" onclick="editarPieza('${p.id}')"><td class="num ${atrasada(p) ? 'bad' : ''}">${h(p.fecha_publica || '—')}${p.hora ? '<br><small class="mute">' + h(p.hora) + '</small>' : ''}</td><td><span class="cdot" style="--cc:${cliColor(p.cliente_id)}"></span>${h(cliN(p.cliente_id))}</td><td><b>${h(p.titulo)}</b></td><td>${h(TIPOS[p.tipo] || '')}</td><td>${redesHtml(p.redes)}</td><td><span class="pill ${['publicado', 'medido'].includes(p.estado) ? 'good' : p.estado === 'aprobado' || p.estado === 'programado' ? 'acc' : 'mute'}">${h((EST[p.estado] || {}).s || p.estado)}</span></td><td>${h(RESP[p.responsable] || '')}</td><td>${pr.length ? '<span class="bad">' + pr.length + '</span>' : '✓'}</td><td><button class="btn xs" onclick="event.stopPropagation();moverPieza('${p.id}')">Cambiar paso</button></td></tr>`; }).join('') || '<tr><td colspan="9" class="empty">Sin piezas con estos filtros.</td></tr>'}
     </tbody></table></div></div>`;
   }
+  return head + etapasHtml(pz);
   const cols = S.rol === 'daniela' ? ESTADOS.filter(e => ['idea', 'crear', 'produccion', 'edicion', 'revision_paula', 'revision_pedro', 'cliente', 'aprobado'].includes(e.id)) : ESTADOS;
   return head + `<div class="board">${cols.map(e => {
     const items = sortBy(pz.filter(p => (p.estado || 'idea') === e.id), p => (p.fecha_publica || '9') + (p.hora || ''));
@@ -1720,6 +1741,82 @@ VFN.tablero = function () {
     </div>`;
   }).join('')}</div>`;
 };
+// ─── CONTENIDO POR ETAPAS (una debajo de la otra, cada una con su responsable) ───
+const DISENO = ['carrusel', 'post', 'banner', 'ml'];
+const ETAPAS = [
+  { k: 'idea', n: 'Ideas', est: ['idea'], quien: 'sin arrancar' },
+  { k: 'guion', n: 'Guion', est: ['crear'], quien: 'Victoria' },
+  { k: 'prod', n: 'Grabar o diseñar', est: ['produccion'], quien: 'Pedro y Daniela' },
+  { k: 'edit', n: 'Editar', est: ['edicion'], quien: '' },
+  { k: 'revpa', n: 'Revisa', est: ['revision_paula'], quien: 'Paula' },
+  { k: 'revpe', n: 'Aprueba', est: ['revision_pedro'], quien: 'Pedro' },
+  { k: 'cli', n: 'Lo ve el cliente', est: ['cliente'], quien: '' },
+  { k: 'prog', n: 'Programar', est: ['aprobado', 'programado'], quien: 'Paula' },
+  { k: 'pub', n: 'Publicado', est: ['publicado', 'medido'], quien: '' }
+];
+const NUMS = ['', '①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧'];
+let etAbiertas = (() => { try { return JSON.parse(localStorage.getItem('pp_etapas') || 'null') || {}; } catch (e) { return {}; } })();
+function etToggle(k, def) { etAbiertas[k] = !(k in etAbiertas ? etAbiertas[k] : def); try { localStorage.setItem('pp_etapas', JSON.stringify(etAbiertas)); } catch (e) {} render(); }
+function quienTiene(p) {
+  switch (p.estado) {
+    case 'idea': return '';
+    case 'crear': return 'Victoria';
+    case 'produccion': return DISENO.includes(p.tipo) ? 'Daniela' : /^cliente$/i.test(p.creador || '') ? cliN(p.cliente_id) : (p.creador || 'Pedro');
+    case 'edicion': return p.editor ? editorN(p.editor) : '';
+    case 'revision_paula': return 'Paula';
+    case 'revision_pedro': return 'Pedro';
+    case 'cliente': return cliN(p.cliente_id);
+    default: return '';
+  }
+}
+function siguientePaso(p) {
+  const v = es('paula', 'victoria');
+  switch (p.estado) {
+    case 'idea': return v ? { t: 'Pasar a guion', fn: `cambiarEstado('${p.id}','crear')` } : null;
+    case 'crear': return v ? { t: 'Guion listo', fn: `cambiarEstado('${p.id}','produccion')` } : null;
+    case 'produccion': return es('paula') ? (DISENO.includes(p.tipo) || p.tipo === 'video_ia' ? { t: 'A revisar', fn: `cambiarEstado('${p.id}','revision_paula')` } : { t: 'Grabado, a edición', fn: `cambiarEstado('${p.id}','edicion')` }) : null;
+    case 'edicion': return es('paula') ? (p.editor ? { t: 'A revisar', fn: `cambiarEstado('${p.id}','revision_paula')` } : { t: 'Elegir editor', fn: `elegirEditor(['${p.id}'],()=>render())` }) : null;
+    case 'revision_paula': return es('paula') ? { t: 'Mandar a Pedro', fn: `cambiarEstado('${p.id}','revision_pedro')` } : null;
+    case 'cliente': return es('paula') ? { t: 'El cliente aprobó', fn: `cambiarEstado('${p.id}','aprobado')` } : null;
+    case 'aprobado': return es('paula') ? (p.metricool === 'cola' ? null : { t: 'Mandar a Metricool', fn: `mandarMetricool(['${p.id}'])` }) : null;
+    case 'programado': return es('paula') ? { t: 'Ya salió', fn: `cambiarEstado('${p.id}','publicado')` } : null;
+    default: return null;
+  }
+}
+function filaEtapa(p) {
+  const late = atrasada(p); const nArch = S.data.archivos.filter(a => a.pieza_id === p.id).length; const q = ['produccion', 'edicion'].includes(p.estado) ? quienTiene(p) : ''; const sig = siguientePaso(p); const esp = esperando(p);
+  const extra = [];
+  if (p.estado === 'edicion' && !p.editor) extra.push('<span class="warn">sin editor</span>');
+  if (p.cambios_abiertos === '1') extra.push('<span class="warn">⚠ cambios pedidos</span>');
+  if (p.estado === 'aprobado') extra.push(p.metricool === 'cola' ? 'yendo a Metricool' : p.metricool === 'error' ? '<span class="bad">Metricool no pudo</span>' : '<span class="warn">falta programar</span>');
+  if (p.estado === 'programado') extra.push('<span class="good">programada ✓</span>');
+  if (esp >= 2) extra.push(`<span class="warn">esperando ${esp} días</span>`);
+  if (nArch) extra.push('📎 ' + nArch);
+  return `<div class="er" style="--cc:${cliColor(p.cliente_id)}" draggable="true" ondragstart="dragStart(event,'${p.id}')" ondragend="this.classList.remove('drag')" onclick="editarPieza('${p.id}')">
+    <div class="t"><b>${h(p.titulo)}</b><small>${q ? `<span class="qt">${h(q)}</span>·` : ''}<span>${h(TIPOS[p.tipo] || p.tipo || '')}</span>${redesHtml(p.redes)}· <span class="${late ? 'late' : ''}">${p.fecha_publica ? 'sale ' + h(fmtF(p.fecha_publica)) + (p.hora ? ' ' + h(p.hora) : '') : '<span class="warn">sin fecha</span>'}</span>${extra.length ? '· ' + extra.join(' · ') : ''}</small></div>
+    <div class="bt">${sig ? `<button class="btn xs" onclick="event.stopPropagation();${h(sig.fn)}">${h(sig.t)} ›</button>` : ''}<button class="btn xs ghost" title="Cambiar paso o fecha" onclick="event.stopPropagation();moverPieza('${p.id}')">⋯</button></div>
+  </div>`;
+}
+function etapasHtml(pz) {
+  const vis = S.rol === 'daniela' ? ETAPAS.filter(e => !['pub'].includes(e.k)) : ETAPAS;
+  let n = 0;
+  return `<div class="etl">${vis.map(e => {
+    const items = sortBy(pz.filter(p => e.est.includes(p.estado || 'idea')), p => (p.fecha_publica || '9') + (p.hora || ''));
+    if (e.k === 'idea' && !items.length && !es('paula', 'victoria')) return '';
+    const num = e.k === 'idea' ? '💡' : NUMS[++n];
+    let quien = e.quien;
+    if (e.k === 'edit') { const xs = [...new Set(items.map(p => p.editor).filter(Boolean).map(editorN))]; quien = xs.length ? xs.join(' y ') : (editores().map(x => x.nombre).join(' o ') || 'edición'); }
+    if (e.k === 'prod' && items.length) { const xs = [...new Set(items.map(quienTiene).filter(Boolean))]; quien = xs.join(' y '); }
+    if (e.k === 'cli') quien = S.cliente && S.cliente !== 'all' ? cliN(S.cliente) : 'el cliente';
+    const def = items.length > 0 && !['prog', 'pub'].includes(e.k);
+    const abierta = items.length > 0 && (e.k in etAbiertas ? etAbiertas[e.k] : def);
+    const ide = e.est[0];
+    return `<section class="et ${items.length ? 'tiene' : 'vacia'} ${abierta ? 'abierta' : ''}" ondragover="dragOver(event)" ondragleave="this.classList.remove('over')" ondrop="dropEst(event,'${ide}')">
+      <header ${items.length ? `onclick="etToggle('${e.k}',${def})"` : ''}><span class="num">${num}</span><b>${h(e.n)}</b>${quien ? `<span class="qn">${h(quien)}</span>` : ''}${e.k === 'idea' && es('paula', 'victoria') ? `<button class="btn xs ghost" onclick="event.stopPropagation();editarPieza(null,{estado:'idea'})">+ idea</button>` : ''}<span class="ct">${items.length}</span><span class="fl">${items.length ? '›' : ''}</span></header>
+      <div class="its">${abierta ? items.map(filaEtapa).join('') : ''}</div>
+    </section>`;
+  }).join('')}</div>`;
+}
 function cardPieza(p) {
   const late = atrasada(p); const esp = esperando(p); const probs = revisarCopy(p); const nArch = S.data.archivos.filter(a => a.pieza_id === p.id).length;
   return `<div class="pc" draggable="true" style="--cc:${cliColor(p.cliente_id)}" ondragstart="dragStart(event,'${p.id}')" ondragend="this.classList.remove('drag')" onclick="editarPieza('${p.id}')">
