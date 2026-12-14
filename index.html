@@ -322,6 +322,47 @@ details.tk p{white-space:pre-line;margin:8px 0 0}
   .mob-only{display:inline-flex}
   .pc-only{display:none!important}
 }
+.top .tt{display:flex;flex-direction:column;min-width:0;margin-right:auto}
+.top .tt small{color:var(--mute);font-size:12.5px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hoy{display:flex;flex-direction:column;gap:14px}
+.hoy .cols{display:grid;gap:14px;align-items:start}.hoy .col{display:flex;flex-direction:column;gap:14px;min-width:0}
+@media (min-width:1180px){.hoy .cols{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}}
+.hi h2{font-family:var(--wide);font-size:25px;font-weight:500;letter-spacing:-.02em}.hi h2 em{font-style:normal;color:var(--accent)}
+.hi p{margin:6px 0 0;color:var(--mute);font-size:15px}
+.blk{background:var(--glass),rgba(22,24,32,.35);border:1px solid var(--line);border-radius:var(--r);padding:16px 20px;box-shadow:var(--edge)}
+.blk .bt{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--ink);font-weight:600;margin:0 0 4px;font-family:var(--display)}
+.blk .bt small{color:var(--mute);font-weight:400;font-size:12.5px}
+.acs{display:flex;flex-direction:column}
+.ac{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--line)}
+.ac:first-child{border-top:0}
+.ac.click{cursor:pointer}
+.ac .n{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.1);font-weight:700;font-size:13px}
+.ac.urg .n{background:var(--bad);color:#2A0B0B}
+.ac.wait .n{background:rgba(255,255,255,.06);font-size:15px}
+.ac .t{flex:1;min-width:0}
+.ac .t b{display:block;font-size:15px;font-weight:600;line-height:1.3}
+.ac .t small{display:flex;flex-wrap:wrap;gap:6px;align-items:center;color:var(--mute);font-size:12.5px;margin-top:4px}
+.ac .bt{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.cc{display:inline-flex;align-items:center;padding:1px 9px;border-radius:99px;background:color-mix(in srgb,var(--cc) 24%,transparent);border:1px solid color-mix(in srgb,var(--cc) 45%,transparent);color:var(--ink);font-size:12px;font-weight:600}
+.wk7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-top:8px}
+.wk7 button{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:16px;padding:10px 4px;text-align:center;color:var(--mute);font-size:11.5px;line-height:1.3}
+.wk7 button b{display:block;font-size:20px;color:var(--ink);font-family:var(--display);margin:2px 0}
+.wk7 button.on{outline:2px solid var(--accent)}
+.eq{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:8px}
+.eq div{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:18px;padding:12px 14px}
+.eq b{display:block;font-size:16px;font-family:var(--display);margin:3px 0}
+.eq small{color:var(--mute);font-size:12px}.eq .bad{border-color:rgba(255,125,125,.5)}
+details.dt{border-top:1px solid var(--line);padding:2px 0;margin-top:4px}
+details.dt>summary{cursor:pointer;list-style:none;font-weight:600;color:var(--ink);padding:10px 0;font-size:14px}
+details.dt>summary::-webkit-details-marker{display:none}
+details.dt>summary::before{content:'▸  ';color:var(--mute)}
+details.dt[open]>summary::before{content:'▾  '}
+.prog2{height:8px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:12px}
+.prog2 i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+.drop{border:2px dashed var(--line);border-radius:18px;padding:26px;text-align:center;cursor:pointer;display:block}
+.drop:hover{border-color:var(--accent)}
+.guion{white-space:pre-wrap;background:rgba(255,255,255,.06);padding:14px;border-radius:14px;font-size:14.5px;line-height:1.55;max-height:46vh;overflow:auto}
+@media (max-width:760px){.ac{flex-wrap:wrap}.ac .bt{width:100%;justify-content:flex-start;padding-left:44px}.wk7{gap:4px}.wk7 button{padding:8px 2px;font-size:10.5px}.blk .bt small{display:none}.top .tt small{display:none}}
 </style>
 </head>
 <body>
@@ -359,25 +400,25 @@ details.tk p{white-space:pre-line;margin:8px 0 0}
 // ═══════════════════════════════════════════════════════════════════════════
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzITD_3CtWQ3_JQnRmiOmcf5tiJ4kcvwJuPuGcHd6mKUNcEnaz4oBawiqKFzDEcsIFS/exec';
 const APP_URL = 'https://contentivestudio.github.io/gestion/';
-const DEPT = { paula: 'Community y cuentas', victoria: 'Estrategia de contenido', daniela: 'Diseño', pedro: 'Dirección' };
+const DEPT = { paula: 'Community y cuentas', victoria: 'Estrategia de contenido', daniela: 'Diseño', pedro: 'Dirección', editor: 'Edición' };
 function devId() { let d = localStorage.getItem('pp_dev'); if (!d) { d = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('pp_dev', d); } return d; }
-const NOMBRES = { paula: 'Paula', victoria: 'Victoria', daniela: 'Daniela', pedro: 'Pedro', cliente: 'Cliente' };
+const NOMBRES = { paula: 'Paula', victoria: 'Victoria', daniela: 'Daniela', pedro: 'Pedro', cliente: 'Cliente', editor: 'Edición', metricool: 'Metricool', sistema: 'Sistema' };
 const WA_PEDRO = '5491135701336';
 const DRIVE_FOLDER = 'https://drive.google.com/drive/folders/1DcF4g8hmQjnZzzhTMaRlH91rMRlZzcRL';
 const SHEET_URL = 'https://docs.google.com/spreadsheets/d/1udQrKiicBw7Fnt-zTTcsURRiBDu7RWMOJPcKEl8RhLY/edit';
 
 const ESTADOS = [
-  { id: 'idea',           n: 'Ideas',            s: 'Idea',        resp: 'paula' },
-  { id: 'crear',          n: 'Victoria crea',    s: 'Creando',     resp: 'victoria' },
-  { id: 'produccion',     n: 'En producción',    s: 'Producción',  resp: 'paula' },
-  { id: 'edicion',        n: 'En edición',       s: 'Edición',     resp: 'paula' },
-  { id: 'revision_paula', n: 'Revisión Paula',   s: 'Rev. Paula',  resp: 'paula' },
-  { id: 'revision_pedro', n: 'Revisión Pedro',   s: 'Rev. Pedro',  resp: 'pedro' },
-  { id: 'cliente',        n: 'Con el cliente',   s: 'Cliente',     resp: 'cliente' },
-  { id: 'aprobado',       n: 'Aprobado',         s: 'Aprobado',    resp: 'paula' },
-  { id: 'programado',     n: 'Programado',       s: 'Programado',  resp: 'paula' },
-  { id: 'publicado',      n: 'Publicado',        s: 'Publicado',   resp: 'paula' },
-  { id: 'medido',         n: 'Medido',           s: 'Medido',      resp: 'paula' }
+  { id: 'idea',           n: 'Ideas',                 s: 'Idea',           resp: 'paula' },
+  { id: 'crear',          n: 'Victoria escribe',      s: 'Escribiendo',    resp: 'victoria' },
+  { id: 'produccion',     n: 'Grabando o diseñando',  s: 'Producción',     resp: 'paula' },
+  { id: 'edicion',        n: 'Editando',              s: 'Editando',       resp: 'editor' },
+  { id: 'revision_paula', n: 'Revisa Paula',          s: 'Revisa Paula',   resp: 'paula' },
+  { id: 'revision_pedro', n: 'Revisa Pedro',          s: 'Revisa Pedro',   resp: 'pedro' },
+  { id: 'cliente',        n: 'Lo revisa el cliente',  s: 'Con el cliente', resp: 'cliente' },
+  { id: 'aprobado',       n: 'Listo para programar',  s: 'Listo',          resp: 'paula' },
+  { id: 'programado',     n: 'Programado',            s: 'Programado',     resp: 'paula' },
+  { id: 'publicado',      n: 'Publicado',             s: 'Publicado',      resp: 'paula' },
+  { id: 'medido',         n: 'Medido',                s: 'Medido',         resp: 'paula' }
 ];
 const EST = Object.fromEntries(ESTADOS.map(e => [e.id, e]));
 const TIPOS = { reel: 'Reel', carrusel: 'Carrusel', video_ia: 'Video IA', post: 'Post', youtube: 'YouTube', banner: 'Banner tienda', ml: 'Arte Mercado Libre', otro: 'Otro' };
@@ -520,7 +561,7 @@ async function cargarTodo(silencioso) {
 // Guarda una copia local para abrir al instante la próxima vez. Devuelve si cambió algo.
 function cacheKey() { return 'pp_data_' + S.rol + '_' + (S.cliente_id || ''); }
 function fixCli() { if (S.rol !== 'cliente' && S.cliente !== 'all' && (S.data.clientes || []).length && !S.data.clientes.some(c => c.id === S.cliente)) { S.cliente = 'all'; try { localStorage.setItem('pp_cli', 'all'); } catch (e) {} } }
-function ponerDatos(data) { const raw = JSON.stringify(data); const ch = raw !== S._raw; S._raw = raw; if (ch) { Object.assign(S.data, data); fixCli(); try { localStorage.setItem(cacheKey(), raw); } catch (e) {} } S.loaded = true; return ch; }
+function ponerDatos(data) { const raw = JSON.stringify(data); const ch = raw !== S._raw; S._raw = raw; if (ch) { Object.assign(S.data, data); fixCli(); try { localStorage.setItem(cacheKey(), raw); } catch (e) {} if (S.rol) setTimeout(() => { try { autoTachar(); } catch (e) {} }, 80); } S.loaded = true; return ch; }
 async function cargarMesesExtra(desde, hasta) { if (desde < S.rango.desde) S.rango.desde = desde; if (hasta > S.rango.hasta) S.rango.hasta = hasta; await cargarTodo(true); render(); }
 function leerArchivo(file) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(file); }); }
 async function subirArchivo(file, folder) { if (!file) return null; if (file.size > 25 * 1024 * 1024) throw new Error('Pesa más de 25 MB: subilo a Drive y pegá el link.'); const j = await api.post({ action: 'upload', folder: folder || 'archivos', name: file.name, mime: file.type, base64: await leerArchivo(file) }); return j.file; }
@@ -582,20 +623,23 @@ const ICON = {
   plan: '<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/>',
   control: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   costos: '<circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5h3.5a1.75 1.75 0 0 1 0 3.5H10a1.75 1.75 0 0 0 0 3.5h4.5"/>',
+  videos: '<rect x="3" y="5" width="14" height="14" rx="3"/><path d="m17 10 4-2v8l-4-2"/>',
   ajustes: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>'
 };
 const VIEWS_ROL = {
-  paula:    ['hoy', 'semana', 'tablero', 'calendario', 'historias', '|', 'clientes', 'resultados', 'tareas', '|', 'facturas'],
-  victoria: ['hoy', 'semana', 'tablero', 'calendario', 'historias', '|', 'clientes', 'tareas'],
-  daniela:  ['bandeja', 'tablero', 'calendario', '|', 'clientes', 'tareas'],
-  pedro:    ['hoy', 'semana', 'tablero', 'calendario', 'historias', '|', 'clientes', 'resultados', 'tareas', 'control', '|', 'facturas', 'costos', 'ajustes'],
+  paula:    ['hoy', 'calendario', 'tablero', 'historias', '|', 'clientes', 'resultados', 'tareas', '|', 'facturas', '~semana'],
+  victoria: ['hoy', 'calendario', 'tablero', 'historias', '|', 'clientes', 'tareas', '~semana'],
+  daniela:  ['hoy', 'bandeja', 'calendario', '|', 'clientes', 'tareas', '~tablero'],
+  pedro:    ['hoy', 'calendario', 'tablero', 'historias', '|', 'clientes', 'resultados', 'tareas', 'control', '|', 'facturas', 'costos', 'ajustes', '~semana'],
+  editor:   ['hoy', 'videos'],
   cliente:  ['aprobar', 'plan', 'resultados']
 };
-const VN = { hoy: 'Hoy', semana: 'Mi semana', tablero: 'Tablero', calendario: 'Calendario', historias: 'Historias', clientes: 'Clientes', resultados: 'Resultados', tareas: 'Tareas', facturas: 'Facturas', bandeja: 'Mi bandeja', aprobar: 'Para aprobar', plan: 'Plan del mes', control: 'Control', costos: 'Tarifas', ajustes: 'Ajustes' };
-function vistasRol() { return (VIEWS_ROL[S.rol] || []).filter(v => v !== '|'); }
+const VN = { videos: 'Mis videos', hoy: 'Hoy', semana: 'Semana', tablero: 'Contenido', calendario: 'Calendario', historias: 'Historias', clientes: 'Clientes', resultados: 'Resultados', tareas: 'Tareas', facturas: 'Facturas', bandeja: 'Mi bandeja', aprobar: 'Para aprobar', plan: 'Plan del mes', control: 'Equipo', costos: 'Tarifas', ajustes: 'Ajustes' };
+const VSUB = { hoy: 'Lo que tenés que hacer, en orden.', calendario: 'Qué sale cada día. Arrastrá una pieza para cambiarle la fecha.', tablero: 'Todas las piezas del mes, según en qué paso están.', historias: 'Las historias de cada día.', clientes: 'Fichas, reglas y accesos de cada cuenta.', resultados: 'Cómo le fue a lo publicado.', tareas: 'Pendientes con fecha. Lo que no hacés hoy pasa solo a mañana.', facturas: 'Facturas del mes y comprobantes de pago.', control: 'Cómo viene cada persona y dónde se traba el trabajo.', costos: 'Tarifas internas.', ajustes: 'Equipo, editores, accesos, mails y Metricool.', semana: 'La semana completa, día por día.', bandeja: 'Las piezas que tenés para diseñar.', videos: 'Todos tus videos: para editar, en revisión y publicados.', aprobar: '', plan: '' };
+function vistasRol() { return (VIEWS_ROL[S.rol] || []).filter(v => v !== '|').map(v => v.replace('~', '')); }
 function buildNav() {
   const n = $('#nav'); n.innerHTML = '';
-  (VIEWS_ROL[S.rol] || []).forEach(v => { if (v === '|') { n.insertAdjacentHTML('beforeend', '<hr>'); return; } n.insertAdjacentHTML('beforeend', `<a href="#${v}" data-v="${v}"><svg viewBox="0 0 24 24">${ICON[v]}</svg>${VN[v]}<span class="badge" id="bd-${v}"></span></a>`); });
+  (VIEWS_ROL[S.rol] || []).forEach(v => { if (v.startsWith('~')) return; if (v === '|') { n.insertAdjacentHTML('beforeend', '<hr>'); return; } n.insertAdjacentHTML('beforeend', `<a href="#${v}" data-v="${v}"><svg viewBox="0 0 24 24">${ICON[v]}</svg>${VN[v]}<span class="badge" id="bd-${v}"></span></a>`); });
 }
 function badges() {
   const t = hoy(); const set = (id, v) => { const e = $('#bd-' + id); if (e) e.textContent = v || ''; };
@@ -604,9 +648,11 @@ function badges() {
   set('facturas', S.rol === 'pedro' ? S.data.facturas.filter(f => f.estado !== 'pagada').length : 0);
   set('bandeja', S.rol === 'daniela' ? bandejaDaniela().length : 0);
   set('aprobar', S.rol === 'cliente' ? S.data.piezas.filter(p => p.estado === 'cliente').length : 0);
+  set('videos', S.rol === 'editor' ? S.data.piezas.filter(p => p.editor === S.cliente_id && p.estado === 'edicion').length : 0);
+  set('hoy', S.rol !== 'cliente' && S.rol !== 'editor' ? accionesDe(S.rol).filter(a => a.urg).length : 0);
   const nl = notisMias().filter(n => n.leida !== '1').length; const bell = $('#bellN'); if (bell) bell.textContent = nl || '';
 }
-function notisMias() { const yo = S.rol === 'cliente' ? 'cliente:' + S.cliente_id : S.rol; return sortBy(S.data.notificaciones.filter(n => n.para === yo), n => n.created, true); }
+function notisMias() { const yo = S.rol === 'cliente' ? 'cliente:' + S.cliente_id : S.rol === 'editor' ? 'editor:' + S.cliente_id : S.rol; return sortBy(S.data.notificaciones.filter(n => n.para === yo), n => n.created, true); }
 function route() {
   const hsh = (location.hash || '').slice(1).split('/');
   const vs = vistasRol(); S.view = vs.includes(hsh[0]) ? hsh[0] : vs[0]; S.param = hsh[1] || '';
@@ -625,14 +671,14 @@ function render() {
 }
 function renderTop() {
   const t = $('#top');
-  const conCliente = S.rol !== 'cliente' && !['facturas', 'costos', 'ajustes', 'clientes', 'bandeja'].includes(S.view);
+  const conCliente = !['cliente', 'editor'].includes(S.rol) && !['facturas', 'costos', 'ajustes', 'clientes', 'bandeja'].includes(S.view);
   const conMes = ['tablero', 'calendario', 'historias', 'resultados', 'plan', 'control', 'bandeja'].includes(S.view);
-  const ini = S.rol === 'cliente' ? (S.nombre || 'C').slice(0, 2).toUpperCase() : S.rol.slice(0, 2).toUpperCase();
+  const ini = ['cliente', 'editor'].includes(S.rol) ? (S.nombre || 'C').slice(0, 2).toUpperCase() : S.rol.slice(0, 2).toUpperCase();
   t.innerHTML = `
-    <h1>${h(VN[S.view] || '')}</h1>
+    <div class="tt"><h1>${h(VN[S.view] || '')}</h1>${VSUB[S.view] ? `<small>${h(VSUB[S.view])}</small>` : ''}</div>
     ${conCliente ? `<div class="seg" id="segCli"><button class="${S.cliente === 'all' ? 'on' : ''}" onclick="setCli('all')">Todos</button>${clientesActivos().map(c => `<button data-c="1" style="--cc:${h(c.color)}" class="${S.cliente === c.id ? 'on' : ''}" onclick="setCli('${h(c.id)}')">${h(c.nombre.split(' ').pop())}</button>`).join('')}</div>` : ''}
     ${conMes ? `<div class="period"><button onclick="setMes(-1)">‹</button><b>${h(nombreMes(S.mes, true))}</b><button onclick="setMes(1)">›</button></div>` : ''}
-    ${S.rol !== 'cliente' ? `<button class="btn sm pc-only" onclick="buscar()">Buscar <span class="kbd">Ctrl K</span></button>` : ''}
+    ${!['cliente', 'editor'].includes(S.rol) ? `<button class="btn sm pc-only" onclick="buscar()">Buscar <span class="kbd">Ctrl K</span></button>` : ''}
     ${es('paula', 'pedro', 'victoria') ? `<button class="btn sm" onclick="statusSemanal()">Status</button>` : ''}
     <button class="btn sm" onclick="verNotis()" title="Avisos" style="position:relative">🔔<span class="badge" id="bellN" style="position:absolute;top:-4px;right:-4px"></span></button>
     <span class="who" title="Salir" onclick="salir()"><i>${ini}</i>${h(S.nombre || NOMBRES[S.rol])}${DEPT[S.rol] ? `<small class="pc-only" style="opacity:.65;margin-left:6px">· ${DEPT[S.rol]}</small>` : ''}</span>`;
@@ -644,13 +690,13 @@ function setMes(n) { S.mes = mesSig(S.mes, n); localStorage.setItem('pp_mes', S.
 function verNotis() {
   const ns = notisMias().slice(0, 60);
   const ov = modal(`<h2>Avisos<button class="x" data-x>×</button></h2>
-    <div class="list">${ns.map(n => `<div class="row click ${n.leida === '1' ? 'done' : ''}" onclick="abrirNoti('${n.id}')"><span class="d ${n.leida === '1' ? '' : 'acc'}"><small>${h(n.created.slice(5, 10))}</small>${h(n.created.slice(11, 16))}</span><div class="t"><b>${h(n.titulo)}</b><small>${h(n.detalle || '')}${n.por && n.por !== 'sistema' ? ' · ' + h(NOMBRES[n.por] || n.por.replace('cliente:', '')) : ''}</small></div></div>`).join('') || '<div class="empty">Sin avisos.</div>'}</div>
+    <div class="list">${ns.map(n => `<div class="row click ${n.leida === '1' ? 'done' : ''}" onclick="abrirNoti('${n.id}')"><span class="d ${n.leida === '1' ? '' : 'acc'}"><small>${h(n.created.slice(5, 10))}</small>${h(n.created.slice(11, 16))}</span><div class="t"><b>${h(n.titulo)}</b><small>${h(n.detalle || '')}${n.por && n.por !== 'sistema' ? ' · ' + h(quien(n.por)) : ''}</small></div></div>`).join('') || '<div class="empty">Sin avisos.</div>'}</div>
     <div class="ft"><button class="btn sm ghost" data-all>Marcar todo como leído</button></div>`);
   ov.querySelector('[data-x]').onclick = () => cerrar(ov);
   ov.querySelector('[data-all]').onclick = () => { marcarLeidas(ns.filter(n => n.leida !== '1').map(n => n.id)); cerrar(ov); };
 }
 function marcarLeidas(ids) { if (!ids.length) return; ids.forEach(id => { const n = S.data.notificaciones.find(x => x.id === id); if (n) n.leida = '1'; }); enviar({ action: 'notif_leidas', ids }); badges(); }
-function abrirNoti(id) { const n = S.data.notificaciones.find(x => x.id === id); if (!n) return; marcarLeidas([id]); cerrarTodo(); if (n.pieza_id && S.data.piezas.find(p => p.id === n.pieza_id)) { if (S.rol === 'cliente') verPiezaCliente(n.pieza_id); else editarPieza(n.pieza_id); } else if (n.tipo === 'factura' || n.tipo === 'pago') location.hash = '#facturas'; else render(); }
+function abrirNoti(id) { const n = S.data.notificaciones.find(x => x.id === id); if (!n) return; marcarLeidas([id]); cerrarTodo(); if (n.pieza_id && S.data.piezas.find(p => p.id === n.pieza_id)) { if (S.rol === 'cliente') verPiezaCliente(n.pieza_id); else if (S.rol === 'editor') verGuion(n.pieza_id); else editarPieza(n.pieza_id); } else if (n.tipo === 'factura' || n.tipo === 'pago') location.hash = '#facturas'; else render(); }
 
 // ─── modal ────────────────────────────────────────────────────────────────
 function modal(html, opts = {}) {
@@ -687,7 +733,7 @@ function SEL(name, opts, val, ph) { return `<select class="in" name="${name}">${
 function CKS(name, opts, val) { const a = redesArr(val); return `<div class="cks">${Object.entries(opts).map(([k, v]) => `<label><input type="checkbox" name="${name}" value="${k}" ${a.includes(k) ? 'checked' : ''}>${h(v)}</label>`).join('')}</div>`; }
 
 // ─── búsqueda global ──────────────────────────────────────────────────────
-document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && S.rol && S.rol !== 'cliente') { e.preventDefault(); buscar(); } });
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && S.rol && !['cliente', 'editor'].includes(S.rol)) { e.preventDefault(); buscar(); } });
 function buscar() {
   const ov = modal(`<h2>Buscar<button class="x" data-x>×</button></h2><input class="in" id="qq" placeholder="Pieza, tarea, cliente, plantilla…" autofocus><div class="sr" id="sr"></div>`, { sm: true });
   ov.querySelector('[data-x]').onclick = () => cerrar(ov);
@@ -904,64 +950,391 @@ function esperando(p) { if (!['cliente', 'revision_pedro', 'revision_paula'].inc
 function enMiCancha(p) { const r = (EST[p.estado] || {}).resp; if (S.rol === 'daniela') return p.responsable === 'daniela' && !['revision_paula', 'revision_pedro', 'cliente', 'aprobado', 'programado', 'publicado', 'medido'].includes(p.estado); if (S.rol === 'paula') return ['paula'].includes(r) || p.responsable === 'paula'; return r === S.rol || p.responsable === S.rol; }
 function bandejaDaniela() { return S.data.piezas.filter(p => (p.responsable === 'daniela' || (['carrusel', 'post', 'banner', 'ml'].includes(p.tipo) && ['produccion', 'edicion'].includes(p.estado))) && !['revision_paula', 'revision_pedro', 'cliente', 'aprobado', 'programado', 'publicado', 'medido'].includes(p.estado)); }
 
-// ─── HOY ──────────────────────────────────────────────────────────────────
+// ─── HOY (v3: acciones agrupadas, para cualquiera) ────────────────────────
+const FIN = ['publicado', 'medido'];
+const CERRADO = ['programado', 'publicado', 'medido'];
+function editoresTodos() { try { return JSON.parse(cfg('editores', '[]')).filter(e => e && e.id); } catch (e) { return []; } }
+function editores() { return editoresTodos().filter(e => e.activo !== '0'); }
+function editorN(id) { const e = editoresTodos().find(x => x.id === id); return e ? e.nombre : (id || ''); }
+function quien(por) { por = String(por || ''); if (por.startsWith('editor:')) return editorN(por.slice(7)); if (por.startsWith('cliente:')) return cliN(por.slice(8)); return NOMBRES[por] || por; }
+function plural(n, uno, varios) { return n + ' ' + (n === 1 ? uno : (varios || uno + 's')); }
+function idsJs(arr) { return "['" + arr.map(p => p.id || p).join("','") + "']"; }
+function chipsCli(arr) {
+  const g = {}; arr.forEach(p => { g[p.cliente_id] = (g[p.cliente_id] || 0) + 1; });
+  return Object.entries(g).map(([c, n]) => `<span class="cc" style="--cc:${h(cliColor(c))}">${h(cliN(c).split(' ').slice(-1)[0])}${n > 1 || Object.keys(g).length > 1 ? ' ' + n : ''}</span>`).join('');
+}
+function cuentasDeRol(rol) { if (!['paula', 'victoria', 'daniela'].includes(rol)) return null; return cuentasRol(rol); }
+function piezasDe(rol) { const ok = rol !== S.rol ? cuentasDeRol(rol) : null; return piezasSel().filter(p => !ok || ok.includes(p.cliente_id)); }
+function historiasDe(rol) { const ok = rol !== S.rol ? cuentasDeRol(rol) : null; return S.data.historias.filter(x => esSel(x.cliente_id) && (!ok || ok.includes(x.cliente_id))); }
+function mesDe(p) { return p.mes || (p.fecha_publica || '').slice(0, 7); }
+function tareasDe(rol) {
+  const n = (NOMBRES[rol] || rol).toLowerCase();
+  return S.data.tareas.filter(x => {
+    if (!(esSel(x.cliente_id) || !x.cliente_id)) return false;
+    if (x.por && ['pedro', 'victoria', 'daniela', 'paula'].includes(x.por) && x.por !== rol && rol !== 'paula') return (x.a_quien || '').toLowerCase().includes(n);
+    if (rol === 'paula') return !x.por || x.por === 'paula' || (x.a_quien || '').toLowerCase().includes('paula') || !['pedro', 'victoria', 'daniela'].includes(x.por);
+    if (rol === 'pedro') return x.por === 'pedro' || (x.a_quien || '').toLowerCase() === 'pedro' && x.origen === 'manual';
+    return x.por === rol || (x.a_quien || '').toLowerCase().includes(n);
+  });
+}
+function faltaParaMetricool(p) {
+  const c = cli(p.cliente_id); const f = [];
+  if (!c.metricool_id) f.push('la cuenta todavía no está conectada a Metricool');
+  if (!p.fecha_publica) f.push('no tiene fecha'); else if (p.fecha_publica < hoy()) f.push('la fecha ya pasó');
+  if (!esUrl(p.archivo_url)) f.push('falta el video o la imagen final');
+  if (!redesArr(p.redes).length) f.push('no tiene redes marcadas');
+  if (!String(p.copy || '').trim()) f.push('no tiene copy');
+  return f;
+}
+
+// Lo que tiene que hacer cada persona, agrupado y en orden de urgencia
+function accionesDe(rol) {
+  const t = hoy(); const out = []; const pz = piezasDe(rol); const abiertas = pz.filter(p => !FIN.includes(p.estado));
+  const add = a => out.push(a);
+  const tareas = tareasDe(rol).filter(x => x.hecho !== '1');
+  const tVenc = tareas.filter(x => x.vence && x.vence < t); const tHoy = tareas.filter(x => x.vence === t);
+  const errMc = pz.filter(p => p.metricool === 'error');
+  if (rol === 'paula' || rol === 'pedro') {
+    if (errMc.length) add({ p: 1, urg: 1, t: `${plural(errMc.length, 'pieza no se pudo', 'piezas no se pudieron')} programar en Metricool`, d: chipsCli(errMc) + `<span>${h((errMc[0].metricool_info || '').slice(0, 90))}</span>`, b: 'Resolver', go: `abrirLista(${idsJs(errMc)},'No se pudieron programar')` });
+  }
+  if (rol === 'paula') {
+    const hs = historiasDe(rol).filter(x => x.fecha === t && x.estado !== 'publicada');
+    if (hs.length) add({ p: 1, urg: 1, t: `Publicar ${plural(hs.length, 'historia')} de hoy`, d: chipsCli(hs), b: 'Ya salieron', go: `marcarHistoriasHoy()`, b2: 'Ver', go2: `location.hash='#historias'` });
+    const hoyP = abiertas.filter(p => p.fecha_publica === t && !CERRADO.includes(p.estado));
+    if (hoyP.length) add({ p: 1, urg: 1, t: `${plural(hoyP.length, 'publicación de hoy', 'publicaciones de hoy')} sin programar`, d: chipsCli(hoyP), b: 'Resolver', go: `abrirLista(${idsJs(hoyP)},'Salen hoy')` });
+    const atr = abiertas.filter(p => p.fecha_publica && p.fecha_publica < t && !CERRADO.includes(p.estado));
+    if (atr.length) add({ p: 2, urg: 1, t: `${plural(atr.length, 'pieza atrasada', 'piezas atrasadas')}`, d: chipsCli(atr) + '<span>pasó la fecha y no salieron</span>', b: 'Resolver', go: `abrirLista(${idsJs(atr)},'Atrasadas')` });
+    const revP = abiertas.filter(p => p.estado === 'revision_paula');
+    if (revP.length) add({ p: 2, t: `Revisar ${plural(revP.length, 'pieza')}`, d: chipsCli(revP), b: 'Revisar', go: `revisarCola(${idsJs(revP)})` });
+    const sinEd = abiertas.filter(p => p.estado === 'edicion' && !p.editor);
+    if (sinEd.length) add({ p: 2, t: `Elegir quién edita ${plural(sinEd.length, 'video')}`, d: chipsCli(sinEd), b: 'Elegir', go: `elegirEditor(${idsJs(sinEd)})` });
+    const listas = abiertas.filter(p => p.estado === 'aprobado');
+    const listasSinF = listas.filter(p => !p.fecha_publica);
+    const listasConF = listas.filter(p => p.fecha_publica && p.fecha_publica >= t && p.metricool !== 'cola');
+    if (listasConF.length) add({ p: 3, t: `Mandar ${plural(listasConF.length, 'pieza lista', 'piezas listas')} a Metricool`, d: chipsCli(listasConF) + '<span>aprobadas y con fecha</span>', b: 'Mandar', go: `mandarMetricool(${idsJs(listasConF)})`, b2: 'Ver', go2: `abrirLista(${idsJs(listasConF)},'Listas para programar')` });
+    if (listasSinF.length) add({ p: 3, t: `Ponerle fecha a ${plural(listasSinF.length, 'pieza lista', 'piezas listas')}`, d: chipsCli(listasSinF) + '<span>aprobadas, falta el día</span>', b: 'Fechas solas', go: `fechasPara(${idsJs(listasSinF)})`, b2: 'Ver', go2: `abrirLista(${idsJs(listasSinF)},'Listas sin fecha')` });
+    const sinF = abiertas.filter(p => !p.fecha_publica && p.estado !== 'idea' && p.estado !== 'aprobado' && (p.area || 'redes') === 'redes' && mesDe(p) >= t.slice(0, 7));
+    const porMes = {}; sinF.forEach(p => (porMes[mesDe(p)] = porMes[mesDe(p)] || []).push(p));
+    Object.keys(porMes).sort().forEach(m => add({ p: 4, t: `${plural(porMes[m].length, 'pieza')} de ${nombreMes(m).split(' ')[0].toLowerCase()} sin fecha`, d: chipsCli(porMes[m]), b: 'Fechas solas', go: `fechasPara(${idsJs(porMes[m])})`, b2: 'Ver', go2: `abrirLista(${idsJs(porMes[m])},'Sin fecha')` }));
+    const copyMal = abiertas.filter(p => ['cliente', 'aprobado'].includes(p.estado) && revisarCopy(p).length);
+    if (copyMal.length) add({ p: 4, t: `Corregir el copy de ${plural(copyMal.length, 'pieza')}`, d: chipsCli(copyMal) + `<span>${h(revisarCopy(copyMal[0])[0] || '')}</span>`, b: 'Corregir', go: `escribir(${idsJs(copyMal)})` });
+    const d = new Date();
+    if (d.getDate() >= 25 && !S.data.facturas.find(f => f.periodo === mesActual())) add({ p: 4, t: 'Cargar tu factura del mes', d: '<span>Pedro la recibe apenas la subís</span>', b: 'Cargar', go: `location.hash='#facturas'` });
+    clientesActivos().filter(c => esSel(c.id)).forEach(c => { const n = historiasDe(rol).filter(x => x.cliente_id === c.id && x.fecha > t && x.fecha <= sumD(t, 7)).length; if (!n && S.data.historias.some(x => x.cliente_id === c.id)) add({ p: 5, t: `${c.nombre}: no hay historias para los próximos 7 días`, d: '', b: 'Ir a historias', go: `location.hash='#historias'` }); });
+  }
+  if (rol === 'victoria') {
+    const camb = abiertas.filter(p => p.estado === 'crear' && (p.decision_cliente === 'cambios' || p.cambios_abiertos === '1'));
+    if (camb.length) add({ p: 1, urg: 1, t: `Te pidieron cambios en ${plural(camb.length, 'pieza')}`, d: chipsCli(camb) + `<span>${h(ultimoCambio(camb[0]) || camb[0].comentario_cliente || '')}</span>`, b: 'Corregir', go: `escribir(${idsJs(camb)})` });
+    const crear = abiertas.filter(p => p.estado === 'crear' && !camb.includes(p));
+    const porMes = {}; crear.forEach(p => (porMes[mesDe(p)] = porMes[mesDe(p)] || []).push(p));
+    Object.keys(porMes).sort().forEach(m => add({ p: 2, t: `Escribir guion y copy de ${plural(porMes[m].length, 'pieza')} de ${nombreMes(m).split(' ')[0].toLowerCase()}`, d: chipsCli(porMes[m]), b: 'Escribir', go: `escribir(${idsJs(porMes[m])})` }));
+    const d = new Date(); const pm = mesSig(mesActual(), 1);
+    if (d.getDate() >= 15) clientesActivos().filter(c => esSel(c.id)).forEach(c => { const n = S.data.piezas.filter(p => p.cliente_id === c.id && p.mes === pm).length; if (n < 5 && S.data.piezas.some(p => p.cliente_id === c.id)) add({ p: 3, t: `${c.nombre}: el plan de ${nombreMes(pm).split(' ')[0].toLowerCase()} está casi vacío`, d: `<span>${plural(n, 'pieza cargada', 'piezas cargadas')}</span>`, b: 'Cargar', go: `S.mes='${pm}';location.hash='#tablero'` }); });
+  }
+  if (rol === 'daniela') {
+    const camb = bandejaDaniela().filter(p => p.cambios_abiertos === '1');
+    if (camb.length) add({ p: 1, urg: 1, t: `Te pidieron cambios en ${plural(camb.length, 'diseño')}`, d: chipsCli(camb) + `<span>${h(ultimoCambio(camb[0]))}</span>`, b: 'Ver cambios', go: `escribir(${idsJs(camb)})` });
+    const resto = bandejaDaniela().filter(p => p.cambios_abiertos !== '1');
+    if (resto.length) add({ p: 2, t: `Diseñar ${plural(resto.length, 'pieza')}`, d: chipsCli(resto), b: 'Empezar', go: `escribir(${idsJs(sortBy(resto, p => p.fecha_publica || '9'))})`, b2: 'Ver lista', go2: `location.hash='#bandeja'` });
+  }
+  if (rol === 'pedro') {
+    const rev = abiertas.filter(p => p.estado === 'revision_pedro');
+    if (rev.length) { const esp = Math.max(...rev.map(esperando)); add({ p: 1, urg: esp >= 2 ? 1 : 0, t: `Revisar ${plural(rev.length, 'pieza')}`, d: chipsCli(rev) + (esp ? `<span>la más vieja espera hace ${plural(esp, 'día')}</span>` : ''), b: 'Revisar', go: `revisarCola(${idsJs(sortBy(rev, p => -esperando(p)))})` }); }
+    const fac = S.data.facturas.filter(f => f.estado !== 'pagada');
+    if (fac.length) add({ p: 2, t: `Pagar ${plural(fac.length, 'factura')} del equipo`, d: '<span>subí el comprobante y le llega el aviso</span>', b: 'Facturas', go: `location.hash='#facturas'` });
+    if (!editoresTodos().length) add({ p: 2, t: 'Dar de alta a los editores', d: '<span>cada uno entra con su PIN y sube sus videos</span>', b: 'Ir a Ajustes', go: `location.hash='#ajustes'` });
+    const sinMc = clientesActivos().filter(c => (cuentasRol('paula') || []).includes(c.id) && !c.metricool_id);
+    if (sinMc.length) add({ p: 3, t: `Conectar Metricool en ${plural(sinMc.length, 'cuenta')}`, d: sinMc.map(c => `<span class="cc" style="--cc:${h(c.color)}">${h(c.nombre.split(' ').slice(-1)[0])}</span>`).join(''), b: 'Ver cómo', go: `location.hash='#ajustes'` });
+  }
+  if (tVenc.length) add({ p: 4, urg: tVenc.some(x => diasEntre(x.vence, t) > 3) ? 1 : 0, t: `${plural(tVenc.length, 'tarea vencida', 'tareas vencidas')}: ¿ya las hiciste?`, d: '<span>se repasan de a una: hecha, para hoy o para mañana</span>', b: 'Repasar', go: `repasarTareas('vencidas')` });
+  if (tHoy.length) add({ p: 3, t: tHoy.length === 1 ? tHoy[0].texto : `${plural(tHoy.length, 'tarea')} para hoy`, d: tHoy.length === 1 && tHoy[0].cliente_id ? chipsCli([tHoy[0]]) : '', b: tHoy.length === 1 ? 'Hecha' : 'Ver', go: tHoy.length === 1 ? `toggleTarea('${tHoy[0].id}')` : `repasarTareas('hoy')` });
+  return sortBy(out, a => a.p * 10 - (a.urg ? 1 : 0));
+}
+// Lo que está en manos de otros (para que no lo pierdas de vista)
+function esperandoOtros(rol) {
+  const out = []; const t = hoy(); const pz = piezasDe(rol).filter(p => !FIN.includes(p.estado));
+  const dias = arr => Math.max(0, ...arr.map(p => esperando(p) || diasEntre((p.updated || t).slice(0, 10), t)));
+  if (rol !== 'victoria') { const c = pz.filter(p => p.estado === 'crear'); if (c.length) out.push({ ic: '✍️', t: `Victoria escribe ${plural(c.length, 'pieza')}`, d: chipsCli(c) }); }
+  const dis = pz.filter(p => p.estado === 'produccion' && (p.responsable === 'daniela' || ['carrusel', 'post', 'banner', 'ml'].includes(p.tipo)));
+  if (dis.length && rol !== 'daniela') out.push({ ic: '🎨', t: `Daniela diseña ${plural(dis.length, 'pieza')}`, d: chipsCli(dis) });
+  const gra = pz.filter(p => p.estado === 'produccion' && !dis.includes(p));
+  if (gra.length) out.push({ ic: '🎥', t: `Se están grabando ${plural(gra.length, 'video')}`, d: chipsCli(gra) + '<span>creadores</span>' });
+  const ed = pz.filter(p => p.estado === 'edicion' && p.editor); const porEd = {}; ed.forEach(p => (porEd[p.editor] = porEd[p.editor] || []).push(p));
+  Object.entries(porEd).forEach(([e, arr]) => { const prox = sortBy(arr.filter(p => p.entrega), p => p.entrega)[0]; const ca = arr.filter(p => p.cambios_abiertos === '1').length; out.push({ ic: '🎬', t: `${editorN(e)} edita ${plural(arr.length, 'video')}`, d: chipsCli(arr) + (prox ? `<span>próxima entrega ${h(fmtF(prox.entrega))}</span>` : '') + (ca ? `<span>${ca} con cambios</span>` : '') }); });
+  if (rol !== 'pedro') { const r = pz.filter(p => p.estado === 'revision_pedro'); if (r.length) { const dd = dias(r); out.push({ ic: '👀', t: `Pedro revisa ${plural(r.length, 'pieza')}`, d: chipsCli(r) + (dd ? `<span>hace ${plural(dd, 'día')}</span>` : ''), b: dd >= 2 ? 'Recordarle' : '', href: wa(WA_PEDRO, `Pedro, cuando puedas: tenés ${r.length} piezas para revisar en el panel (${r.slice(0, 5).map(p => p.titulo).join(', ')}).`) }); } }
+  const cl = pz.filter(p => p.estado === 'cliente'); const porC = {}; cl.forEach(p => (porC[p.cliente_id] = porC[p.cliente_id] || []).push(p));
+  Object.entries(porC).forEach(([c, arr]) => { const dd = dias(arr); const tel = cli(c).telefono; out.push({ ic: '🤝', t: `${cliN(c)} revisa ${plural(arr.length, 'pieza')}`, d: dd ? `<span>hace ${plural(dd, 'día')}</span>` : '', b: tel && dd >= 2 ? 'Recordar' : '', href: tel ? wa(tel, `Hola! Les recuerdo que tienen ${arr.length} piezas para aprobar en el panel. Cualquier duda nos dicen. Gracias!`) : '' }); });
+  const cola = pz.filter(p => p.metricool === 'cola'); if (cola.length) out.push({ ic: '📤', t: `Metricool programa ${plural(cola.length, 'pieza')}`, d: chipsCli(cola) + '<span>en menos de 1 hora</span>' });
+  return out;
+}
+function filaAccion(a, i) {
+  return `<div class="ac ${a.urg ? 'urg' : ''}"><span class="n">${i + 1}</span><div class="t"><b>${h(a.t)}</b>${a.d ? `<small>${a.d}</small>` : ''}</div><div class="bt">${a.go2 ? `<button class="btn sm" onclick="${h(a.go2)}">${h(a.b2)}</button>` : ''}<button class="btn sm ${i === 0 ? 'pri' : ''}" onclick="${h(a.go)}">${h(a.b)}</button></div></div>`;
+}
+function filaEspera(e) {
+  return `<div class="ac wait"><span class="n" aria-hidden="true">${e.ic || '•'}</span><div class="t"><b>${h(e.t)}</b>${e.d ? `<small>${e.d}</small>` : ''}</div>${e.b && e.href ? `<div class="bt"><a class="btn sm" target="_blank" rel="noopener" href="${h(e.href)}">${h(e.b)}</a></div>` : ''}</div>`;
+}
+function semana7() {
+  const t = hoy(); const dias = Array.from({ length: 7 }, (_, i) => sumD(t, i));
+  const pz = piezasSel(); const hs = S.data.historias.filter(x => esSel(x.cliente_id));
+  return `<section class="blk"><h3 class="bt">📅 Lo que sale esta semana <small>tocá un día para verlo</small></h3><div class="wk7">${dias.map((f, i) => { const n = pz.filter(p => p.fecha_publica === f).length; const nh = hs.filter(x => x.fecha === f).length; return `<button class="${i === 0 ? 'on' : ''}" onclick="semIni=lunesDe('${f}');location.hash='#semana'">${h(i === 0 ? 'hoy' : fmtF(f, { weekday: 'short' }).replace('.', ''))}<b>${n + nh}</b>${n ? plural(n, 'post') : ''}${n && nh ? ' · ' : ''}${nh ? plural(nh, 'hist.', 'hist.') : (!n ? '—' : '')}</button>`; }).join('')}</div></section>`;
+}
+function avisosHoy() {
+  const ns = notisMias().filter(n => n.leida !== '1').slice(0, 3); if (!ns.length) return '';
+  return `<section class="blk"><h3 class="bt">🔔 Avisos nuevos <button class="btn xs ghost" style="margin-left:auto" onclick="verNotis()">Ver todos</button></h3><div class="acs">${ns.map(n => `<div class="ac wait click" onclick="abrirNoti('${n.id}')"><span class="n">•</span><div class="t"><b>${h(n.titulo)}</b><small><span>${h(n.detalle || '')}</span><span>${h(hace(n.created))}</span></small></div></div>`).join('')}</div></section>`;
+}
+function equipoHoy() {
+  const t = hoy(); const cards = [];
+  const ap = accionesDe('paula'); const venc = tareasDe('paula').filter(x => x.hecho !== '1' && x.vence && x.vence < t).length;
+  cards.push({ n: 'Paula', v: plural(ap.length, 'cosa para hacer', 'cosas para hacer'), s: venc ? plural(venc, 'tarea vencida', 'tareas vencidas') : 'al día', bad: ap.some(a => a.urg) });
+  const cr = piezasDe('victoria').filter(p => p.estado === 'crear').length; cards.push({ n: 'Victoria', v: cr ? plural(cr, 'pieza por escribir', 'piezas por escribir') : 'nada por escribir', s: 'guiones y copys', bad: false });
+  const bd = bandejaDaniela().length; cards.push({ n: 'Daniela', v: plural(bd, 'diseño pendiente', 'diseños pendientes'), s: bandejaDaniela().filter(p => p.cambios_abiertos === '1').length + ' con cambios', bad: false });
+  editores().forEach(e => { const arr = S.data.piezas.filter(p => p.editor === e.id && p.estado === 'edicion'); const ca = arr.filter(p => p.cambios_abiertos === '1').length; cards.push({ n: e.nombre, v: plural(arr.length, 'video para editar', 'videos para editar'), s: ca ? ca + ' con cambios' : 'edición', bad: false }); });
+  return `<section class="blk"><h3 class="bt">👥 El equipo hoy <button class="btn xs ghost" style="margin-left:auto" onclick="location.hash='#control'">Ver detalle</button></h3><div class="eq">${cards.map(c => `<div class="${c.bad ? 'bad' : ''}"><small>${h(c.n)}</small><b>${h(c.v)}</b><small>${h(c.s)}</small></div>`).join('')}</div></section>`;
+}
+function saleHoy() { const t = hoy(); return piezasSel().filter(p => p.fecha_publica === t && !FIN.includes(p.estado)).length + S.data.historias.filter(x => esSel(x.cliente_id) && x.fecha === t && x.estado !== 'publicada').length; }
 VFN.hoy = function () {
-  const t = hoy(); const nombre = S.nombre || NOMBRES[S.rol];
-  const hora = new Date().getHours(); const saludo = hora < 13 ? 'Buen día' : hora < 20 ? 'Buenas tardes' : 'Buenas noches';
-  const pz = piezasSel();
-  const hoyPub = pz.filter(p => p.fecha_publica === t && !['publicado', 'medido'].includes(p.estado));
-  const hoyHist = S.data.historias.filter(x => esSel(x.cliente_id) && x.fecha === t && x.estado !== 'publicada');
-  const atras = pz.filter(atrasada);
-  const esp = pz.filter(p => esperando(p) >= 3);
-  const mias = pz.filter(enMiCancha).filter(p => !['publicado', 'medido'].includes(p.estado));
-  const aprob = pz.filter(p => p.estado === 'aprobado');
-  const tareasHoy = S.data.tareas.filter(x => x.hecho !== '1' && x.vence && x.vence <= t);
-  const prox = pz.filter(p => p.fecha_publica > t && p.fecha_publica <= sumD(t, 7) && !['publicado', 'medido'].includes(p.estado));
-  const sug = sugerencias();
-  const fac = S.rol === 'pedro' ? S.data.facturas.filter(f => f.estado !== 'pagada') : [];
-  const notis = notisMias().filter(n => n.leida !== '1').slice(0, 6);
-  return `
-  <div class="hh">${saludo}, <em>${h(nombre)}</em>. ${hoyPub.length + hoyHist.length ? `Hoy salen <em>${hoyPub.length + hoyHist.length}</em> publicaciones.` : 'Hoy no hay publicaciones programadas.'}${mias.length ? ` Tenés <em>${mias.length}</em> en tu cancha.` : ''}</div>
-  ${agendaHoy()}<div class="grid g4">
-    <div class="tile y" onclick="location.hash='#semana'"><b>${hoyPub.length + hoyHist.length}</b><span>Publicar hoy · ${hoyPub.length} piezas · ${hoyHist.length} historias</span></div>
-    <div class="tile ${atras.length ? 'r' : 'g'}" onclick="filtroTab.q='';location.hash='#tablero'"><b>${atras.length}</b><span>Atrasadas (pasó la fecha y no salieron)</span></div>
-    <div class="tile b" onclick="location.hash='#tablero'"><b>${esp.length}</b><span>Esperando respuesta hace 3+ días</span></div>
-    <div class="tile l" onclick="location.hash='#tareas'"><b>${tareasHoy.length}</b><span>Tareas para hoy</span></div>
-  </div>
-  ${fac.length ? `<div class="banner" style="margin-top:14px">💸 Tenés <b>${fac.length}</b> factura${fac.length > 1 ? 's' : ''} de Paula sin comprobante de pago. <a href="#facturas">Ir a Facturas</a></div>` : ''}
-  ${!S.data.piezas.length && es('paula', 'pedro') ? `<div class="banner info" style="margin-top:14px">El tablero está vacío. Empezá por <a href="#clientes">completar las fichas de cada cliente</a> y después cargá el plan del mes en <a href="#tablero">Tablero</a> (podés pegar varias piezas de una).</div>` : ''}
-  <div class="grid g21" style="margin-top:14px">
-    <div>
-      <div class="card"><h3>En tu cancha <span class="pill ${mias.length ? 'acc' : 'mute'} sp">${mias.length}</span></h3>
-        <div class="list">${sortBy(mias, p => (p.fecha_publica || '9')).slice(0, 10).map(p => rowPieza(p, true)).join('') || '<div class="empty">Nada pendiente tuyo. 🙌</div>'}</div>
-      </div>
-      <div class="card" style="margin-top:14px"><h3>Publicar hoy <button class="btn xs sp" onclick="location.hash='#calendario'">Calendario</button></h3>
-        <div class="list">${hoyPub.length ? hoyPub.map(p => rowPieza(p, true)).join('') : '<div class="empty">Nada para publicar hoy.</div>'}
-        ${hoyHist.map(x => `<div class="row click" onclick="editarHistoria('${x.id}')"><span class="d" style="background:${cliColor(x.cliente_id)}22"><small>${h(x.hora || 'hist')}</small>HIST</span><div class="t"><b>${h(x.titulo || 'Historia')}</b><small>${h(cliN(x.cliente_id))} · ${h(x.tipo || '')}</small></div>${es('paula', 'pedro') ? `<div class="bt"><button class="btn xs" onclick="event.stopPropagation();marcarHistoria('${x.id}')">Publicada ✓</button></div>` : ''}</div>`).join('')}
-        </div>
-      </div>
-      <div class="card" style="margin-top:14px"><h3>Atrasadas y esperando</h3>
-        <div class="list">${[...atras, ...esp.filter(p => !atras.includes(p))].slice(0, 12).map(p => rowPieza(p)).join('') || '<div class="empty">Todo al día 🙌</div>'}</div>
-      </div>
-      <div class="card" style="margin-top:14px"><h3>Próximos 7 días <span class="pill mute sp">${prox.length}</span></h3>
-        <div class="list">${sortBy(prox, p => p.fecha_publica + (p.hora || '')).slice(0, 15).map(p => rowPieza(p)).join('') || '<div class="empty">Sin publicaciones la semana que viene. ¿Está cargado el plan?</div>'}</div>
-      </div>
-    </div>
-    <div>
-      ${notis.length ? `<div class="card"><h3>Avisos nuevos <button class="btn xs sp" onclick="verNotis()">Ver todos</button></h3><div class="list">${notis.map(n => `<div class="row click" onclick="abrirNoti('${n.id}')"><span class="d acc"><small>${h(n.created.slice(5, 10))}</small>${h(n.created.slice(11, 16))}</span><div class="t"><b>${h(n.titulo)}</b><small>${h(n.detalle || '')}</small></div></div>`).join('')}</div></div>` : ''}
-      <div class="card" style="margin-top:${notis.length ? 14 : 0}px"><h3>Tareas de hoy <button class="btn xs sp" onclick="nuevaTarea()">+ Tarea</button></h3>
-        <div class="list">${tareasHoy.slice(0, 10).map(rowTarea).join('') || '<div class="empty">Sin tareas pendientes para hoy.</div>'}</div>
-      </div>
-      ${es('paula', 'pedro', 'victoria') ? `<div class="card" style="margin-top:14px"><h3>Te conviene hacer <span class="pill acc sp">auto</span></h3>
-        <div class="list">${sug.map(s => `<div class="row"><span class="d acc"><small>${h(s.k)}</small>${s.n}</span><div class="t"><b>${h(s.t)}</b><small>${h(s.s)}</small></div>${s.go ? `<div class="bt"><button class="btn xs" onclick="${s.go}">${h(s.b || 'Ver')}</button></div>` : ''}</div>`).join('') || '<div class="empty">Nada pendiente que detecte.</div>'}</div>
-      </div>` : ''}
-      ${es('paula', 'pedro') && aprob.length ? `<div class="card" style="margin-top:14px"><h3>Aprobadas sin programar <span class="pill warn sp">${aprob.length}</span></h3>
-        <div class="list">${aprob.slice(0, 8).map(p => rowPieza(p, true)).join('')}</div>
-        <div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm pri" onclick="exportarMetricool('aprobado')">CSV para Metricool (${aprob.length})</button></div>
-      </div>` : ''}
-    </div>
+  if (S.rol === 'editor') return hoyEditor();
+  const t = hoy(); const hora = new Date().getHours(); const saludo = hora < 13 ? 'Buen día' : hora < 20 ? 'Buenas tardes' : 'Buenas noches';
+  const acc = accionesDe(S.rol); const esp = S.rol === 'daniela' ? [] : esperandoOtros(S.rol); const sal = saleHoy();
+  const partes = [acc.length ? `tenés ${plural(acc.length, 'cosa', 'cosas')} para hacer` : 'no tenés nada pendiente']; if (sal && S.rol !== 'daniela') partes.push(sal === 1 ? 'sale 1 publicación' : `salen ${sal} publicaciones`);
+  const lim = S._verTodo ? 99 : 5;
+  return `<div class="hoy">
+    <div class="hi"><h2>${saludo}, <em>${h(S.nombre || NOMBRES[S.rol])}</em></h2><p>${h(fmtF(t, { weekday: 'long', day: 'numeric', month: 'long' }))} · ${h(partes.join(' y '))}.</p></div>
+    ${agendaHoy()}
+    ${S.rol === 'pedro' ? equipoHoy() : ''}
+    <div class="cols"><div class="col">
+    <section class="blk"><h3 class="bt">⚡ ${acc.length ? 'Hacé esto, en este orden' : 'Todo al día'}</h3>
+      ${acc.length ? `<div class="acs">${acc.slice(0, lim).map(filaAccion).join('')}</div>${acc.length > lim ? `<button class="btn sm ghost" style="margin-top:8px" onclick="S._verTodo=1;render()">Ver ${acc.length - lim} más</button>` : ''}` : '<div class="empty">No hay nada pendiente tuyo. 🙌</div>'}
+    </section>
+    </div><div class="col">
+    ${esp.length ? `<section class="blk"><h3 class="bt">⏳ Esperando a otros <small>no depende de vos</small></h3><div class="acs">${esp.map(filaEspera).join('')}</div></section>` : ''}
+    ${S.rol !== 'daniela' ? semana7() : ''}
+    ${avisosHoy()}
+    </div></div>
   </div>`;
 };
+function marcarHistoriasHoy() {
+  const t = hoy(); const hs = S.data.historias.filter(x => esSel(x.cliente_id) && x.fecha === t && x.estado !== 'publicada');
+  confirmar(`Marcar ${plural(hs.length, 'historia')} de hoy como publicada${hs.length > 1 ? 's' : ''}.`, () => { hs.forEach(x => { x.estado = 'publicada'; save('historias', { id: x.id, estado: 'publicada', publicado_el: t }, true); }); toast('Historias publicadas ✓'); render(); });
+}
+// Lista rápida de piezas con acciones simples
+function abrirLista(ids, titulo) {
+  const arr = sortBy(ids.map(id => S.data.piezas.find(p => p.id === id)).filter(Boolean), p => (p.fecha_publica || '9') + (p.hora || ''));
+  const ov = modal(`<h2>${h(titulo || 'Piezas')} <span class="pill mute">${arr.length}</span><button class="x" data-x>×</button></h2>
+    <div class="list">${arr.map(p => { const f = p.metricool === 'error' ? [p.metricool_info] : faltaParaMetricool(p); return `<div class="row"><span class="d" style="background:${cliColor(p.cliente_id)}22"><small>${h(fmtF(p.fecha_publica, { weekday: 'short' }) || '')}</small>${p.fecha_publica ? p.fecha_publica.slice(8) + '/' + p.fecha_publica.slice(5, 7) : 'sin fecha'}</span><div class="t click" data-ab="${p.id}"><b>${h(p.titulo)}</b><small>${h(cliN(p.cliente_id))} · ${h((EST[p.estado] || {}).n || p.estado)}${p.estado === 'aprobado' && f.length ? ' · <span class="warn">' + h(f.join(', ')) + '</span>' : ''}</small></div><div class="bt">${p.fecha_publica && p.fecha_publica <= hoy() && !FIN.includes(p.estado) ? `<button class="btn xs" data-pub="${p.id}">Ya salió</button>` : ''}<button class="btn xs" data-ab="${p.id}">Abrir</button></div></div>`; }).join('') || '<div class="empty">Nada por acá.</div>'}</div>`);
+  ov.querySelector('[data-x]').onclick = () => cerrar(ov);
+  $$('[data-ab]', ov).forEach(b => b.onclick = () => { cerrar(ov); editarPieza(b.dataset.ab); });
+  $$('[data-pub]', ov).forEach(b => b.onclick = () => { cambiarEstado(b.dataset.pub, 'publicado', true); b.closest('.row').remove(); });
+}
+// Escribir / corregir de a una (Victoria, Daniela, copys)
+function escribir(ids) { if (!ids.length) return; S._cola = ids.slice(1); editarPieza(ids[0]); }
+function ultimoCambio(p) { const l = String(p.cambios || '').trim().split('\n'); return l[l.length - 1] || ''; }
+// Elegir editor para uno o varios videos
+function elegirEditor(ids, despues) {
+  const eds = editores(); if (!eds.length) { toast('Primero Pedro tiene que dar de alta a los editores (Ajustes)', 'warn'); return; }
+  hoja('¿Quién edita ' + (ids.length === 1 ? 'este video' : 'estos ' + ids.length + ' videos') + '?', eds.map(e => ({ label: e.nombre, fn: () => {
+    const rows = ids.map(id => { const p = S.data.piezas.find(x => x.id === id); if (p) { p.editor = e.id; p.responsable = 'editor'; } return { id, editor: e.id, responsable: 'editor' }; });
+    enviar({ action: 'upsert_many', col: 'piezas', rows }); toast(`${e.nombre} recibió el aviso ✓`); despues ? despues() : render();
+  } })));
+}
+// Fechas automáticas para un grupo de piezas (respeta horarios y fines de semana de cada ficha)
+function fechasPara(ids) {
+  const pz = ids.map(id => S.data.piezas.find(p => p.id === id)).filter(p => p && !p.fecha_publica);
+  const grupos = {}; pz.forEach(p => { const m = mesDe(p) || S.mes; (grupos[p.cliente_id + '|' + m] = grupos[p.cliente_id + '|' + m] || []).push(p); });
+  const cambios = [];
+  Object.entries(grupos).forEach(([k, arr]) => {
+    const [cid, mes] = k.split('|'); const c = cli(cid); const [y, m] = mes.split('-').map(Number); const dias = new Date(y, m, 0).getDate();
+    const ocupados = new Set(S.data.piezas.filter(p => p.cliente_id === cid && p.fecha_publica && p.fecha_publica.startsWith(mes)).map(p => p.fecha_publica));
+    const finde = /fin(es)? de semana/i.test(c.horarios || '') || /donna/i.test(cid);
+    const cand = []; for (let d = 1; d <= dias; d++) { const f = mes + '-' + String(d).padStart(2, '0'); const wd = new Date(y, m - 1, d).getDay(); if (f < hoy() || ocupados.has(f) || (!finde && wd === 0)) continue; cand.push(f); }
+    if (!cand.length) return; const paso = Math.max(1, Math.floor(cand.length / arr.length)); const horas = horasDe(c);
+    sortBy(arr, p => p.titulo).forEach((p, i) => cambios.push({ id: p.id, fecha_publica: cand[Math.min(cand.length - 1, i * paso)], hora: p.hora || horas[i % horas.length], mes }));
+  });
+  if (!cambios.length) return toast('No quedan días libres en ese mes para repartirlas', 'warn');
+  confirmar(`Le pongo fecha y hora a ${plural(cambios.length, 'pieza')}, repartidas en los días libres de cada cuenta. Después las podés mover desde el Calendario.`, () => { cambios.forEach(ch => Object.assign(S.data.piezas.find(x => x.id === ch.id), ch)); enviar({ action: 'upsert_many', col: 'piezas', rows: cambios }); toast(plural(cambios.length, 'pieza') + ' con fecha ✓'); render(); });
+}
+// Metricool: se encola y Claude lo programa (menos de 1 hora)
+function mandarMetricool(ids) {
+  const pz = ids.map(id => S.data.piezas.find(p => p.id === id)).filter(Boolean);
+  const ok = pz.filter(p => !faltaParaMetricool(p).length); const no = pz.filter(p => faltaParaMetricool(p).length);
+  const ov = modal(`<h2>Mandar a Metricool<button class="x" data-x>×</button></h2>
+    <p style="margin-top:0">${ok.length ? `<b>${plural(ok.length, 'pieza lista', 'piezas listas')}</b>. Se programan solas en menos de 1 hora, con su copy, hashtags, fecha y hora. Te llega un aviso acá cuando quedan programadas.` : 'Ninguna está lista para mandar todavía.'}</p>
+    ${no.length ? `<div class="banner"><b>Estas todavía no:</b><ul style="margin:6px 0 0;padding-left:18px">${no.map(p => `<li><b>${h(p.titulo)}</b>: ${h(faltaParaMetricool(p).join(', '))}</li>`).join('')}</ul></div>` : ''}
+    <div class="ft"><button class="btn ghost" data-x>Cancelar</button>${ok.length ? `<button class="btn pri" data-ok>Mandar ${ok.length}</button>` : ''}</div>`);
+  $$('[data-x]', ov).forEach(b => b.onclick = () => cerrar(ov));
+  const b = ov.querySelector('[data-ok]'); if (b) b.onclick = () => {
+    const rows = ok.map(p => { const r = { id: p.id, metricool: 'cola', metricool_info: 'En cola desde ' + fmtF(hoy(), { day: 'numeric', month: 'short' }) + ' ' + ahora().slice(11, 16), hora: p.hora || horasDe(cli(p.cliente_id))[0] }; Object.assign(p, r); return r; });
+    enviar({ action: 'upsert_many', col: 'piezas', rows }); cerrar(ov); toast(plural(rows.length, 'pieza') + ' en cola para Metricool ✓'); render();
+  };
+}
+// Revisión de a una (Pedro y Paula)
+function previewArchivo(url) {
+  const m = String(url || '').match(/[-\w]{25,}/);
+  if (m && /drive\.google/.test(url)) return `<iframe src="https://drive.google.com/file/d/${m[0]}/preview" allow="autoplay" style="width:100%;height:420px;border:0;border-radius:14px;background:#000"></iframe>`;
+  return esUrl(url) ? `<a class="btn" href="${h(url)}" target="_blank" rel="noopener">Abrir archivo ↗</a>` : '<div class="banner">Esta pieza todavía no tiene archivo cargado.</div>';
+}
+function revisarCola(ids) {
+  let i = 0; const ov = modal('<div id="rv"></div>');
+  const pinta = () => {
+    const p = S.data.piezas.find(x => x.id === ids[i]);
+    if (!p) { cerrar(ov); toast('Listo, revisaste todo ✓'); render(); return; }
+    const esPedro = p.estado === 'revision_pedro';
+    ov.querySelector('#rv').innerHTML = `<h2>${h(p.titulo)} <span class="pill mute">${i + 1} de ${ids.length}</span><button class="x" data-x>×</button></h2>
+      <p class="mute" style="margin:0 0 10px">${h(cliN(p.cliente_id))} · ${h(TIPOS[p.tipo] || '')}${p.editor ? ' · editó ' + h(editorN(p.editor)) : ''}${p.fecha_publica ? ' · sale el ' + h(fmtF(p.fecha_publica)) : ''}</p>
+      ${previewArchivo(p.archivo_url)}
+      ${p.copy ? `<details class="dt" open><summary>Texto de la publicación</summary><div class="guion">${h(p.copy)}${p.hashtags ? '\n\n' + h(p.hashtags) : ''}</div></details>` : ''}
+      ${p.guion ? `<details class="dt"><summary>Guion</summary><div class="guion">${h(p.guion)}</div></details>` : ''}
+      <div id="pc" style="display:none;margin-top:10px">${F('¿Qué hay que cambiar?', T('texto', '', 3))}</div>
+      <div class="ft"><div class="l"><button class="btn sm ghost" data-skip>Saltar</button></div><button class="btn" data-camb>Pedir cambios</button>${esPedro ? '<button class="btn" data-ok2>Aprobar, va directo</button><button class="btn pri" data-ok>Aprobar y mandar al cliente</button>' : '<button class="btn pri" data-ok3>Está bien, pasar a Pedro</button>'}</div>`;
+    ov.querySelector('[data-x]').onclick = () => { cerrar(ov); render(); };
+    ov.querySelector('[data-skip]').onclick = () => { i++; pinta(); };
+    const sig = () => { i++; pinta(); };
+    const a = ov.querySelector('[data-ok]'); if (a) a.onclick = () => { cambiarEstado(p.id, 'cliente', true); sig(); };
+    const a2 = ov.querySelector('[data-ok2]'); if (a2) a2.onclick = () => { cambiarEstado(p.id, 'aprobado', true); sig(); };
+    const a3 = ov.querySelector('[data-ok3]'); if (a3) a3.onclick = () => { cambiarEstado(p.id, 'revision_pedro', true); sig(); };
+    ov.querySelector('[data-camb]').onclick = async () => {
+      const box = ov.querySelector('#pc'); if (box.style.display === 'none') { box.style.display = ''; box.querySelector('textarea').focus(); ov.querySelector('[data-camb]').textContent = 'Enviar pedido de cambios'; return; }
+      const txt = box.querySelector('textarea').value.trim(); if (!txt) { toast('Escribí qué hay que cambiar', 'err'); return; }
+      try { const j = await api.post({ action: 'pedir_cambios', pieza_id: p.id, texto: txt }); Object.assign(p, { estado: j.estado, cambios: j.cambios, cambios_abiertos: '1' }); toast('Pedido enviado ✓'); sig(); } catch (e) { toast(e.message, 'err'); }
+    };
+  };
+  pinta();
+}
+// Tareas: repaso de a una
+function repasarTareas(modo) {
+  const t = hoy(); const lista = sortBy(tareasDe(S.rol).filter(x => x.hecho !== '1' && x.vence && (modo === 'hoy' ? x.vence === t : x.vence < t)), x => x.vence);
+  if (!lista.length) return toast('No hay tareas para repasar');
+  let i = 0; const ov = modal('<div id="rp"></div>', { sm: true });
+  const pinta = () => {
+    if (i >= lista.length) { cerrar(ov); toast('Listo, repasaste todo ✓'); render(); return; }
+    const x = lista[i]; const d = diasEntre(x.vence, t);
+    ov.querySelector('#rp').innerHTML = `<h2>${modo === 'hoy' ? 'Tareas de hoy' : '¿Ya la hiciste?'} <span class="pill mute">${i + 1} de ${lista.length}</span><button class="x" data-x>×</button></h2>
+      <p style="font-size:17px;font-weight:600;margin:4px 0 6px">${h(x.texto)}</p>
+      <p class="mute" style="margin:0">${x.cliente_id ? h(cliN(x.cliente_id)) + ' · ' : ''}${d > 0 ? 'venció hace ' + plural(d, 'día') : 'es para hoy'}${x.a_quien ? ' · a ' + h(x.a_quien) : ''}</p>
+      <div class="list" style="margin-top:14px"><button class="btn pri" data-a="hecha">Sí, ya está hecha</button>${modo === 'hoy' ? '' : '<button class="btn" data-a="hoy">No, la hago hoy</button>'}<button class="btn" data-a="manana">Pasarla a mañana</button><button class="btn ghost" data-a="borrar">Ya no va, borrarla</button></div>`;
+    ov.querySelector('[data-x]').onclick = () => { cerrar(ov); render(); };
+    $$('[data-a]', ov).forEach(b => b.onclick = () => {
+      const a = b.dataset.a;
+      if (a === 'hecha') toggleTarea(x.id); else if (a === 'hoy') save('tareas', { id: x.id, vence: t }, true); else if (a === 'manana') save('tareas', { id: x.id, vence: sumD(t, 1) }, true); else del('tareas', x.id);
+      i++; pinta();
+    });
+  };
+  pinta();
+}
+// Tareas del ciclo que se tachan solas cuando el panel ve que ya están hechas
+const MES_ABR = { ene: '01', feb: '02', mar: '03', abr: '04', may: '05', jun: '06', jul: '07', ago: '08', sep: '09', oct: '10', nov: '11', dic: '12' };
+function reglaDe(x) {
+  if (x.regla) return x.regla;
+  const m = String(x.id).match(/^t_([a-z]{3})_([a-z0-9]+)_(fechas|prog|carga|fen|pen)$/); if (!m || !MES_ABR[m[1]]) return '';
+  const mes = (x.vence || hoy()).slice(0, 4) + '-' + MES_ABR[m[1]]; const sig = mesSig(mes, 1);
+  return ({ fechas: 'fechas|' + m[2] + '|' + mes, prog: 'programar|' + m[2] + '|' + mes, carga: 'cargado|' + m[2] + '|' + sig, fen: 'fechas|' + m[2] + '|' + sig, pen: 'programar|' + m[2] + '|' + sig })[m[3]];
+}
+function reglaCumple(r) {
+  if (!r) return false; const [tipo, cid, mes] = r.split('|');
+  const pz = S.data.piezas.filter(p => p.cliente_id === cid && mesDe(p) === mes && (p.area || 'redes') === 'redes'); if (!pz.length) return false;
+  if (tipo === 'fechas') return pz.every(p => p.fecha_publica);
+  if (tipo === 'programar') return pz.every(p => CERRADO.includes(p.estado));
+  if (tipo === 'cargado') return pz.every(p => !['idea', 'crear'].includes(p.estado));
+  return false;
+}
+function autoTachar() {
+  if (!es('paula', 'pedro') || (S._tachado && Date.now() - S._tachado < 6e5)) return; S._tachado = Date.now();
+  const rows = []; S.data.tareas.forEach(x => { if (x.hecho === '1') return; if (reglaCumple(reglaDe(x))) { x.hecho = '1'; x.hecho_el = hoy(); rows.push({ id: x.id, hecho: '1', hecho_el: hoy(), notas: ((x.notas || '') + ' · Se tachó sola: el panel vio que ya estaba hecha').trim() }); } });
+  if (rows.length) enviar({ action: 'upsert_many', col: 'tareas', rows });
+}
+
+// ─── EDITORES ─────────────────────────────────────────────────────────────
+function misVideos() { return S.data.piezas.filter(p => p.editor === S.cliente_id); }
+function hoyEditor() {
+  const v = misVideos(); const cambios = v.filter(p => p.estado === 'edicion' && p.cambios_abiertos === '1');
+  const para = sortBy(v.filter(p => p.estado === 'edicion' && p.cambios_abiertos !== '1'), p => p.entrega || p.fecha_publica || '9');
+  const rev = v.filter(p => ['revision_paula', 'revision_pedro'].includes(p.estado)); const mes = mesActual();
+  const entregados = v.filter(p => (p.entregado || '').startsWith(mes));
+  const prox = [...cambios, ...para].find(p => p.entrega || p.fecha_publica); const n = para.length + cambios.length;
+  const hora = new Date().getHours(); const saludo = hora < 13 ? 'Buen día' : hora < 20 ? 'Buenas tardes' : 'Buenas noches';
+  return `<div class="hoy">
+    <div class="hi"><h2>${saludo}, <em>${h(S.nombre)}</em></h2><p>${n ? `Tenés ${plural(n, 'video')} para editar${prox ? ' · el próximo es para el ' + h(fmtF(prox.entrega || prox.fecha_publica, { weekday: 'long', day: 'numeric', month: 'long' })) : ''}.` : 'No tenés videos pendientes. 🙌'}</p></div>
+    ${cambios.length ? `<section class="blk"><h3 class="bt">🔁 Te pidieron cambios</h3><div class="acs">${cambios.map((p, i) => filaVideo(p, i, true)).join('')}</div></section>` : ''}
+    <section class="blk"><h3 class="bt">🎬 Para editar</h3><div class="acs">${para.map((p, i) => filaVideo(p, i + cambios.length)).join('') || '<div class="empty">Nada para editar por ahora.</div>'}</div></section>
+    ${rev.length ? `<section class="blk"><h3 class="bt">👀 En revisión <small>ya los entregaste</small></h3><div class="acs">${rev.map(p => filaEspera({ ic: '✓', t: p.titulo, d: chipsCli([p]) + '<span>lo está revisando Pedro</span>' })).join('')}</div></section>` : ''}
+    <section class="blk"><h3 class="bt">✅ Entregados este mes: ${entregados.length}</h3></section>
+    <div class="banner info">Cómo funciona: tocá <b>Guion</b> para ver qué tiene que decir y mostrar el video, <b>Material</b> para bajar lo grabado y <b>Subir edición</b> cuando esté listo. Pedro y Paula reciben el aviso solos, no hace falta avisar por WhatsApp.</div>
+  </div>`;
+}
+function filaVideo(p, i, cambios) {
+  const crudo = S.data.archivos.filter(a => a.pieza_id === p.id && a.tipo === 'crudo').length;
+  const cuando = p.entrega ? 'Entrega ' + fmtF(p.entrega) : p.fecha_publica ? 'Sale el ' + fmtF(p.fecha_publica) : '';
+  return `<div class="ac ${cambios ? 'urg' : ''}"><span class="n">${i + 1}</span><div class="t"><b>${h(p.titulo)}</b><small>${chipsCli([p])}${cuando ? `<span>${h(cuando)}</span>` : ''}${cambios ? `<span class="warn">${h(ultimoCambio(p))}</span>` : ''}</small></div><div class="bt"><button class="btn sm" onclick="verGuion('${p.id}')">Guion</button><button class="btn sm" onclick="verMaterial('${p.id}')">Material${crudo ? ' (' + crudo + ')' : ''}</button><button class="btn sm pri" onclick="subirEdicion('${p.id}')">${cambios ? 'Subir corrección' : 'Subir edición'}</button></div></div>`;
+}
+VFN.videos = function () {
+  const v = misVideos(); const grupos = [['Para editar', v.filter(p => p.estado === 'edicion')], ['En revisión', v.filter(p => ['revision_paula', 'revision_pedro', 'cliente'].includes(p.estado))], ['Aprobados', v.filter(p => ['aprobado', 'programado'].includes(p.estado))], ['Publicados', v.filter(p => FIN.includes(p.estado))]];
+  return `<div class="grid g2">${grupos.map(([n, arr]) => `<div class="card"><h3>${n} <span class="pill mute sp">${arr.length}</span></h3><div class="list">${sortBy(arr, p => p.entrega || p.fecha_publica || '9').map(p => `<div class="row click" onclick="verGuion('${p.id}')"><span class="cdot" style="--cc:${h(cliColor(p.cliente_id))}"></span><div class="t"><b>${h(p.titulo)}</b><small>${h(cliN(p.cliente_id))}${p.entrega ? ' · entrega ' + h(fmtF(p.entrega)) : ''}${p.fecha_publica ? ' · sale ' + h(fmtF(p.fecha_publica)) : ''}</small></div>${p.estado === 'edicion' ? `<div class="bt"><button class="btn xs pri" onclick="event.stopPropagation();subirEdicion('${p.id}')">Subir</button></div>` : ''}</div>`).join('') || '<div class="empty">Nada.</div>'}</div></div>`).join('')}</div>`;
+};
+function verGuion(id) {
+  const p = S.data.piezas.find(x => x.id === id); if (!p) return; const c = cli(p.cliente_id);
+  const archs = S.data.archivos.filter(a => a.pieza_id === id && a.tipo === 'guion');
+  const ov = modal(`<h2>${h(p.titulo)} <span class="pill mute">${h(c.nombre)}</span><button class="x" data-x>×</button></h2>
+    ${p.cambios ? `<div class="banner" style="margin-bottom:10px"><b>Cambios pedidos:</b><div style="white-space:pre-wrap;margin-top:4px">${h(p.cambios)}</div></div>` : ''}
+    <h3 style="margin:4px 0 6px">Guion e indicaciones</h3><div class="guion">${p.guion ? h(p.guion) : 'Todavía no hay guion cargado. Escribile a Paula.'}</div>
+    ${archs.length ? `<div class="chips" style="margin-top:10px">${archs.map(a => `<a class="chip" href="${h(a.url)}" target="_blank" rel="noopener">${h(a.nombre || 'Guion')} ↗</a>`).join('')}</div>` : ''}
+    ${p.copy ? `<details class="dt"><summary>Texto que acompaña la publicación</summary><div class="guion">${h(p.copy)}</div></details>` : ''}
+    ${c.no_decir || c.tono ? `<details class="dt"><summary>Reglas de ${h(c.nombre)}</summary><div class="guion">${h([c.tono, c.no_decir].filter(Boolean).join('\n\n'))}</div></details>` : ''}
+    <div class="ft"><button class="btn" data-mat>Material</button>${p.estado === 'edicion' && S.rol === 'editor' ? '<button class="btn pri" data-sub>Subir edición</button>' : '<button class="btn ghost" data-x>Cerrar</button>'}</div>`);
+  $$('[data-x]', ov).forEach(b => b.onclick = () => cerrar(ov));
+  ov.querySelector('[data-mat]').onclick = () => { cerrar(ov); verMaterial(id); };
+  const s = ov.querySelector('[data-sub]'); if (s) s.onclick = () => { cerrar(ov); subirEdicion(id); };
+}
+function verMaterial(id) {
+  const p = S.data.piezas.find(x => x.id === id); if (!p) return; const c = cli(p.cliente_id);
+  const archs = sortBy(S.data.archivos.filter(a => a.pieza_id === id), a => a.created || '');
+  const ov = modal(`<h2>Material · ${h(p.titulo)}<button class="x" data-x>×</button></h2>
+    <div class="list">${archs.map(a => `<div class="row"><span class="d">${h(TIPO_ARCHIVO[a.tipo] || a.tipo)}<small>v${h(a.version)}</small></span><div class="t"><b><a href="${h(a.url)}" target="_blank" rel="noopener">${h(a.nombre || 'Archivo')} ↗</a></b><small>${h(quien(a.por))} · ${h(hace(a.created))}${a.nota ? ' · ' + h(a.nota) : ''}</small></div></div>`).join('') || '<div class="empty">Todavía no hay material cargado en esta pieza.</div>'}</div>
+    ${c.drive ? `<p style="margin:12px 0 0"><a href="${h(c.drive)}" target="_blank" rel="noopener">Carpeta de ${h(c.nombre)} en Drive ↗</a></p>` : ''}
+    <div class="ft"><button class="btn ghost" data-x>Cerrar</button></div>`);
+  $$('[data-x]', ov).forEach(b => b.onclick = () => cerrar(ov));
+}
+// Subida de archivos: hasta 20 MB de una; más pesado, en partes directo al Drive del estudio
+const PARTE = 8 * 1024 * 1024;
+async function subirAPieza(piezaId, file, tipo, nota, onProg) {
+  const mime = file.type || 'application/octet-stream';
+  if (file.size <= 20 * 1024 * 1024) { onProg && onProg(0.15); const j = await api.post({ action: 'archivo', pieza_id: piezaId, tipo, nota: nota || '', name: file.name, mime, base64: await leerArchivo(file) }); onProg && onProg(1); return j; }
+  const ini = await api.post({ action: 'subida_inicio', pieza_id: piezaId, tipo, name: file.name, mime, size: file.size });
+  let desde = 0, j = null;
+  while (desde < file.size) {
+    const parte = file.slice(desde, Math.min(file.size, desde + PARTE)); const b64 = await leerArchivo(parte);
+    for (let intento = 0; ; intento++) { try { j = await api.post({ action: 'subida_parte', sesion: ini.sesion, desde, total: file.size, mime, base64: b64, pieza_id: piezaId, tipo, nota: nota || '' }); break; } catch (e) { if (intento >= 3) throw e; await new Promise(r => setTimeout(r, 2500 * (intento + 1))); } }
+    desde += parte.size; onProg && onProg(desde / file.size);
+  }
+  return j;
+}
+function tomarResultado(piezaId, j) {
+  if (!j || !j.archivo) return; S.data.archivos.push(j.archivo); const p = S.data.piezas.find(x => x.id === piezaId); if (!p) return;
+  if (['final', 'editado', 'diseno'].includes(j.archivo.tipo)) p.archivo_url = j.archivo.url;
+  if (j.archivo.tipo === 'portada' && !p.portada_url) p.portada_url = j.archivo.url;
+  if (j.estado && j.estado !== p.estado) { p.estado = j.estado; p.cambios_abiertos = ''; }
+}
+function subirEdicion(id) {
+  const p = S.data.piezas.find(x => x.id === id); if (!p) return;
+  const tipo = S.rol === 'daniela' ? 'diseno' : S.rol === 'editor' ? 'editado' : 'final';
+  const ov = modal(`<h2>${S.rol === 'daniela' ? 'Subir diseño' : 'Subir edición'} · ${h(p.titulo)}<button class="x" data-x>×</button></h2>
+    <label class="drop"><input type="file" style="display:none" data-f ${S.rol === 'editor' ? 'accept="video/*"' : ''}><b>Tocá para elegir el archivo</b><br><small class="mute">Va directo a la carpeta del estudio. Puede pesar lo que sea.</small></label>
+    <div class="prog2" style="display:none"><i></i></div><p class="mute" data-st style="margin:8px 0 0;font-size:13px"></p>
+    <details class="dt"><summary>Prefiero pegar un link de Drive</summary>${F('Link', I('url', '', 'url', 'placeholder="https://drive.google.com/…"'))}<button class="btn sm" data-lk>Guardar link</button></details>
+    ${F('Nota para Pedro (opcional)', I('nota', ''))}
+    <div class="ft"><button class="btn ghost" data-x>Cerrar</button></div>`, { sm: true });
+  $$('[data-x]', ov).forEach(b => b.onclick = () => cerrar(ov));
+  const st = ov.querySelector('[data-st]'), bar = ov.querySelector('.prog2'), barI = bar.querySelector('i');
+  ov.querySelector('[data-f]').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return; bar.style.display = ''; st.textContent = 'Subiendo ' + f.name + '… no cierres esta ventana.';
+    try { const j = await subirAPieza(id, f, tipo, fv(ov, 'nota'), x => { barI.style.width = Math.round(x * 100) + '%'; st.textContent = 'Subiendo… ' + Math.round(x * 100) + '%'; }); tomarResultado(id, j); cerrar(ov); toast('Subido ✓ ' + (S.rol === 'editor' ? 'Pedro ya tiene el aviso.' : '')); render(); }
+    catch (er) { st.textContent = 'No se pudo subir: ' + er.message + '. Probá de nuevo o pegá un link.'; }
+  };
+  ov.querySelector('[data-lk]').onclick = async () => {
+    const url = fv(ov, 'url'); if (!esUrl(url)) { toast('Pegá un link válido', 'err'); return; }
+    try { const j = await api.post({ action: 'archivo', pieza_id: id, tipo, url, nombre: url.split('/').pop().slice(0, 40), nota: fv(ov, 'nota') }); tomarResultado(id, j); cerrar(ov); toast('Link guardado ✓'); render(); } catch (er) { toast(er.message, 'err'); }
+  };
+}
+
 function sugerencias() {
   const out = []; const t = hoy(); const d = new Date();
   const porCliente = {};
@@ -982,15 +1355,16 @@ function sugerencias() {
 function rowPieza(p, conAcciones) {
   const late = atrasada(p); const probs = revisarCopy(p);
   return `<div class="row click" onclick="editarPieza('${p.id}')">
-    <span class="d ${late ? 'bad' : ''}" style="${late ? '' : 'background:' + cliColor(p.cliente_id) + '22'}"><small>${h(fmtF(p.fecha_publica, { weekday: 'short' }) || '—')}</small>${p.fecha_publica ? p.fecha_publica.slice(8) + '/' + p.fecha_publica.slice(5, 7) : 's/f'}</span>
-    <div class="t"><b><span class="cdot" style="--cc:${cliColor(p.cliente_id)}"></span>${h(p.titulo)}</b><small>${h(cliN(p.cliente_id))} · ${h(TIPOS[p.tipo] || p.tipo || '')} · ${h((EST[p.estado] || {}).s || p.estado)}${p.hora ? ' · ' + h(p.hora) : ''}${p.responsable ? ' · ' + h(RESP[p.responsable] || p.responsable) : ''}${probs.length ? ' · <span class="bad">' + probs.length + ' aviso' + (probs.length > 1 ? 's' : '') + '</span>' : ''}</small></div>
+    <span class="d ${late ? 'bad' : ''}" style="${late ? '' : 'background:' + cliColor(p.cliente_id) + '22'}"><small>${h(fmtF(p.fecha_publica, { weekday: 'short' }) || '—')}</small>${p.fecha_publica ? p.fecha_publica.slice(8) + '/' + p.fecha_publica.slice(5, 7) : 'sin fecha'}</span>
+    <div class="t"><b><span class="cdot" style="--cc:${cliColor(p.cliente_id)}"></span>${h(p.titulo)}</b><small>${h(cliN(p.cliente_id))} · ${h(TIPOS[p.tipo] || p.tipo || '')} · ${h((EST[p.estado] || {}).s || p.estado)}${p.hora ? ' · ' + h(p.hora) : ''}${p.responsable ? ' · ' + h(RESP[p.responsable] || p.responsable) : ''}${probs.length ? ' · <span class="bad">revisar copy</span>' : ''}</small></div>
     ${redesHtml(p.redes)}
-    ${conAcciones ? `<div class="bt">${es('paula', 'pedro', 'victoria') ? `<button class="btn xs" title="Copiar copy + hashtags" onclick="event.stopPropagation();copiarCopy('${p.id}')">Copy</button>` : ''}<button class="btn xs pri" onclick="event.stopPropagation();moverPieza('${p.id}')">Mover</button></div>` : ''}
+    ${conAcciones ? `<div class="bt">${es('paula', 'pedro', 'victoria') ? `<button class="btn xs" title="Copiar copy + hashtags" onclick="event.stopPropagation();copiarCopy('${p.id}')">Copy</button>` : ''}<button class="btn xs pri" onclick="event.stopPropagation();moverPieza('${p.id}')">Cambiar paso</button></div>` : ''}
   </div>`;
 }
 function copiarCopy(id) { const p = S.data.piezas.find(x => x.id === id); copiar((p.copy || '') + (p.hashtags ? '\n\n' + p.hashtags : ''), 'Copy + hashtags copiados ✓'); }
 function cambiarEstado(id, estado, sinUndo) {
   const p = S.data.piezas.find(x => x.id === id); if (!p) return;
+  if (estado === 'edicion' && !p.editor && editores().length && p.estado !== 'edicion') return elegirEditor([id], () => cambiarEstado(id, estado, sinUndo));
   const prevEstado = p.estado;
   if (['aprobado', 'programado'].includes(estado)) { const probs = revisarCopy(Object.assign({}, p, { estado })); if (probs.length && !sinUndo) { toast('Antes de ' + (EST[estado] || {}).n.toLowerCase() + ': ' + probs.join(' · '), 'warn'); } }
   const row = { id, estado };
@@ -1006,7 +1380,7 @@ function moverPieza(id) {
   const p = S.data.piezas.find(x => x.id === id); if (!p) return;
   const items = ESTADOS.filter(e => S.rol !== 'daniela' || ['edicion', 'revision_paula', 'revision_pedro'].includes(e.id) || e.id === p.estado).map(e => ({ label: (e.id === p.estado ? '● ' : '') + e.n, on: e.id === p.estado, fn: () => cambiarEstado(id, e.id) }));
   items.push({ label: '📅 Cambiar fecha…', fn: () => pedir('Nueva fecha', F('Fecha', I('fecha', p.fecha_publica, 'date')) + F('Hora', I('hora', p.hora, 'time')), ov => { save('piezas', { id, fecha_publica: fv(ov, 'fecha'), hora: fv(ov, 'hora'), mes: (fv(ov, 'fecha') || S.mes).slice(0, 7) }); render(); }) });
-  hoja('Mover "' + p.titulo + '"', items);
+  hoja('¿En qué paso está "' + p.titulo + '"?', items);
 }
 
 // ─── MI SEMANA ────────────────────────────────────────────────────────────
@@ -1022,8 +1396,8 @@ VFN.semana = function () {
     ${dh.map(x => `<div class="ev st ${x.estado === 'publicada' ? 'pub' : ''}" style="--cc:${cliColor(x.cliente_id)};margin-bottom:4px" onclick="editarHistoria('${x.id}')">◐ ${h(x.titulo || 'Historia')}</div>`).join('')}
     ${!dp.length && !dh.length ? '<div class="mute" style="font-size:12px">—</div>' : ''}</div>`; }).join('')}</div>
   <div class="grid g2" style="margin-top:14px">
-    <div class="card"><h3>En tu cancha esta semana <span class="pill acc sp">${mias.length}</span></h3><div class="list">${sortBy(mias, p => p.fecha_publica || '9').slice(0, 12).map(p => rowPieza(p, true)).join('') || '<div class="empty">Nada.</div>'}</div></div>
-    <div class="card"><h3>Tenés que pedir / reclamar <span class="pill ${pedidos.length ? 'warn' : 'mute'} sp">${pedidos.length}</span></h3><div class="list">${pedidos.map(p => `<div class="row click" onclick="editarPieza('${p.id}')"><span class="d bad"><small>hace</small>${esperando(p)}d</span><div class="t"><b>${h(p.titulo)}</b><small>${h(cliN(p.cliente_id))} · ${h((EST[p.estado] || {}).n)}</small></div>${p.estado === 'cliente' && cli(p.cliente_id).telefono ? `<div class="bt"><a class="btn xs" target="_blank" onclick="event.stopPropagation()" href="${wa(cli(p.cliente_id).telefono, 'Hola! Te recuerdo que tenemos pendiente la aprobación de "' + p.titulo + '" para seguir con la producción. Cualquier duda me decís. Gracias!')}">WA</a></div>` : ''}</div>`).join('') || '<div class="empty">Nadie te debe nada.</div>'}</div></div>
+    <div class="card"><h3>Para hacer esta semana <span class="pill acc sp">${mias.length}</span></h3><div class="list">${sortBy(mias, p => p.fecha_publica || '9').slice(0, 12).map(p => rowPieza(p, true)).join('') || '<div class="empty">Nada.</div>'}</div></div>
+    <div class="card"><h3>Esperando respuesta <span class="pill ${pedidos.length ? 'warn' : 'mute'} sp">${pedidos.length}</span></h3><div class="list">${pedidos.map(p => `<div class="row click" onclick="editarPieza('${p.id}')"><span class="d bad"><small>hace</small>${esperando(p)}d</span><div class="t"><b>${h(p.titulo)}</b><small>${h(cliN(p.cliente_id))} · ${h((EST[p.estado] || {}).n)}</small></div>${p.estado === 'cliente' && cli(p.cliente_id).telefono ? `<div class="bt"><a class="btn xs" target="_blank" onclick="event.stopPropagation()" href="${wa(cli(p.cliente_id).telefono, 'Hola! Te recuerdo que tenemos pendiente la aprobación de "' + p.titulo + '" para seguir con la producción. Cualquier duda me decís. Gracias!')}">WA</a></div>` : ''}</div>`).join('') || '<div class="empty">Nadie te debe nada.</div>'}</div></div>
   </div>`;
 };
 
@@ -1049,7 +1423,7 @@ VFN.tablero = function () {
   <div class="prog" style="margin-bottom:12px"><span>${pub}/${tot} publicadas en ${nombreMes(S.mes, true)}</span><div class="bar"><i style="transform:scaleX(${tot ? pub / tot : 0})"></i></div><span>${tot ? Math.round(pub / tot * 100) : 0}%</span></div>`;
   if (filtroTab.vista === 'lista') {
     return head + `<div class="card"><div class="tw"><table><thead><tr><th>Fecha</th><th>Cliente</th><th>Pieza</th><th>Tipo</th><th>Redes</th><th>Estado</th><th>Resp.</th><th>Avisos</th><th></th></tr></thead><tbody>
-      ${sortBy(pz, p => (p.fecha_publica || '9') + (p.hora || '')).map(p => { const pr = revisarCopy(p); return `<tr class="click" onclick="editarPieza('${p.id}')"><td class="num ${atrasada(p) ? 'bad' : ''}">${h(p.fecha_publica || '—')}${p.hora ? '<br><small class="mute">' + h(p.hora) + '</small>' : ''}</td><td><span class="cdot" style="--cc:${cliColor(p.cliente_id)}"></span>${h(cliN(p.cliente_id))}</td><td><b>${h(p.titulo)}</b></td><td>${h(TIPOS[p.tipo] || '')}</td><td>${redesHtml(p.redes)}</td><td><span class="pill ${['publicado', 'medido'].includes(p.estado) ? 'good' : p.estado === 'aprobado' || p.estado === 'programado' ? 'acc' : 'mute'}">${h((EST[p.estado] || {}).s || p.estado)}</span></td><td>${h(RESP[p.responsable] || '')}</td><td>${pr.length ? '<span class="bad">' + pr.length + '</span>' : '✓'}</td><td><button class="btn xs" onclick="event.stopPropagation();moverPieza('${p.id}')">Mover</button></td></tr>`; }).join('') || '<tr><td colspan="9" class="empty">Sin piezas con estos filtros.</td></tr>'}
+      ${sortBy(pz, p => (p.fecha_publica || '9') + (p.hora || '')).map(p => { const pr = revisarCopy(p); return `<tr class="click" onclick="editarPieza('${p.id}')"><td class="num ${atrasada(p) ? 'bad' : ''}">${h(p.fecha_publica || '—')}${p.hora ? '<br><small class="mute">' + h(p.hora) + '</small>' : ''}</td><td><span class="cdot" style="--cc:${cliColor(p.cliente_id)}"></span>${h(cliN(p.cliente_id))}</td><td><b>${h(p.titulo)}</b></td><td>${h(TIPOS[p.tipo] || '')}</td><td>${redesHtml(p.redes)}</td><td><span class="pill ${['publicado', 'medido'].includes(p.estado) ? 'good' : p.estado === 'aprobado' || p.estado === 'programado' ? 'acc' : 'mute'}">${h((EST[p.estado] || {}).s || p.estado)}</span></td><td>${h(RESP[p.responsable] || '')}</td><td>${pr.length ? '<span class="bad">' + pr.length + '</span>' : '✓'}</td><td><button class="btn xs" onclick="event.stopPropagation();moverPieza('${p.id}')">Cambiar paso</button></td></tr>`; }).join('') || '<tr><td colspan="9" class="empty">Sin piezas con estos filtros.</td></tr>'}
     </tbody></table></div></div>`;
   }
   const cols = S.rol === 'daniela' ? ESTADOS.filter(e => ['idea', 'crear', 'produccion', 'edicion', 'revision_paula', 'revision_pedro', 'cliente', 'aprobado'].includes(e.id)) : ESTADOS;
@@ -1065,7 +1439,7 @@ VFN.tablero = function () {
 function cardPieza(p) {
   const late = atrasada(p); const esp = esperando(p); const probs = revisarCopy(p); const nArch = S.data.archivos.filter(a => a.pieza_id === p.id).length;
   return `<div class="pc" draggable="true" style="--cc:${cliColor(p.cliente_id)}" ondragstart="dragStart(event,'${p.id}')" ondragend="this.classList.remove('drag')" onclick="editarPieza('${p.id}')">
-    <button class="mv" title="Mover" onclick="event.stopPropagation();moverPieza('${p.id}')">⋯</button>
+    <button class="mv" title="Cambiar paso" onclick="event.stopPropagation();moverPieza('${p.id}')">⋯</button>
     ${p.portada_url && esUrl(p.portada_url) ? `<img class="img" src="${h(driveView(p.portada_url))}" alt="" loading="lazy" onerror="this.remove()">` : ''}
     <b>${h(p.titulo)}</b>
     <div class="mt"><span style="color:${cliColor(p.cliente_id)};font-weight:700">${h(cliN(p.cliente_id).split(' ').pop())}</span>· ${h(TIPOS[p.tipo] || p.tipo || '')} ${redesHtml(p.redes)}${p.area && p.area !== 'redes' ? ' · <span class="pill lilac">' + h(AREAS[p.area]) + '</span>' : ''}</div>
@@ -1078,69 +1452,101 @@ function dragOver(e) { e.preventDefault(); e.currentTarget.classList.add('over')
 function dropEst(e, est) { e.preventDefault(); e.currentTarget.classList.remove('over'); const id = dragId || e.dataTransfer.getData('text/plain'); dragId = null; if (id && !id.startsWith('h_')) cambiarEstado(id, est); }
 function dropFecha(e, fecha) { e.preventDefault(); e.currentTarget.classList.remove('over'); const id = dragId || e.dataTransfer.getData('text/plain'); dragId = null; if (!id) return; if (id.startsWith('h_')) save('historias', { id, fecha }, true); else save('piezas', { id, fecha_publica: fecha, mes: fecha.slice(0, 7) }, true); render(); }
 
-// ─── FICHA DE PIEZA ───────────────────────────────────────────────────────
+// ─── FICHA DE PIEZA (ordenada por bloques, lo raro va plegado) ────────────
+function metricoolHtml(p) {
+  if (!p.id) return '';
+  const st = p.metricool; const f = faltaParaMetricool(p);
+  if (st === 'cola') return `<div class="banner info" style="margin-bottom:10px">📤 En cola para Metricool: se programa sola en menos de 1 hora. <button class="btn xs" onclick="sacarCola('${p.id}')">Sacar de la cola</button></div>`;
+  if (st === 'ok') return `<div class="banner good" style="margin-bottom:10px">✓ Programada en Metricool${esUrl(p.metricool_info) ? ` · <a href="${h(p.metricool_info)}" target="_blank" rel="noopener">verla en Metricool ↗</a>` : ''}</div>`;
+  if (st === 'error') return `<div class="banner" style="margin-bottom:10px">No se pudo programar: ${h(p.metricool_info || '')} <button class="btn xs" onclick="cerrarTodo();mandarMetricool(['${p.id}'])">Reintentar</button></div>`;
+  if (p.estado === 'aprobado') return f.length ? `<div class="banner" style="margin-bottom:10px">Para mandarla a Metricool falta: ${h(f.join(', '))}.</div>` : `<div class="banner info" style="margin-bottom:10px">Lista para Metricool. <button class="btn xs pri" onclick="cerrarTodo();mandarMetricool(['${p.id}'])">Mandar a Metricool</button></div>`;
+  return '';
+}
+function sacarCola(id) { save('piezas', { id, metricool: '', metricool_info: '' }); cerrarTodo(); render(); }
 function editarPieza(id, pre) {
+  if (S.rol === 'editor') return verGuion(id);
   const p = id ? S.data.piezas.find(x => x.id === id) : Object.assign({ cliente_id: S.cliente !== 'all' ? S.cliente : (clientesActivos()[0] || {}).id, mes: S.mes, estado: 'idea', tipo: 'reel', area: 'redes', redes: 'ig,tt', responsable: 'victoria', hora: '' }, pre || {});
   if (!p) return;
   const soloLectura = S.rol === 'daniela' && id;
   const camp = Object.fromEntries(S.data.campanas.filter(c => c.cliente_id === p.cliente_id).map(c => [c.id, c.mes + ' · ' + c.nombre]));
   const probs = id ? revisarCopy(p) : []; const hs = histArr(p); const archs = sortBy(S.data.archivos.filter(a => a.pieza_id === id), a => a.created);
   const pasos = ESTADOS.map(e => `<i class="${e.id === p.estado ? 'now' : hs.some(x => x.e === e.id) ? 'on' : ''}" title="${h(e.n)}"></i>`).join('');
+  const quedan = S._cola && S._cola.length ? S._cola.length : 0;
+  const edOpts = Object.fromEntries([['', 'Sin asignar'], ...editores().map(e => [e.id, e.nombre])]); if (p.editor && !edOpts[p.editor]) edOpts[p.editor] = editorN(p.editor);
+  const abreGuion = !id || ['idea', 'crear'].includes(p.estado) || (S.rol === 'victoria') || soloLectura;
   const ov = modal(`
-    <h2>${id ? h(p.titulo) : 'Nueva pieza'} ${id ? `<span class="pill mute">${h(cliN(p.cliente_id))}</span><span class="pill acc">${h((EST[p.estado] || {}).n)}</span>` : ''}<button class="x" data-x>×</button></h2>
-    ${id ? `<div class="step">${pasos}<span>${hs.length ? 'Último cambio ' + h(hace(hs[hs.length - 1].ts)) + ' por ' + h(NOMBRES[hs[hs.length - 1].por] || hs[hs.length - 1].por.replace('cliente:', '')) : ''}</span></div>` : ''}
+    <h2>${id ? h(p.titulo) : 'Nueva pieza'} ${id ? `<span class="pill mute">${h(cliN(p.cliente_id))}</span><span class="pill acc">${h((EST[p.estado] || {}).n)}</span>` : ''}${quedan ? `<span class="pill">quedan ${quedan}</span>` : ''}<button class="x" data-x>×</button></h2>
+    ${id ? `<div class="step">${pasos}<span>${hs.length ? 'Último cambio ' + h(hace(hs[hs.length - 1].ts)) + ' por ' + h(quien(hs[hs.length - 1].por)) : ''}</span></div>` : ''}
+    ${p.cambios_abiertos === '1' && p.cambios ? `<div class="banner" style="margin-bottom:10px"><b>Te pidieron cambios:</b> ${h(ultimoCambio(p))}</div>` : ''}
     ${probs.length ? `<div style="margin-bottom:10px">${probs.map(x => `<span class="flag">⚠ ${h(x)}</span>`).join('')}</div>` : ''}
     ${p.comentario_cliente ? `<div class="banner" style="margin-bottom:10px"><b>El cliente pidió cambios:</b> ${h(p.comentario_cliente)}</div>` : ''}
-    <div class="fr">${F('Cliente', SEL('cliente_id', selCliOpts(), p.cliente_id))}${F('Tipo', SEL('tipo', TIPOS, p.tipo))}${F('Área', SEL('area', AREAS, p.area || 'redes'))}${F('Estado', SEL('estado', Object.fromEntries(ESTADOS.map(e => [e.id, e.n])), p.estado))}</div>
     <div class="fr one">${F('Título', I('titulo', p.titulo, 'text', 'autofocus placeholder="Ej: Reel 03 · Cómo elegir deshumidificador"'))}</div>
-    <div class="fr">${F('Redes', CKS('redes', REDES, p.redes))}${F('Responsable ahora', SEL('responsable', RESP, p.responsable))}</div>
-    <div class="fr">${F('Fecha de publicación', I('fecha_publica', p.fecha_publica, 'date'))}${F('Hora', I('hora', p.hora, 'time'))}${F('Mes del plan', I('mes', p.mes || (p.fecha_publica || '').slice(0, 7), 'month'))}${F('Prioridad', SEL('prioridad', PRIO, p.prioridad || 'media'))}</div>
-    <div class="fr one">${F('Copy (descripción para publicar)', T('copy', p.copy, 5))}</div>
-    <div class="fr one">${F('Hashtags', T('hashtags', p.hashtags, 2))}</div>
-    <div class="fr">${F('Link al archivo final', I('archivo_url', p.archivo_url, 'url', 'placeholder="https://"'))}${F('Portada', I('portada_url', p.portada_url, 'url', 'placeholder="https://"'))}</div>
-    <div class="fr">${F('Creador/a', I('creador', p.creador))}${F('Editor/a', I('editor', p.editor))}${F('Campaña', SEL('campana_id', camp, p.campana_id, 'Sin campaña'))}${F('Link publicado', I('link_publicado', p.link_publicado, 'url'))}</div>
-    <div class="fr one">${F('Notas internas / devoluciones', T('notas', p.notas, 3))}</div>
-    ${id ? `<div class="card" style="padding:12px 14px;margin:4px 0 10px"><h3>Archivos de la pieza <span class="pill mute">${archs.length}</span><label class="btn xs sp">Subir archivo<input type="file" style="display:none" data-upa></label><button class="btn xs" data-link>Pegar link</button></h3>
-      <div class="files" id="files">${archs.map(a => `<div class="row"><span class="d">${h(TIPO_ARCHIVO[a.tipo] || a.tipo)} v${h(a.version)}</span><div class="t"><b><a href="${h(a.url)}" target="_blank" rel="noopener">${h(a.nombre || a.url)}</a></b><small>${h(NOMBRES[a.por] || a.por)} · ${h(hace(a.created))}${a.nota ? ' · ' + h(a.nota) : ''}</small></div></div>`).join('') || '<div class="empty" style="padding:8px">Todavía sin archivos. Subí el crudo, el editado, la portada o el diseño.</div>'}</div></div>` : ''}
-    <div class="ft"><div class="l">${id ? `${es('paula', 'pedro') ? '<button class="btn sm ghost danger" data-del>Borrar</button>' : ''}${es('paula', 'pedro', 'victoria') ? '<button class="btn sm" data-dup>Duplicar</button><button class="btn sm" data-copy>Copiar copy</button>' : ''}${es('paula', 'pedro') ? '<button class="btn sm" data-mc>Para Metricool</button>' : ''}<button class="btn sm" data-mover>Mover…</button>` : ''}</div><button class="btn ghost" data-x>Cancelar</button><button class="btn pri" data-ok>Guardar</button></div>`);
-  $$('[data-x]', ov).forEach(b => b.onclick = () => cerrar(ov));
+    <div class="fr">${F('Cliente', SEL('cliente_id', selCliOpts(), p.cliente_id))}${F('Tipo', SEL('tipo', TIPOS, p.tipo))}${F('¿En qué paso está?', SEL('estado', Object.fromEntries(ESTADOS.map(e => [e.id, e.n])), p.estado))}</div>
+    <div class="fr">${F('Día que sale', I('fecha_publica', p.fecha_publica, 'date'))}${F('Hora', I('hora', p.hora, 'time'))}${F('Redes', CKS('redes', REDES, p.redes))}</div>
+    <details class="dt" ${abreGuion ? 'open' : ''}><summary>Guion y texto</summary>
+      <div class="fr one">${F('Guion (qué se dice y qué se muestra; lo ven los creadores y el editor)', T('guion', p.guion, 6))}</div>
+      <div class="fr one">${F('Copy (el texto que se publica)', T('copy', p.copy, 5))}</div>
+      <div class="fr one">${F('Hashtags', T('hashtags', p.hashtags, 2))}</div>
+    </details>
+    <details class="dt" ${['produccion', 'edicion'].includes(p.estado) ? 'open' : ''}><summary>Quién lo hace</summary>
+      <div class="fr">${F('Lo tiene ahora', SEL('responsable', RESP, p.responsable))}${F('Creador/a', I('creador', p.creador))}${F('Editor/a', SEL('editor', edOpts, p.editor || ''))}${F('Entrega de la edición', I('entrega', p.entrega, 'date'))}</div>
+    </details>
+    ${id ? `<div class="card" style="padding:12px 14px;margin:8px 0 10px"><h3>Archivos <span class="pill mute">${archs.length}</span><label class="btn xs sp">Subir archivo<input type="file" style="display:none" data-upa></label><button class="btn xs" data-link>Pegar link</button></h3>
+      <div class="files" id="files">${archs.map(a => `<div class="row"><span class="d">${h(TIPO_ARCHIVO[a.tipo] || a.tipo)}<small>v${h(a.version)}</small></span><div class="t"><b><a href="${h(a.url)}" target="_blank" rel="noopener">${h(a.nombre || a.url)}</a></b><small>${h(quien(a.por))} · ${h(hace(a.created))}${a.nota ? ' · ' + h(a.nota) : ''}</small></div></div>`).join('') || '<div class="empty" style="padding:8px">Todavía sin archivos. Subí el crudo, el editado, la portada o el diseño.</div>'}</div></div>` : ''}
+    <details class="dt" ${['aprobado', 'programado'].includes(p.estado) || p.metricool ? 'open' : ''}><summary>Publicación</summary>
+      ${metricoolHtml(p)}
+      <div class="fr">${F('Link al archivo final', I('archivo_url', p.archivo_url, 'url', 'placeholder="https://"'))}${F('Portada', I('portada_url', p.portada_url, 'url', 'placeholder="https://"'))}${F('Link publicado', I('link_publicado', p.link_publicado, 'url'))}</div>
+    </details>
+    <details class="dt"><summary>Más datos</summary>
+      <div class="fr">${F('Área', SEL('area', AREAS, p.area || 'redes'))}${F('Mes del plan', I('mes', p.mes || (p.fecha_publica || '').slice(0, 7), 'month'))}${F('Prioridad', SEL('prioridad', PRIO, p.prioridad || 'media'))}${F('Campaña', SEL('campana_id', camp, p.campana_id, 'Sin campaña'))}</div>
+      <div class="fr one">${F('Notas internas', T('notas', p.notas, 3))}</div>
+      ${p.cambios ? `<div class="fr one"><label class="f"><span>Historial de cambios pedidos</span><div class="guion" style="font-size:13px">${h(p.cambios)}</div></label></div>` : ''}
+    </details>
+    <div class="ft"><div class="l">${id ? `${es('paula', 'pedro') ? '<button class="btn sm ghost danger" data-del>Borrar</button>' : ''}${es('paula', 'pedro', 'victoria') ? '<button class="btn sm" data-dup>Duplicar</button><button class="btn sm" data-copy>Copiar copy</button>' : ''}${es('paula', 'pedro') && ['revision_pedro', 'revision_paula'].includes(p.estado) ? '<button class="btn sm" data-rev>Revisar</button>' : ''}${soloLectura ? '' : '<button class="btn sm" data-mover>Cambiar paso…</button>'}` : ''}</div>${soloLectura ? `<button class="btn" data-sub>Subir diseño</button><button class="btn pri" data-ok>${quedan ? 'Siguiente' : 'Cerrar'}</button>` : `<button class="btn ghost" data-x>Cancelar</button><button class="btn pri" data-ok>${quedan ? 'Guardar y seguir' : 'Guardar'}</button>`}</div>`);
+  $$('[data-x]', ov).forEach(b => b.onclick = () => { S._cola = null; cerrar(ov); });
   if (soloLectura) $$('input,select,textarea', ov).forEach(e => { if (!e.hasAttribute('data-upa')) e.disabled = true; });
+  const siguiente = () => { if (S._cola && S._cola.length) { const nx = S._cola.shift(); setTimeout(() => editarPieza(nx), 60); } else S._cola = null; };
   ov.querySelector('[data-ok]').onclick = () => {
-    if (soloLectura) return cerrar(ov);
+    if (soloLectura) { cerrar(ov); siguiente(); return; }
     const row = { id: p.id };
-    ['cliente_id', 'tipo', 'area', 'estado', 'titulo', 'responsable', 'fecha_publica', 'hora', 'mes', 'prioridad', 'copy', 'hashtags', 'archivo_url', 'portada_url', 'creador', 'editor', 'campana_id', 'link_publicado', 'notas'].forEach(k => row[k] = fv(ov, k));
+    ['cliente_id', 'tipo', 'area', 'estado', 'titulo', 'responsable', 'fecha_publica', 'hora', 'mes', 'prioridad', 'guion', 'copy', 'hashtags', 'archivo_url', 'portada_url', 'creador', 'editor', 'entrega', 'campana_id', 'link_publicado', 'notas'].forEach(k => row[k] = fv(ov, k));
     row.redes = fvCks(ov, 'redes');
     if (!row.titulo) { toast('Falta el título', 'err'); return; }
     if (!row.mes) row.mes = (row.fecha_publica || S.mes).slice(0, 7);
     if (row.estado === 'publicado' && !p.publicado_el) row.publicado_el = hoy();
     if (row.estado === 'cliente' && p.estado !== 'cliente') { row.visible_cliente = '1'; if (!p.enviado_cliente) row.enviado_cliente = hoy(); }
+    if (row.estado === 'edicion' && row.editor) row.responsable = 'editor';
+    if (p.cambios_abiertos === '1' && S.rol === 'victoria' && row.estado === 'crear') { /* sigue abierto hasta que lo pase de paso */ }
+    if (p.cambios_abiertos === '1' && row.estado !== p.estado) row.cambios_abiertos = '';
+    if (p.metricool === 'cola' && (row.fecha_publica !== p.fecha_publica || row.hora !== p.hora || row.copy !== p.copy)) toast('Ojo: ya estaba en cola para Metricool, se programa con estos cambios', 'warn');
     const pr = revisarCopy(Object.assign({}, p, row)); if (pr.length && ['aprobado', 'programado', 'cliente'].includes(row.estado)) toast('Avisos: ' + pr.join(' · '), 'warn');
-    save('piezas', row); cerrar(ov); render();
+    if (row.estado === 'edicion' && !row.editor && p.estado !== 'edicion' && editores().length) { save('piezas', Object.assign(row, { estado: p.estado }), true); cerrar(ov); elegirEditor([p.id || row.id], () => { cambiarEstado(p.id || row.id, 'edicion', true); render(); }); return; }
+    save('piezas', row); cerrar(ov); render(); siguiente();
   };
+  const sb = ov.querySelector('[data-sub]'); if (sb) sb.onclick = () => { cerrar(ov); subirEdicion(id); };
   if (id) {
     const up = ov.querySelector('[data-upa]'); if (up) up.onchange = () => subirArchivoPieza(id, up.files[0], ov);
     const lk = ov.querySelector('[data-link]'); if (lk) lk.onclick = () => pedir('Link de archivo', F('Tipo', SEL('tipo', TIPO_ARCHIVO, 'final')) + F('Link', I('url', '', 'url', 'autofocus placeholder="https://drive.google.com/…"')) + F('Nota', I('nota', '')), o2 => { if (!esUrl(fv(o2, 'url'))) { toast('Pegá un link válido', 'err'); return false; } registrarArchivo(id, { tipo: fv(o2, 'tipo'), url: fv(o2, 'url'), nombre: fv(o2, 'url').split('/').pop().slice(0, 40), nota: fv(o2, 'nota') }, ov); });
     const d = ov.querySelector('[data-del]'); if (d) d.onclick = () => confirmar('¿Borrar esta pieza? No se puede deshacer.', () => { del('piezas', id); cerrar(ov); render(); toast('Pieza borrada'); });
-    const du = ov.querySelector('[data-dup]'); if (du) du.onclick = () => { const c = Object.assign({}, p, { id: '', titulo: p.titulo + ' (copia)', estado: 'idea', publicado_el: '', link_publicado: '', enviado_cliente: '', aprobado_cliente: '', en_metricool: '', hist: '', comentario_cliente: '', decision_cliente: '', visible_cliente: '' }); delete c.created; delete c.updated; save('piezas', c); cerrar(ov); render(); };
+    const du = ov.querySelector('[data-dup]'); if (du) du.onclick = () => { const c = Object.assign({}, p, { id: '', titulo: p.titulo + ' (copia)', estado: 'idea', publicado_el: '', link_publicado: '', enviado_cliente: '', aprobado_cliente: '', en_metricool: '', metricool: '', metricool_info: '', hist: '', comentario_cliente: '', decision_cliente: '', visible_cliente: '', cambios: '', cambios_abiertos: '', entregado: '' }); delete c.created; delete c.updated; save('piezas', c); cerrar(ov); render(); };
     const cp = ov.querySelector('[data-copy]'); if (cp) cp.onclick = () => copiarCopy(id);
-    const mc = ov.querySelector('[data-mc]'); if (mc) mc.onclick = () => paraMetricool(id);
-    ov.querySelector('[data-mover]').onclick = () => { cerrar(ov); moverPieza(id); };
+    const rv = ov.querySelector('[data-rev]'); if (rv) rv.onclick = () => { cerrar(ov); revisarCola([id]); };
+    const mv = ov.querySelector('[data-mover]'); if (mv) mv.onclick = () => { cerrar(ov); moverPieza(id); };
   }
 }
 async function subirArchivoPieza(piezaId, file, ov) {
   if (!file) return;
   const tipo = await new Promise(res => hoja('¿Qué es este archivo?', Object.entries(TIPO_ARCHIVO).map(([k, v]) => ({ label: v, fn: () => res(k) }))));
-  toast('Subiendo…', 'warn');
+  toast('Subiendo… no cierres la ventana', 'warn');
   try {
-    if (file.size > 25 * 1024 * 1024) throw new Error('Pesa más de 25 MB: subilo a Drive y pegá el link.');
-    const j = await api.post({ action: 'archivo', pieza_id: piezaId, tipo, name: file.name, mime: file.type, base64: await leerArchivo(file) });
-    S.data.archivos.push(j.archivo); const p = S.data.piezas.find(x => x.id === piezaId);
-    if (p) { if (['final', 'editado', 'diseno'].includes(tipo)) p.archivo_url = j.archivo.url; if (tipo === 'portada' && !p.portada_url) p.portada_url = j.archivo.url; if (j.estado && j.estado !== p.estado) { p.estado = j.estado; toast('Archivo subido · la pieza pasó a ' + ((EST[j.estado] || {}).n || j.estado) + ' ✓'); } else toast('Archivo subido ✓'); }
+    const j = await subirAPieza(piezaId, file, tipo, '', x => { $('#toastMsg').textContent = 'Subiendo… ' + Math.round(x * 100) + '%'; });
+    const prev = (S.data.piezas.find(x => x.id === piezaId) || {}).estado; tomarResultado(piezaId, j);
+    toast(j.estado && j.estado !== prev ? 'Archivo subido · la pieza pasó a ' + ((EST[j.estado] || {}).n || j.estado) + ' ✓' : 'Archivo subido ✓');
     cerrar(ov); editarPieza(piezaId); render();
   } catch (e) { toast(e.message, 'err'); }
 }
 async function registrarArchivo(piezaId, data, ov) {
-  try { const j = await api.post(Object.assign({ action: 'archivo', pieza_id: piezaId }, data)); S.data.archivos.push(j.archivo); const p = S.data.piezas.find(x => x.id === piezaId); if (p && j.estado && j.estado !== p.estado) p.estado = j.estado; if (p && ['final', 'editado', 'diseno'].includes(data.tipo)) p.archivo_url = data.url; toast('Link guardado ✓'); cerrar(ov); editarPieza(piezaId); render(); } catch (e) { toast(e.message, 'err'); }
+  try { const j = await api.post(Object.assign({ action: 'archivo', pieza_id: piezaId }, data)); tomarResultado(piezaId, j); toast('Link guardado ✓'); cerrar(ov); editarPieza(piezaId); render(); } catch (e) { toast(e.message, 'err'); }
 }
 function paraMetricool(id) {
   const p = S.data.piezas.find(x => x.id === id); const c = cli(p.cliente_id);
@@ -1401,12 +1807,12 @@ function editarCliente(id) {
     <div class="fr">${F('Contacto', I('contacto', c.contacto))}${F('WhatsApp del contacto', I('telefono', c.telefono, 'tel', 'placeholder="549..."'))}${F('Grupo de WhatsApp (link)', I('grupo_whatsapp', c.grupo_whatsapp, 'url'))}</div>
     <div class="fr">${F('Tono de voz', T('tono', c.tono, 2))}${F('Qué NO se dice / reglas', T('no_decir', c.no_decir, 2))}</div>
     <div class="fr">${F('Horarios (ej: Reels 18:00 · historias 12:00 · fines de semana)', I('horarios', c.horarios))}${F('Creadores', I('creadores', c.creadores))}${F('Editores', I('editores', c.editores))}</div>
-    <div class="fr">${F('Drive', I('drive', c.drive, 'url'))}${F('Canva', I('canva', c.canva, 'url'))}${F('Metricool (marca)', I('metricool', c.metricool, 'url'))}${F('Trello', I('trello', c.trello, 'url'))}</div>
+    <div class="fr">${F('Drive', I('drive', c.drive, 'url'))}${F('Canva', I('canva', c.canva, 'url'))}${F('Metricool: número de marca (blogId)', I('metricool_id', c.metricool_id, 'text', 'inputmode="numeric" placeholder="ej: 8411769"'))}${F('Trello', I('trello', c.trello, 'url'))}</div>
     ${es('pedro') ? `<div class="fr">${F('PIN del panel del cliente (5 o 6 dígitos, distinto a los del equipo)', I('pin', c.pin, 'text', 'inputmode="numeric" maxlength="8"'))}${F('Mail del cliente (para avisos)', I('email', c.email, 'email'))}</div>` : ''}
     <div class="fr one">${F('Notas', T('notas', c.notas, 3))}</div>
     <div class="ft"><button class="btn ghost" data-x>Cancelar</button><button class="btn pri" data-ok>Guardar</button></div>`);
   $$('[data-x]', ov).forEach(b => b.onclick = () => cerrar(ov));
-  ov.querySelector('[data-ok]').onclick = () => { const row = {}; ['id', 'nombre', 'color', 'activo', 'plan', 'instagram', 'tiktok', 'youtube', 'facebook', 'contacto', 'telefono', 'grupo_whatsapp', 'tono', 'no_decir', 'horarios', 'creadores', 'editores', 'drive', 'canva', 'metricool', 'trello', 'notas'].forEach(k => row[k] = fv(ov, k)); if (es('pedro')) { row.pin = fv(ov, 'pin'); row.email = fv(ov, 'email'); if (row.pin && !/^\d{5,6}$/.test(row.pin)) return toast('El PIN del cliente debe tener 5 o 6 dígitos', 'err'); } if (!row.nombre) return toast('Falta el nombre', 'err'); row.id = (row.id || row.nombre).toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 20); save('clientes', row); cerrar(ov); renderTop(); render(); };
+  ov.querySelector('[data-ok]').onclick = () => { const row = {}; ['id', 'nombre', 'color', 'activo', 'plan', 'instagram', 'tiktok', 'youtube', 'facebook', 'contacto', 'telefono', 'grupo_whatsapp', 'tono', 'no_decir', 'horarios', 'creadores', 'editores', 'drive', 'canva', 'metricool_id', 'trello', 'notas'].forEach(k => row[k] = fv(ov, k)); row.metricool_id = String(row.metricool_id || '').replace(/\D/g, ''); if (es('pedro')) { row.pin = fv(ov, 'pin'); row.email = fv(ov, 'email'); if (row.pin && !/^\d{5,6}$/.test(row.pin)) return toast('El PIN del cliente debe tener 5 o 6 dígitos', 'err'); } if (!row.nombre) return toast('Falta el nombre', 'err'); row.id = (row.id || row.nombre).toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 20); save('clientes', row); cerrar(ov); renderTop(); render(); };
 }
 
 // ─── RESULTADOS ───────────────────────────────────────────────────────────
@@ -1535,13 +1941,14 @@ function editarTarea(id, pre) {
 function tareasDelCiclo() {
   const m = S.mes; const [y, mm] = m.split('-').map(Number); const d = n => fechaISO(new Date(y, mm - 1, n)); const base = [];
   clientesActivos().filter(c => esSel(c.id)).forEach(c => {
-    base.push({ texto: `${c.nombre}: confirmar que Victoria cargó todo el contenido del mes que viene`, vence: d(7), tipo: 'revision', cliente_id: c.id, prioridad: 'alta' });
+    const sig = mesSig(m, 1);
+    base.push({ texto: `${c.nombre}: confirmar que Victoria cargó todo el contenido del mes que viene`, vence: d(7), tipo: 'revision', cliente_id: c.id, prioridad: 'alta', regla: 'cargado|' + c.id + '|' + sig });
     base.push({ texto: `${c.nombre}: enviar plan al cliente y pedir devoluciones`, vence: d(9), tipo: 'mensaje', cliente_id: c.id, a_quien: c.contacto || 'cliente', prioridad: 'alta' });
     base.push({ texto: `${c.nombre}: coordinar grabación con creadores (${c.creadores || 'creadores'})`, vence: d(11), tipo: 'mensaje', cliente_id: c.id, a_quien: c.creadores, prioridad: 'media' });
-    base.push({ texto: `${c.nombre}: enviar material crudo a edición (${c.editores || 'editores'})`, vence: d(16), tipo: 'mensaje', cliente_id: c.id, a_quien: c.editores, prioridad: 'media' });
-    base.push({ texto: `${c.nombre}: poner fecha y hora a cada pieza e historia del mes que viene`, vence: d(24), tipo: 'otro', cliente_id: c.id, prioridad: 'alta' });
+    base.push({ texto: `${c.nombre}: pasar a Editando los videos con material y elegir editor`, vence: d(16), tipo: 'otro', cliente_id: c.id, prioridad: 'media' });
+    base.push({ texto: `${c.nombre}: poner fecha y hora a cada pieza e historia del mes que viene`, vence: d(24), tipo: 'otro', cliente_id: c.id, prioridad: 'alta', regla: 'fechas|' + c.id + '|' + sig });
     base.push({ texto: `${c.nombre}: preparar página de resultados para la reunión mensual`, vence: d(24), tipo: 'reunion', cliente_id: c.id, prioridad: 'alta' });
-    base.push({ texto: `${c.nombre}: programar el mes que viene`, vence: d(27), tipo: 'publicar', cliente_id: c.id, prioridad: 'alta' });
+    base.push({ texto: `${c.nombre}: programar el mes que viene`, vence: d(27), tipo: 'publicar', cliente_id: c.id, prioridad: 'alta', regla: 'programar|' + c.id + '|' + sig });
   });
   base.push({ texto: 'Status semanal a Pedro', vence: d(5), tipo: 'mensaje', a_quien: 'Pedro', repetir: 'semanal', prioridad: 'media' });
   if (S.rol === 'paula') base.push({ texto: 'Cargar la factura del mes en el panel', vence: d(new Date(y, mm, 0).getDate() - 2), tipo: 'otro', prioridad: 'alta' });
@@ -1602,7 +2009,7 @@ VFN.bandeja = function () {
   const entregadas = sortBy(S.data.piezas.filter(p => S.data.archivos.some(a => a.pieza_id === p.id && a.por === 'daniela')), p => p.updated || '', true).slice(0, 15);
   return `<div class="hh">Hola, <em>Daniela</em>. Tenés <em>${mias.length}</em> piezas para diseñar.</div>
   <div class="banner info">Cómo funciona: abrís la pieza, leés el brief y las reglas del cliente, y cuando el diseño está listo tocás <b>Subir archivo → Diseño</b>. Lo de redes pasa a revisión de Paula; lo de Mercado Libre o tienda pasa directo a Pedro. No hace falta que avises por WhatsApp: el aviso sale solo.</div>
-  <div class="grid g21"><div class="card"><h3>Para diseñar <span class="pill acc sp">${mias.length}</span></h3><div class="list">${mias.map(p => `<div class="row click" onclick="editarPieza('${p.id}')"><span class="d" style="background:${cliColor(p.cliente_id)}22"><small>${h(fmtF(p.fecha_publica, { weekday: 'short' }) || '—')}</small>${p.fecha_publica ? p.fecha_publica.slice(8) + '/' + p.fecha_publica.slice(5, 7) : 's/f'}</span><div class="t"><b>${h(p.titulo)}</b><small>${h(cliN(p.cliente_id))} · ${h(TIPOS[p.tipo] || '')} · ${h(AREAS[p.area || 'redes'])}${p.notas ? ' · ' + h(p.notas.slice(0, 60)) : ''}</small></div><div class="bt"><button class="btn xs pri" onclick="event.stopPropagation();editarPieza('${p.id}')">Abrir</button></div></div>`).join('') || '<div class="empty">Nada pendiente. 🙌</div>'}</div></div>
+  <div class="grid g21"><div class="card"><h3>Para diseñar <span class="pill acc sp">${mias.length}</span></h3><div class="list">${mias.map(p => `<div class="row click" onclick="editarPieza('${p.id}')"><span class="d" style="background:${cliColor(p.cliente_id)}22"><small>${h(fmtF(p.fecha_publica, { weekday: 'short' }) || '—')}</small>${p.fecha_publica ? p.fecha_publica.slice(8) + '/' + p.fecha_publica.slice(5, 7) : 'sin fecha'}</span><div class="t"><b>${h(p.titulo)}</b><small>${h(cliN(p.cliente_id))} · ${h(TIPOS[p.tipo] || '')} · ${h(AREAS[p.area || 'redes'])}${p.notas ? ' · ' + h(p.notas.slice(0, 60)) : ''}</small></div><div class="bt"><button class="btn xs pri" onclick="event.stopPropagation();editarPieza('${p.id}')">Abrir</button></div></div>`).join('') || '<div class="empty">Nada pendiente. 🙌</div>'}</div></div>
   <div><div class="card"><h3>Reglas rápidas por cliente</h3>${clientesActivos().map(c => `<p style="margin:0 0 10px;font-size:13.5px"><b><span class="cdot" style="--cc:${h(c.color)}"></span>${h(c.nombre)}</b><br><span class="mute">${h(c.no_decir || 'Sin reglas cargadas')}${c.canva ? ` · <a href="${h(c.canva)}" target="_blank">Canva</a>` : ''}${c.drive ? ` · <a href="${h(c.drive)}" target="_blank">Drive</a>` : ''}</span></p>`).join('')}</div>
   <div class="card" style="margin-top:14px"><h3>Entregadas</h3><div class="list">${entregadas.map(p => `<div class="row click" onclick="editarPieza('${p.id}')"><div class="t"><b>${h(p.titulo)}</b><small>${h(cliN(p.cliente_id))} · ${h((EST[p.estado] || {}).n)}</small></div></div>`).join('') || '<div class="empty">Todavía nada.</div>'}</div></div></div></div>`;
 };
@@ -1644,7 +2051,7 @@ VFN.plan = function () {
   const camp = S.data.campanas.find(k => k.cliente_id === S.cliente_id && k.mes === S.mes);
   return `${camp ? `<div class="card tint tint-l" style="margin-bottom:14px"><h3>Campaña del mes</h3><div style="font-family:var(--display);font-size:22px;font-weight:600">${h(camp.nombre)}</div><p style="margin:6px 0 0;color:var(--mute)">${h(camp.objetivo || '')}${camp.kpi ? ' · KPI: ' + h(camp.kpi) : ''}</p></div>` : ''}
   <div class="tl" style="margin-bottom:14px"><div><b>${pz.length}</b>publicaciones</div><div><b>${pz.filter(p => ['publicado', 'medido'].includes(p.estado)).length}</b>ya publicadas</div><div><b>${pz.filter(p => p.estado === 'cliente').length}</b>para aprobar</div><div><b>${hs.length}</b>historias</div></div>
-  <div class="card"><div class="list">${pz.map(p => `<div class="row click" onclick="verPiezaCliente('${p.id}')"><span class="d"><small>${h(fmtF(p.fecha_publica, { weekday: 'short' }) || '—')}</small>${p.fecha_publica ? p.fecha_publica.slice(8) + '/' + p.fecha_publica.slice(5, 7) : 's/f'}</span><div class="t"><b>${h(p.titulo)}</b><small>${h(TIPOS[p.tipo] || '')} · ${redesArr(p.redes).map(r => REDES[r]).join(', ')}</small></div><span class="pill ${p.estado === 'cliente' ? 'warn' : ['publicado', 'medido'].includes(p.estado) ? 'good' : 'mute'}">${p.estado === 'cliente' ? 'Para aprobar' : ['publicado', 'medido'].includes(p.estado) ? 'Publicada' : ['aprobado', 'programado'].includes(p.estado) ? 'Aprobada' : 'En producción'}</span></div>`).join('') || '<div class="empty">El plan de este mes todavía no está publicado.</div>'}</div></div>`;
+  <div class="card"><div class="list">${pz.map(p => `<div class="row click" onclick="verPiezaCliente('${p.id}')"><span class="d"><small>${h(fmtF(p.fecha_publica, { weekday: 'short' }) || '—')}</small>${p.fecha_publica ? p.fecha_publica.slice(8) + '/' + p.fecha_publica.slice(5, 7) : 'sin fecha'}</span><div class="t"><b>${h(p.titulo)}</b><small>${h(TIPOS[p.tipo] || '')} · ${redesArr(p.redes).map(r => REDES[r]).join(', ')}</small></div><span class="pill ${p.estado === 'cliente' ? 'warn' : ['publicado', 'medido'].includes(p.estado) ? 'good' : 'mute'}">${p.estado === 'cliente' ? 'Para aprobar' : ['publicado', 'medido'].includes(p.estado) ? 'Publicada' : ['aprobado', 'programado'].includes(p.estado) ? 'Aprobada' : 'En producción'}</span></div>`).join('') || '<div class="empty">El plan de este mes todavía no está publicado.</div>'}</div></div>`;
 };
 
 // ─── CONTROL (Pedro) ──────────────────────────────────────────────────────
@@ -1663,7 +2070,7 @@ VFN.control = function () {
   </div>
   <div class="grid g2" style="margin-top:14px">
     <div class="card"><h3>Trabadas <span class="pill ${esp.length + atr.length ? 'bad' : 'mute'} sp">${esp.length + atr.length}</span></h3><div class="list">${[...atr, ...esp.filter(p => !atr.includes(p))].slice(0, 15).map(p => rowPieza(p, true)).join('') || '<div class="empty">Nada trabado.</div>'}</div></div>
-    <div class="card"><h3>Últimos movimientos</h3><div class="list">${reg.map(x => `<div class="row"><span class="d"><small>${h(x.created.slice(5, 10))}</small>${h(x.created.slice(11, 16))}</span><div class="t"><b>${h(x.titulo)}</b><small>para ${h(NOMBRES[x.para] || x.para.replace('cliente:', 'cliente '))}${x.por ? ' · por ' + h(NOMBRES[x.por] || x.por.replace('cliente:', '')) : ''}${x.mail && x.mail !== 'error' ? ' · ✉' : ''}</small></div></div>`).join('') || '<div class="empty">Sin movimientos.</div>'}</div></div>
+    <div class="card"><h3>Últimos movimientos</h3><div class="list">${reg.map(x => `<div class="row"><span class="d"><small>${h(x.created.slice(5, 10))}</small>${h(x.created.slice(11, 16))}</span><div class="t"><b>${h(x.titulo)}</b><small>para ${h(quien(x.para))}${x.por ? ' · por ' + h(quien(x.por)) : ''}${x.mail && x.mail !== 'error' ? ' · ✉' : ''}</small></div></div>`).join('') || '<div class="empty">Sin movimientos.</div>'}</div></div>
   </div>`;
 };
 
@@ -1675,9 +2082,31 @@ VFN.ajustes = function () {
     <div class="card"><h3>Flujo y accesos</h3><div class="list">${k('flujo_diseno', 'Flujo de diseño (informativo)')}${k('app_url', 'URL del panel')}${k('metricool_url', 'Metricool')}</div>
       <h3 style="margin-top:16px">Accesos de clientes</h3><div class="list">${S.data.clientes.map(c => `<div class="row"><div class="t"><b>${h(c.nombre)}</b><small>${c.pin ? 'PIN asignado' : 'sin PIN (editá la ficha)'}</small></div><button class="btn xs" onclick="editarCliente('${c.id}')">Ficha</button></div>`).join('')}</div><p class="mute" style="font-size:13px;margin:10px 0 0">Los PINs del equipo son los mismos de los paneles de costos. Los de clientes se definen en cada ficha (5 o 6 dígitos).</p></div>
   </div>
+  ${ajustesEquipo()}${ajustesMetricool()}
   <div class="card" style="margin-top:14px"><h3>Cuentas que ve cada persona</h3><p class="mute" style="font-size:13px;margin:0 0 10px">Tocá una cuenta para sacarla o sumarla. Lo que no está marcado no le aparece en ningún lado: ni tablero, ni calendario, ni avisos, ni mails.</p><div class="list">${['paula', 'victoria', 'daniela'].map(r => { const ok = cuentasRol(r); return `<div class="row"><div class="t"><b>${h(NOMBRES[r] || r)}</b><small>${ok ? ok.length + ' de ' + clientesActivos().length + ' cuentas' : 've todas'}</small></div><div class="chips">${clientesActivos().map(c => `<button class="btn xs${!ok || ok.includes(c.id) ? ' on' : ''}" style="${!ok || ok.includes(c.id) ? 'background:#F5A623;color:#111' : 'opacity:.55'}" onclick="toggleCuenta('${r}','${c.id}')">${h(c.nombre)}</button>`).join('')}<button class="btn xs" onclick="save('config',{key:'cuentas_${r}',value:''});render()">Todas</button></div></div>`; }).join('')}</div></div>
   <div class="card" style="margin-top:14px"><h3>Datos y respaldo</h3><p class="mute" style="margin:0">Base: <a href="${SHEET_URL}" target="_blank" rel="noopener">hoja Panel Paula - Base ↗</a> · Carpeta: <a href="${DRIVE_FOLDER}" target="_blank" rel="noopener">Drive ↗</a> · Última sincronización: ${S.lastSync ? S.lastSync.toLocaleTimeString('es-AR') : '—'}</p><div class="chips" style="margin-top:12px"><button class="btn sm" onclick="respaldo()">Descargar respaldo JSON</button><button class="btn sm" onclick="cargarTodo()">Recargar datos</button><button class="btn sm" onclick="verRegistro()">Ver registro de actividad</button><button class="btn sm" onclick="api.post({action:'digest'}).then(()=>toast('Resumen enviado ✓')).catch(e=>toast(e.message,'err'))">Enviar resumen diario ahora</button></div></div>`;
 };
+function ajustesEquipo() {
+  const eds = editoresTodos();
+  return `<div class="card" style="margin-top:14px"><h3>Editores <button class="btn xs pri sp" onclick="editarEditor()">+ Editor</button></h3><p class="mute" style="font-size:13px;margin:0 0 10px">Cada editor entra con su PIN y ve solo los videos que le asignan: guion, material y el botón para subir la edición. No ve clientes, plata ni nada interno. Paula elige quién edita cada video cuando lo pasa a Editando.</p><div class="list">${eds.map(e => `<div class="row"><div class="t"><b>${h(e.nombre)}</b><small>PIN ${h(cfg('pin_editor_' + e.id) || 'sin PIN')}${cfg('email_editor_' + e.id) ? ' · ' + h(cfg('email_editor_' + e.id)) : ''}${e.activo === '0' ? ' · <span class="bad">sin acceso</span>' : ''} · ${S.data.piezas.filter(p => p.editor === e.id && p.estado === 'edicion').length} para editar</small></div><button class="btn xs" onclick="editarEditor('${h(e.id)}')">Editar</button></div>`).join('') || '<div class="empty">Todavía no hay editores.</div>'}</div></div>`;
+}
+function editarEditor(id) {
+  const eds = editoresTodos(); const e = id ? eds.find(x => x.id === id) : { activo: '1' };
+  pedir(id ? 'Editor: ' + e.nombre : 'Nuevo editor', F('Nombre', I('nombre', e.nombre, 'text', 'autofocus')) + F('PIN (4 a 6 números)', I('pin', id ? cfg('pin_editor_' + id) : '', 'text', 'inputmode="numeric" maxlength="6"')) + F('Mail para avisos (opcional)', I('email', id ? cfg('email_editor_' + id) : '', 'email')) + F('Acceso', SEL('activo', { 1: 'Puede entrar', 0: 'Sin acceso' }, e.activo || '1')), ov => {
+    const nombre = fv(ov, 'nombre'), pin = fv(ov, 'pin'), email = fv(ov, 'email'), activo = fv(ov, 'activo');
+    if (!nombre) { toast('Falta el nombre', 'err'); return false; }
+    if (!/^\d{4,6}$/.test(pin)) { toast('El PIN tiene que tener de 4 a 6 números', 'err'); return false; }
+    const usados = [...S.data.clientes.map(c => c.pin).filter(Boolean), ...eds.filter(x => x.id !== id).map(x => cfg('pin_editor_' + x.id))];
+    if (usados.includes(pin)) { toast('Ese PIN ya lo usa otra persona', 'err'); return false; }
+    const nid = id || nombre.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '').slice(0, 16) || uid('e');
+    const lista = id ? eds.map(x => x.id === id ? Object.assign({}, x, { nombre, activo }) : x) : eds.concat({ id: nid, nombre, activo });
+    save('config', { key: 'editores', value: JSON.stringify(lista) }, true); save('config', { key: 'pin_editor_' + nid, value: pin }, true); save('config', { key: 'email_editor_' + nid, value: email }, true);
+    toast('Listo ✓ ' + nombre + ' entra con el PIN ' + pin); render();
+  });
+}
+function ajustesMetricool() {
+  return `<div class="card" style="margin-top:14px"><h3>Metricool</h3><p class="mute" style="font-size:13px;margin:0 0 10px">Cómo funciona: Paula aprieta <b>Mandar a Metricool</b> en las piezas listas y Claude las programa solo, una vez por hora, con copy, hashtags, fecha, hora y video. Cada mañana trae las métricas de lo publicado a Resultados. Para que una cuenta funcione: crear la marca en Metricool, conectar sus redes y poner acá su número de marca (está en el link de Metricool, después de blogId=).</p><div class="list">${clientesActivos().map(c => `<div class="row"><span class="cdot" style="--cc:${h(c.color)}"></span><div class="t"><b>${h(c.nombre)}</b><small>${c.metricool_id ? 'Conectada · marca ' + h(c.metricool_id) : 'Sin conectar'}</small></div><input class="in" style="max-width:150px" inputmode="numeric" placeholder="blogId" value="${h(c.metricool_id || '')}" onchange="save('clientes',{id:'${h(c.id)}',metricool_id:this.value.replace(/\\D/g,'')});render()"></div>`).join('')}</div><div class="chips" style="margin-top:10px"><a class="btn sm" href="https://app.metricool.com/" target="_blank" rel="noopener">Abrir Metricool ↗</a></div></div>`;
+}
 function cuentasRol(r) { const v = String(cfg('cuentas_' + r) || '').trim(); return v ? v.split(',').map(x => x.trim()).filter(Boolean) : null; }
 function toggleCuenta(r, id) { let ok = cuentasRol(r) || clientesActivos().map(c => c.id); ok = ok.includes(id) ? ok.filter(x => x !== id) : ok.concat(id); if (!ok.length) { toast('Dejale al menos una cuenta'); return; } save('config', { key: 'cuentas_' + r, value: ok.join(',') }); render(); }
 async function verRegistro() { const ov = modal(`<h2>Registro<button class="x" data-x>×</button></h2><div id="reg" class="list"><div class="empty">Cargando…</div></div>`); ov.querySelector('[data-x]').onclick = () => cerrar(ov); try { const j = await api.get({ action: 'registro' }); ov.querySelector('#reg').innerHTML = j.data.map(r => `<div class="row"><span class="d"><small>${h(r.ts.slice(5, 10))}</small>${h(r.ts.slice(11, 16))}</span><div class="t"><b>${h(r.quien)} · ${h(r.accion)} · ${h(r.col)}</b><small>${h(r.detalle || r.id)}</small></div></div>`).join('') || '<div class="empty">Sin actividad.</div>'; } catch (e) { ov.querySelector('#reg').innerHTML = '<div class="empty">No pude cargar el registro.</div>'; } }
