@@ -529,7 +529,8 @@ function driveId(url) { const m = String(url || '').match(/[-\w]{25,}/); return 
 function miniUrl(url, w) { const id = /drive\.google\.com|googleusercontent/.test(url || '') ? driveId(url) : ''; return id ? `https://drive.google.com/thumbnail?id=${id}&sz=w${w || 400}` : url; }
 function esImagen(a) { return /\.(png|jpe?g|webp|gif|heic)$/i.test(a.nombre || '') || /image\//.test(a.mime || ''); }
 function esVideo(a) { return /\.(mp4|mov|m4v|webm)$/i.test(a.nombre || ''); }
-function miniArchivos(arr) { if (!arr.length) return ''; return `<div class="minis">${arr.map(a => `<a class="mini" href="${h(a.url)}" target="_blank" rel="noopener" title="${h(a.nombre || '')}">${esImagen(a) ? `<img src="${h(miniUrl(a.url, 300))}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'🖼'}))">` : `<span>${esVideo(a) ? '▶' : '📄'}</span>`}<small>${h((a.nombre || '').replace(/\.[a-z0-9]+$/i, '').slice(0, 22))}</small></a>`).join('')}</div>`; }
+function ordenArch(arr) { return [...arr].sort((a, b) => String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es', { numeric: true }) || String(a.created || '').localeCompare(String(b.created || ''))); }
+function miniArchivos(arr) { if (!arr.length) return ''; arr = ordenArch(arr); return `<div class="minis">${arr.map(a => `<a class="mini" href="${h(a.url)}" target="_blank" rel="noopener" title="${h(a.nombre || '')}">${esImagen(a) ? `<img src="${h(miniUrl(a.url, 300))}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'🖼'}))">` : `<span>${esVideo(a) ? '▶' : '📄'}</span>`}<small>${h((a.nombre || '').replace(/\.[a-z0-9]+$/i, '').slice(0, 22))}</small></a>`).join('')}</div>`; }
 function driveView(url) { const m = String(url || '').match(/[-\w]{25,}/); return m ? 'https://drive.google.com/uc?export=view&id=' + m[0] : url; }
 function linkDrivePublico(url) { const m = String(url || '').match(/[-\w]{25,}/); return m ? 'https://drive.google.com/uc?export=download&id=' + m[0] : url; }
 function esUrl(s) { return /^https?:\/\//i.test(String(s || '')); }
@@ -1044,7 +1045,7 @@ const CERRADO = ['programado', 'publicado', 'medido'];
 function editoresTodos() { try { return JSON.parse(cfg('editores', '[]')).filter(e => e && e.id); } catch (e) { return []; } }
 function editores() { return editoresTodos().filter(e => e.activo !== '0'); }
 function editorN(id) { const e = editoresTodos().find(x => x.id === id); return e ? e.nombre : (id || ''); }
-function quien(por) { por = String(por || ''); if (por.startsWith('editor:')) return editorN(por.slice(7)); if (por.startsWith('cliente:')) return cliN(por.slice(8)); return NOMBRES[por] || por; }
+function quien(por) { por = String(por || ''); if (por.startsWith('editor:')) return editorN(por.slice(7)); if (por.startsWith('cliente:')) return cliN(por.slice(8)); if (por === 'trello') return 'importación'; return NOMBRES[por] || por; }
 function plural(n, uno, varios) { return n + ' ' + (n === 1 ? uno : (varios || uno + 's')); }
 function idsJs(arr) { return "['" + arr.map(p => p.id || p).join("','") + "']"; }
 function chipsCli(arr) {
@@ -1374,7 +1375,7 @@ function verGuion(id) {
 }
 function verMaterial(id) {
   const p = S.data.piezas.find(x => x.id === id); if (!p) return; const c = cli(p.cliente_id);
-  const archs = sortBy(S.data.archivos.filter(a => a.pieza_id === id), a => a.created || '');
+  const archs = ordenArch(S.data.archivos.filter(a => a.pieza_id === id));
   const ov = modal(`<h2>Material · ${h(p.titulo)}<button class="x" data-x>×</button></h2>
     <div class="list">${archs.map(a => `<div class="row"><span class="d">${h(TIPO_ARCHIVO[a.tipo] || a.tipo)}<small>v${h(a.version)}</small></span><div class="t"><b><a href="${h(a.url)}" target="_blank" rel="noopener">${h(a.nombre || 'Archivo')} ↗</a></b><small>${h(quien(a.por))} · ${h(hace(a.created))}${a.nota ? ' · ' + h(a.nota) : ''}</small></div></div>`).join('') || '<div class="empty">Todavía no hay material cargado en esta pieza.</div>'}</div>
     ${c.drive ? `<p style="margin:12px 0 0"><a href="${h(c.drive)}" target="_blank" rel="noopener">Carpeta de ${h(c.nombre)} en Drive ↗</a></p>` : ''}
@@ -1749,7 +1750,7 @@ function editarPieza(id, pre) {
   if (!p) return;
   const soloLectura = S.rol === 'daniela' && id;
   const camp = Object.fromEntries(S.data.campanas.filter(c => c.cliente_id === p.cliente_id).map(c => [c.id, c.mes + ' · ' + c.nombre]));
-  const probs = id ? revisarCopy(p) : []; const hs = histArr(p); const archs = sortBy(S.data.archivos.filter(a => a.pieza_id === id), a => a.created);
+  const probs = id ? revisarCopy(p) : []; const hs = histArr(p); const archs = ordenArch(S.data.archivos.filter(a => a.pieza_id === id));
   const pasos = ESTADOS.map(e => `<i class="${e.id === p.estado ? 'now' : hs.some(x => x.e === e.id) ? 'on' : ''}" title="${h(e.n)}"></i>`).join('');
   const quedan = S._cola && S._cola.length ? S._cola.length : 0;
   const edOpts = Object.fromEntries([['', 'Sin asignar'], ...editores().map(e => [e.id, e.nombre])]); if (p.editor && !edOpts[p.editor]) edOpts[p.editor] = editorN(p.editor);
