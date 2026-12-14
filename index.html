@@ -370,6 +370,7 @@ details.tk p{white-space:pre-line;margin:8px 0 0}
 .wk7 button{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:16px;padding:10px 4px;text-align:center;color:var(--mute);font-size:11.5px;line-height:1.3}
 .wk7 button b{display:block;font-size:20px;color:var(--ink);font-family:var(--display);margin:2px 0}
 .wk7 button.on{outline:2px solid var(--accent)}
+.wk7 .dn{display:block;color:var(--ink);font-weight:700;font-size:13px;text-transform:capitalize}.wk7 .df{display:block;font-size:11.5px}.wk7 button.libre b{color:var(--mute)}
 .eq{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:8px}
 .eq div{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:18px;padding:12px 14px}
 .eq b{display:block;font-size:16px;font-family:var(--display);margin:3px 0}
@@ -1189,8 +1190,9 @@ function filaEspera(e) {
 }
 function semana7() {
   const t = hoy(); const dias = Array.from({ length: 7 }, (_, i) => sumD(t, i));
-  const pz = piezasSel(); const hs = S.data.historias.filter(x => esSel(x.cliente_id));
-  return `<section class="blk"><h3 class="bt">📅 Lo que sale esta semana <small>tocá un día para verlo</small></h3><div class="wk7">${dias.map((f, i) => { const n = pz.filter(p => p.fecha_publica === f).length; const nh = hs.filter(x => x.fecha === f).length; return `<button class="${i === 0 ? 'on' : ''}" onclick="semIni=lunesDe('${f}');location.hash='#semana'">${h(i === 0 ? 'hoy' : fmtF(f, { weekday: 'short' }).replace('.', ''))}<b>${n + nh}</b>${n ? plural(n, 'post') : ''}${n && nh ? ' · ' : ''}${nh ? plural(nh, 'hist.', 'hist.') : (!n ? '—' : '')}</button>`; }).join('')}</div></section>`;
+  const pz = piezasSel(); const hs = S.data.historias.filter(x => esSel(x.cliente_id)); const ts = tareasDe(S.rol).filter(x => x.hecho !== '1');
+  const cuenta = f => pz.filter(p => p.fecha_publica === f && !['publicado', 'medido'].includes(p.estado)).length + hs.filter(x => x.fecha === f && x.estado !== 'publicada').length + ts.filter(x => x.vence === f).length;
+  return `<section class="blk"><h3 class="bt">📅 Tu semana <small>tareas por día · tocá uno para verlo</small></h3><div class="wk7">${dias.map((f, i) => { const n = cuenta(f); return `<button class="${i === 0 ? 'on' : ''} ${n ? '' : 'libre'}" onclick="semIni=lunesDe('${f}');location.hash='#semana'"><span class="dn">${h(i === 0 ? 'Hoy' : fmtF(f, { weekday: 'short' }).replace('.', ''))}</span><span class="df">${h(fmtF(f, { day: 'numeric', month: 'short' }).replace('.', ''))}</span><b>${n}</b>${n ? (n === 1 ? 'tarea' : 'tareas') : 'libre'}</button>`; }).join('')}</div></section>`;
 }
 function avisosHoy() {
   const ns = notisMias().filter(n => n.leida !== '1').slice(0, 3); if (!ns.length) return '';
