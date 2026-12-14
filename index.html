@@ -351,6 +351,7 @@ details.tk p{white-space:pre-line;margin:8px 0 0}
 .et header .hd{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}.et header .hd small{color:var(--mute);font-size:12.5px;font-weight:400;line-height:1.35}
 .eg{font-size:12.5px;font-weight:700;color:var(--ink);padding:8px 4px 2px;display:flex;gap:6px;align-items:center}.eg span{color:var(--mute);font-weight:600}
 .eg .btn{margin-left:auto}
+.okc{flex:none;width:34px;height:34px;border-radius:50%;border:1.5px solid var(--line);background:transparent;color:var(--mute);font-size:16px;font-weight:800;line-height:1;cursor:pointer;display:inline-grid;place-items:center;margin-left:4px;transition:all .15s}.okc:hover{border-color:var(--good);color:#0e0e0e;background:var(--good)}.okc.ph{border-color:transparent;cursor:default;pointer-events:none}
 .edia{display:flex;gap:5px;align-items:center;font-size:12px;font-weight:600;color:var(--mute);padding:9px 6px 3px}.edia span{display:inline;opacity:.7}.edia.dhoy{color:var(--ink)}.edia.bad{color:var(--bad)}
 .efl{display:flex;flex-wrap:wrap;gap:6px;padding:4px 2px 6px}
 .efl button{border:1px solid var(--line);background:transparent;color:var(--mute);border-radius:99px;padding:5px 11px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
@@ -586,14 +587,18 @@ function agendaHtml(f) { if (S.rol === 'cliente') return ''; return agendaPedro(
 function agendaHoy() { if (es('pedro', 'cliente')) return ''; const a = agendaPedro(hoy()); return a.length ? `<div class="banner info" style="margin-bottom:14px">Pedro hoy: ${a.map(x => (AG_LBL[x.t] || 'No disponible').toLowerCase() + (x.d ? ' de ' + x.d + (x.h ? ' a ' + x.h : '') : ' todo el día')).join(' · ')}. En esos horarios no está disponible.</div>` : ''; }
 
 // ─── reglas de copy ───────────────────────────────────────────────────────
+function firmaCopy(p) { const s = (p.titulo || '') + '\n' + (p.copy || '') + '\n' + (p.hashtags || ''); let n = 0; for (let i = 0; i < s.length; i++) n = (n * 31 + s.charCodeAt(i)) | 0; return 'c' + (n >>> 0).toString(36) + s.length; }
 function revisarCopy(p) {
   const txt = (p.titulo || '') + '\n' + (p.copy || '') + '\n' + (p.hashtags || ''); const probs = [];
+  const dadoOk = p.copy_ok && p.copy_ok === firmaCopy(p); // alguien dijo "está bien así" y el texto no cambió
+  if (!dadoOk) {
   if (/—/.test(txt)) probs.push('Tiene rayas (—): usar comas o puntos');
   if (/tecno\s+tips|tecnotips|Tecnotips|TECNOTIPS|TecnoTIPS/.test(txt.replace(/TecnoTips/g, ''))) probs.push('"TecnoTips" va en una palabra con T mayúscula');
   if (/arepa/i.test(txt) && /donna/i.test(p.cliente_id || '')) probs.push('Donna no vende arepas');
   if (/pan de jam[oó]n/i.test(txt) && /donna/i.test(p.cliente_id || '') && p.fecha_publica && !/^\d{4}-1[012]/.test(p.fecha_publica)) probs.push('Pan de jamón es solo de temporada (octubre a diciembre)');
   if (/plot media/i.test(txt)) probs.push('No mencionar "Plot Media"');
   if (/\bpedro\b/i.test(p.copy || '')) probs.push('No usar "Pedro" en copy para afuera: "el equipo de Contentive"');
+  }
   if (['aprobado', 'programado'].includes(p.estado) && !(p.copy || '').trim()) probs.push('Sin copy');
   if (['aprobado', 'programado'].includes(p.estado) && !p.fecha_publica) probs.push('Sin fecha');
   if (p.estado === 'programado' && !esUrl(p.archivo_url)) probs.push('Sin link al archivo');
@@ -1145,36 +1150,36 @@ function accionesDe(rol) {
   const tVenc = tareas.filter(x => x.vence && x.vence < t); const tHoy = tareas.filter(x => x.vence === t);
   const errMc = pz.filter(p => p.metricool === 'error');
   if (rol === 'paula' || rol === 'pedro') {
-    if (errMc.length) add({ p: 1, urg: 1, t: `${plural(errMc.length, 'pieza no se pudo', 'piezas no se pudieron')} programar en Metricool`, d: chipsCli(errMc) + `<span>${h((errMc[0].metricool_info || '').slice(0, 90))}</span>`, b: 'Resolver', go: `abrirLista(${idsJs(errMc)},'No se pudieron programar')` });
+    if (errMc.length) add({ p: 1, urg: 1, t: `${plural(errMc.length, 'pieza no se pudo', 'piezas no se pudieron')} programar en Metricool`, d: chipsCli(errMc) + `<span>${h((errMc[0].metricool_info || '').slice(0, 90))}</span>`, ok: `yaEsta('mc',${idsJs(errMc)})`, okT: 'Ya lo resolví: saca el error', b: 'Resolver', go: `abrirLista(${idsJs(errMc)},'No se pudieron programar')` });
   }
   if (rol === 'paula') {
     const hs = historiasDe(rol).filter(x => x.fecha === t && x.estado !== 'publicada');
-    if (hs.length) add({ p: 1, urg: 1, t: `Publicar ${plural(hs.length, 'historia')} de hoy`, d: chipsCli(hs), b: 'Ya salieron', go: `marcarHistoriasHoy()`, b2: 'Ver', go2: `location.hash='#historias'` });
+    if (hs.length) add({ p: 1, urg: 1, t: `Publicar ${plural(hs.length, 'historia')} de hoy`, d: chipsCli(hs), ok: `yaEsta('historias',${idsJs(hs)})`, okT: 'Ya las subí', b: 'Ya salieron', go: `marcarHistoriasHoy()`, b2: 'Ver', go2: `location.hash='#historias'` });
     const hoyP = abiertas.filter(p => p.fecha_publica === t && !CERRADO.includes(p.estado));
-    if (hoyP.length) add({ p: 1, urg: 1, t: `${plural(hoyP.length, 'publicación de hoy', 'publicaciones de hoy')} sin programar`, d: chipsCli(hoyP), b: 'Resolver', go: `abrirLista(${idsJs(hoyP)},'Salen hoy')` });
+    if (hoyP.length) add({ p: 1, urg: 1, t: `${plural(hoyP.length, 'publicación de hoy', 'publicaciones de hoy')} sin programar`, d: chipsCli(hoyP), ok: `yaEsta('programado',${idsJs(hoyP)})`, okT: 'Ya están programadas', b: 'Resolver', go: `abrirLista(${idsJs(hoyP)},'Salen hoy')` });
     const atr = abiertas.filter(p => p.fecha_publica && p.fecha_publica < t && !CERRADO.includes(p.estado));
-    if (atr.length) add({ p: 2, urg: 1, t: `${plural(atr.length, 'pieza atrasada', 'piezas atrasadas')}`, d: chipsCli(atr) + '<span>pasó la fecha y no salieron</span>', b: 'Resolver', go: `abrirLista(${idsJs(atr)},'Atrasadas')` });
+    if (atr.length) add({ p: 2, urg: 1, t: `${plural(atr.length, 'pieza atrasada', 'piezas atrasadas')}`, d: chipsCli(atr) + '<span>pasó la fecha y no salieron</span>', ok: `yaEsta('publicado',${idsJs(atr)})`, okT: 'Ya salieron: marcarlas publicadas', b: 'Resolver', go: `abrirLista(${idsJs(atr)},'Atrasadas')` });
     const revP = abiertas.filter(p => p.estado === 'revision_paula');
-    if (revP.length) add({ p: 2, t: `Revisar ${plural(revP.length, 'pieza')}`, d: chipsCli(revP), b: 'Revisar', go: `revisarCola(${idsJs(revP)})` });
+    if (revP.length) add({ p: 2, t: `Revisar ${plural(revP.length, 'pieza')}`, d: chipsCli(revP), ok: `yaEsta('revisado',${idsJs(revP)})`, okT: 'Ya las revisé: pasan a Pedro', b: 'Revisar', go: `revisarCola(${idsJs(revP)})` });
     const sinEd = abiertas.filter(p => p.estado === 'edicion' && !p.editor);
     if (sinEd.length) add({ p: 2, t: `Elegir quién edita ${plural(sinEd.length, 'video')}`, d: chipsCli(sinEd), b: 'Elegir', go: `elegirEditor(${idsJs(sinEd)})` });
     const listas = abiertas.filter(p => p.estado === 'aprobado');
     const listasSinF = listas.filter(p => !p.fecha_publica);
     const listasConF = listas.filter(p => p.fecha_publica && p.fecha_publica >= t && p.metricool !== 'cola');
-    if (listasConF.length) add({ p: 3, t: `Mandar ${plural(listasConF.length, 'pieza lista', 'piezas listas')} a Metricool`, d: chipsCli(listasConF) + '<span>aprobadas y con fecha</span>', b: 'Mandar', go: `mandarMetricool(${idsJs(listasConF)})`, b2: 'Ver', go2: `abrirLista(${idsJs(listasConF)},'Listas para programar')` });
+    if (listasConF.length) add({ p: 3, t: `Mandar ${plural(listasConF.length, 'pieza lista', 'piezas listas')} a Metricool`, d: chipsCli(listasConF) + '<span>aprobadas y con fecha</span>', ok: `yaEsta('programado',${idsJs(listasConF)})`, okT: 'Ya las programé en Metricool', b: 'Mandar', go: `mandarMetricool(${idsJs(listasConF)})`, b2: 'Ver', go2: `abrirLista(${idsJs(listasConF)},'Listas para programar')` });
     if (listasSinF.length) add({ p: 3, t: `Ponerle fecha a ${plural(listasSinF.length, 'pieza lista', 'piezas listas')}`, d: chipsCli(listasSinF) + '<span>aprobadas, falta el día</span>', b: 'Fechas solas', go: `fechasPara(${idsJs(listasSinF)})`, b2: 'Ver', go2: `abrirLista(${idsJs(listasSinF)},'Listas sin fecha')` });
     const sinF = abiertas.filter(p => !p.fecha_publica && p.estado !== 'idea' && p.estado !== 'aprobado' && (p.area || 'redes') === 'redes' && mesDe(p) >= t.slice(0, 7));
     const porMes = {}; sinF.forEach(p => (porMes[mesDe(p)] = porMes[mesDe(p)] || []).push(p));
     Object.keys(porMes).sort().forEach(m => add({ p: 4, t: `${plural(porMes[m].length, 'pieza')} de ${nombreMes(m).split(' ')[0].toLowerCase()} sin fecha`, d: chipsCli(porMes[m]), b: 'Fechas solas', go: `fechasPara(${idsJs(porMes[m])})`, b2: 'Ver', go2: `abrirLista(${idsJs(porMes[m])},'Sin fecha')` }));
     const copyMal = abiertas.filter(p => ['cliente', 'aprobado'].includes(p.estado) && revisarCopy(p).length);
-    if (copyMal.length) add({ p: 4, t: `Corregir el copy de ${plural(copyMal.length, 'pieza')}`, d: chipsCli(copyMal) + `<span>${h(revisarCopy(copyMal[0])[0] || '')}</span>`, b: 'Corregir', go: `escribir(${idsJs(copyMal)})` });
+    if (copyMal.length) add({ p: 4, t: `Corregir el copy de ${plural(copyMal.length, 'pieza')}`, d: chipsCli(copyMal) + `<span>${h(revisarCopy(copyMal[0])[0] || '')}</span>`, ok: `yaEsta('copy',${idsJs(copyMal)})`, okT: 'Está bien así: saca el aviso', b: 'Corregir', go: `escribir(${idsJs(copyMal)})` });
     const d = new Date();
     if (d.getDate() >= 25 && !S.data.facturas.find(f => f.periodo === mesActual())) add({ p: 4, t: 'Cargar tu factura del mes', d: '<span>Pedro la recibe apenas la subís</span>', b: 'Cargar', go: `location.hash='#facturas'` });
     clientesActivos().filter(c => esSel(c.id)).forEach(c => { const n = historiasDe(rol).filter(x => x.cliente_id === c.id && x.fecha > t && x.fecha <= sumD(t, 7)).length; if (!n && S.data.historias.some(x => x.cliente_id === c.id)) add({ p: 5, t: `${c.nombre}: no hay historias para los próximos 7 días`, d: '', b: 'Ir a historias', go: `location.hash='#historias'` }); });
   }
   if (rol === 'victoria') {
     const camb = abiertas.filter(p => p.estado === 'crear' && (p.decision_cliente === 'cambios' || p.cambios_abiertos === '1'));
-    if (camb.length) add({ p: 1, urg: 1, t: `Te pidieron cambios en ${plural(camb.length, 'pieza')}`, d: chipsCli(camb) + `<span>${h(ultimoCambio(camb[0]) || camb[0].comentario_cliente || '')}</span>`, b: 'Corregir', go: `escribir(${idsJs(camb)})` });
+    if (camb.length) add({ p: 1, urg: 1, t: `Te pidieron cambios en ${plural(camb.length, 'pieza')}`, d: chipsCli(camb) + `<span>${h(ultimoCambio(camb[0]) || camb[0].comentario_cliente || '')}</span>`, ok: `yaEsta('cambios',${idsJs(camb)})`, okT: 'Ya hice los cambios', b: 'Corregir', go: `escribir(${idsJs(camb)})` });
     const crear = abiertas.filter(p => p.estado === 'crear' && !camb.includes(p));
     const porMes = {}; crear.forEach(p => (porMes[mesDe(p)] = porMes[mesDe(p)] || []).push(p));
     Object.keys(porMes).sort().forEach(m => add({ p: 2, t: `Escribir guion y copy de ${plural(porMes[m].length, 'pieza')} de ${nombreMes(m).split(' ')[0].toLowerCase()}`, d: chipsCli(porMes[m]), b: 'Escribir', go: `escribir(${idsJs(porMes[m])})` }));
@@ -1183,7 +1188,7 @@ function accionesDe(rol) {
   }
   if (rol === 'daniela') {
     const camb = bandejaDaniela().filter(p => p.cambios_abiertos === '1');
-    if (camb.length) add({ p: 1, urg: 1, t: `Te pidieron cambios en ${plural(camb.length, 'diseño')}`, d: chipsCli(camb) + `<span>${h(ultimoCambio(camb[0]))}</span>`, b: 'Ver cambios', go: `escribir(${idsJs(camb)})` });
+    if (camb.length) add({ p: 1, urg: 1, t: `Te pidieron cambios en ${plural(camb.length, 'diseño')}`, d: chipsCli(camb) + `<span>${h(ultimoCambio(camb[0]))}</span>`, ok: `yaEsta('cambios',${idsJs(camb)})`, okT: 'Ya hice los cambios', b: 'Ver cambios', go: `escribir(${idsJs(camb)})` });
     const resto = bandejaDaniela().filter(p => p.cambios_abiertos !== '1');
     if (resto.length) add({ p: 2, t: `Diseñar ${plural(resto.length, 'pieza')}`, d: chipsCli(resto), b: 'Empezar', go: `escribir(${idsJs(sortBy(resto, p => p.fecha_publica || '9'))})`, b2: 'Ver lista', go2: `location.hash='#bandeja'` });
   }
@@ -1196,8 +1201,8 @@ function accionesDe(rol) {
     const sinMc = clientesActivos().filter(c => (cuentasRol('paula') || []).includes(c.id) && !c.metricool_id);
     if (sinMc.length) add({ p: 3, t: `Conectar Metricool en ${plural(sinMc.length, 'cuenta')}`, d: sinMc.map(c => `<span class="cc" style="--cc:${h(c.color)}">${h(c.nombre.split(' ').slice(-1)[0])}</span>`).join(''), b: 'Ver cómo', go: `location.hash='#ajustes'` });
   }
-  if (tVenc.length) add({ p: 4, urg: tVenc.some(x => diasEntre(x.vence, t) > 3) ? 1 : 0, t: `${plural(tVenc.length, 'tarea vencida', 'tareas vencidas')}: ¿ya las hiciste?`, d: '<span>se repasan de a una: hecha, para hoy o para mañana</span>', b: 'Repasar', go: `repasarTareas('vencidas')` });
-  if (tHoy.length) add({ p: 3, t: tHoy.length === 1 ? tHoy[0].texto : `${plural(tHoy.length, 'tarea')} para hoy`, d: tHoy.length === 1 && tHoy[0].cliente_id ? chipsCli([tHoy[0]]) : '', b: tHoy.length === 1 ? 'Hecha' : 'Ver', go: tHoy.length === 1 ? `toggleTarea('${tHoy[0].id}')` : `repasarTareas('hoy')` });
+  if (tVenc.length) add({ p: 4, urg: tVenc.some(x => diasEntre(x.vence, t) > 3) ? 1 : 0, t: `${plural(tVenc.length, 'tarea vencida', 'tareas vencidas')}: ¿ya las hiciste?`, d: '<span>se repasan de a una: hecha, para hoy o para mañana</span>', ok: `yaEsta('tareas',${idsJs(tVenc)})`, okT: 'Ya las hice todas', b: 'Repasar', go: `repasarTareas('vencidas')` });
+  if (tHoy.length) add({ p: 3, t: tHoy.length === 1 ? tHoy[0].texto : `${plural(tHoy.length, 'tarea')} para hoy`, d: tHoy.length === 1 && tHoy[0].cliente_id ? chipsCli([tHoy[0]]) : '', ok: `yaEsta('tareas',${idsJs(tHoy)})`, okT: tHoy.length === 1 ? 'Ya la hice' : 'Ya las hice todas', b: tHoy.length === 1 ? 'Hecha' : 'Ver', go: tHoy.length === 1 ? `toggleTarea('${tHoy[0].id}')` : `repasarTareas('hoy')` });
   return sortBy(out, a => a.p * 10 - (a.urg ? 1 : 0));
 }
 // Lo que está en manos de otros (para que no lo pierdas de vista)
@@ -1226,7 +1231,25 @@ function esperandoOtros(rol) {
   const mA = t.slice(0, 7); return out.map((x, i) => [x, i]).sort((a, b) => ((a[0].mes || mA) > mA) - ((b[0].mes || mA) > mA) || a[1] - b[1]).map(x => x[0]);
 }
 function filaAccion(a, i) {
-  return `<div class="ac ${a.urg ? 'urg' : ''}"><span class="n dot" aria-hidden="true"></span><div class="t"><b>${h(a.t)}</b>${a.d ? `<small>${a.d}</small>` : ''}</div><div class="bt">${a.go2 ? `<button class="btn sm" onclick="${h(a.go2)}">${h(a.b2)}</button>` : ''}<button class="btn sm" onclick="${h(a.go)}">${h(a.b)}</button></div></div>`;
+  return `<div class="ac ${a.urg ? 'urg' : ''}"><span class="n dot" aria-hidden="true"></span><div class="t"><b>${h(a.t)}</b>${a.d ? `<small>${a.d}</small>` : ''}</div><div class="bt">${a.go2 ? `<button class="btn sm" onclick="${h(a.go2)}">${h(a.b2)}</button>` : ''}<button class="btn sm" onclick="${h(a.go)}">${h(a.b)}</button>${a.ok ? `<button class="okc" title="${h(a.okT || 'Ya está')}" aria-label="${h(a.okT || 'Ya está')}" onclick="${h(a.ok)}">✓</button>` : '<span class="okc ph" aria-hidden="true"></span>'}</div></div>`;
+}
+// ✓ "ya está": resuelve la acción de una, con Deshacer
+function yaEsta(tipo, ids) {
+  const t = hoy(); const undo = [];
+  const pone = (col, id, ch) => { const x = (S.data[col] || []).find(y => y.id === id); if (!x) return; undo.push([col, id, Object.fromEntries(Object.keys(ch).map(k => [k, x[k] || '']))]); save(col, Object.assign({ id }, ch), true); };
+  const est = (id, e) => { const x = S.data.piezas.find(y => y.id === id); if (!x) return; undo.push(['piezas', id, { estado: x.estado || '', responsable: x.responsable || '' }]); cambiarEstado(id, e, true); };
+  const fn = {
+    historias: () => { ids.forEach(id => pone('historias', id, { estado: 'publicada', publicado_el: t })); return 'Historias marcadas como subidas'; },
+    programado: () => { ids.forEach(id => est(id, 'programado')); return 'Marcadas como programadas'; },
+    publicado: () => { ids.forEach(id => est(id, 'publicado')); return 'Marcadas como publicadas'; },
+    revisado: () => { ids.forEach(id => est(id, 'revision_pedro')); return 'Revisadas: le llegan a Pedro'; },
+    copy: () => { ids.forEach(id => { const p = S.data.piezas.find(y => y.id === id); if (p) pone('piezas', id, { copy_ok: firmaCopy(p) }); }); return 'Copy dado por bueno'; },
+    cambios: () => { ids.forEach(id => { const p = S.data.piezas.find(y => y.id === id); if (p) pone('piezas', id, Object.assign({ cambios_abiertos: '' }, p.decision_cliente === 'cambios' ? { decision_cliente: '' } : {})); }); return 'Cambios hechos'; },
+    mc: () => { ids.forEach(id => pone('piezas', id, { metricool: '', metricool_info: '' })); return 'Error de Metricool resuelto'; },
+    tareas: () => { ids.forEach(id => { const x = S.data.tareas.find(y => y.id === id); if (x && x.hecho !== '1') { undo.push(['tareas', id, { hecho: '0', hecho_el: '' }]); toggleTarea(id); } }); return ids.length === 1 ? 'Tarea hecha' : 'Tareas hechas'; }
+  }[tipo];
+  if (!fn) return; const txt = fn(); render();
+  toast(txt + ' ✓', '', { label: 'Deshacer', fn: () => { undo.reverse().forEach(([col, id, ch]) => save(col, Object.assign({ id }, ch), true)); render(); } });
 }
 function filaEspera(e) {
   return `<div class="ac wait"><span class="n" aria-hidden="true">${e.ic || '•'}</span><div class="t"><b>${h(e.t)}</b>${e.d ? `<small>${e.d}</small>` : ''}</div>${e.b && e.href ? `<div class="bt"><a class="btn sm" target="_blank" rel="noopener" href="${h(e.href)}">${h(e.b)}</a></div>` : ''}</div>`;
