@@ -370,6 +370,12 @@ details.tk p{white-space:pre-line;margin:8px 0 0}
 .wk7 button{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:16px;padding:10px 4px;text-align:center;color:var(--mute);font-size:11.5px;line-height:1.3}
 .wk7 button b{display:block;font-size:20px;color:var(--ink);font-family:var(--display);margin:2px 0}
 .wk7 button.on{outline:2px solid var(--accent)}
+.stw{display:flex;flex-direction:column;gap:10px;max-height:62vh;overflow:auto;padding-right:4px}
+.stc{background:rgba(255,255,255,.05);border:1px solid var(--line);border-left:3px solid var(--cc);border-radius:16px;padding:12px 14px}
+.stc h4{margin:0 0 8px;font-size:15px;display:flex;align-items:center}
+.stl{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--line);font-size:13.5px}
+.stl b{font-weight:600}.stl b small{color:var(--mute);font-weight:500;margin-left:4px}.stl>span{font-weight:700;white-space:nowrap}
+.stp{display:flex;flex-direction:column;gap:2px;padding:0 0 6px 22px;font-size:12.5px;color:var(--mute)}.stp i{color:var(--warn);font-style:normal}
 .wk7 .dn{display:block;color:var(--ink);font-weight:700;font-size:13px;text-transform:capitalize}.wk7 .df{display:block;font-size:11.5px}.wk7 button.libre b{color:var(--mute)}
 .eq{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:8px}
 .eq div{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:18px;padding:12px 14px}
@@ -1759,11 +1765,13 @@ const ETAPAS = [
 const NUMS = ['', '①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧'];
 let etAbiertas = (() => { try { return JSON.parse(localStorage.getItem('pp_etapas') || 'null') || {}; } catch (e) { return {}; } })();
 function etToggle(k, def) { etAbiertas[k] = !(k in etAbiertas ? etAbiertas[k] : def); try { localStorage.setItem('pp_etapas', JSON.stringify(etAbiertas)); } catch (e) {} render(); }
+function creadorCorto(c) { const w = String(c || '').trim().split(/[\s(,;:]+/)[0] || ''; return /^[A-ZÁÉÍÓÚÑ]/.test(w) ? w : 'creadores'; }
+function juntarQuien(xs) { const u = [...new Set(xs.filter(Boolean))]; return u.length > 3 ? u.slice(0, 3).join(', ') + ' y ' + (u.length - 3) + ' más' : u.join(' y '); }
 function quienTiene(p) {
   switch (p.estado) {
     case 'idea': return '';
     case 'crear': return 'Victoria';
-    case 'produccion': return DISENO.includes(p.tipo) ? 'Daniela' : /^cliente$/i.test(p.creador || '') ? cliN(p.cliente_id) : (p.creador || 'Pedro');
+    case 'produccion': return DISENO.includes(p.tipo) ? 'Daniela' : /^cliente$/i.test(p.creador || '') ? cliN(p.cliente_id) : p.creador ? creadorCorto(p.creador) : 'Pedro';
     case 'edicion': return p.editor ? editorN(p.editor) : '';
     case 'revision_paula': return 'Paula';
     case 'revision_pedro': return 'Pedro';
@@ -1808,7 +1816,7 @@ function etapasHtml(pz) {
     const num = e.k === 'idea' ? '💡' : NUMS[++n];
     let quien = e.quien;
     if (e.k === 'edit') { const xs = [...new Set(items.map(p => p.editor).filter(Boolean).map(editorN))]; quien = xs.length ? xs.join(' y ') : (editores().map(x => x.nombre).join(' o ') || 'edición'); }
-    if (e.k === 'prod' && items.length) { const xs = [...new Set(items.map(quienTiene).filter(Boolean))]; quien = xs.join(' y '); }
+    if (e.k === 'prod' && items.length) quien = juntarQuien(items.map(quienTiene));
     if (e.k === 'cli') quien = S.cliente && S.cliente !== 'all' ? cliN(S.cliente) : 'el cliente';
     const def = items.length > 0 && !['prog', 'pub'].includes(e.k);
     const abierta = items.length > 0 && (e.k in etAbiertas ? etAbiertas[e.k] : def);
@@ -2503,20 +2511,53 @@ function toggleCuenta(r, id) { let ok = cuentasRol(r) || clientesActivos().map(c
 async function verRegistro() { const ov = modal(`<h2>Registro<button class="x" data-x>×</button></h2><div id="reg" class="list"><div class="empty">Cargando…</div></div>`); ov.querySelector('[data-x]').onclick = () => cerrar(ov); try { const j = await api.get({ action: 'registro' }); ov.querySelector('#reg').innerHTML = j.data.map(r => `<div class="row"><span class="d"><small>${h(r.ts.slice(5, 10))}</small>${h(r.ts.slice(11, 16))}</span><div class="t"><b>${h(r.quien)} · ${h(r.accion)} · ${h(r.col)}</b><small>${h(r.detalle || r.id)}</small></div></div>`).join('') || '<div class="empty">Sin actividad.</div>'; } catch (e) { ov.querySelector('#reg').innerHTML = '<div class="empty">No pude cargar el registro.</div>'; } }
 function respaldo() { dl('gestion_respaldo_' + hoy() + '.json', JSON.stringify(S.data, null, 2), 'application/json'); }
 
-// ─── STATUS SEMANAL ───────────────────────────────────────────────────────
-function statusSemanal() {
-  const t = hoy(); const ini = sumD(t, -7);
-  let txt = `STATUS · semana al ${fmtF(t, { day: 'numeric', month: 'short' })}\n`;
-  clientesActivos().filter(c => esSel(c.id)).forEach(c => {
-    const pz = S.data.piezas.filter(p => p.cliente_id === c.id);
-    const pub = pz.filter(p => p.publicado_el >= ini && p.publicado_el <= t); const prox = pz.filter(p => p.fecha_publica > t && p.fecha_publica <= sumD(t, 7) && !['publicado', 'medido'].includes(p.estado));
-    const esp = pz.filter(p => ['cliente', 'revision_pedro', 'revision_paula'].includes(p.estado)); const atr = pz.filter(atrasada);
-    const hist = S.data.historias.filter(x => x.cliente_id === c.id && x.publicado_el >= ini && x.publicado_el <= t).length;
-    txt += `\n*${c.nombre}*\n✅ Publicado: ${pub.length} piezas${hist ? ' + ' + hist + ' historias' : ''}${pub.length ? ' (' + pub.map(p => p.titulo).slice(0, 4).join(', ') + (pub.length > 4 ? '…' : '') + ')' : ''}\n🔄 En curso: ${pz.filter(p => ['crear', 'produccion', 'edicion'].includes(p.estado)).length} · ⏳ Esperando: ${esp.length}${esp.length ? ' (' + esp.map(p => (EST[p.estado] || {}).s + ': ' + p.titulo).slice(0, 3).join(', ') + ')' : ''}\n${atr.length ? '⚠️ Atrasadas: ' + atr.map(p => p.titulo).join(', ') + '\n' : ''}➡️ Próximos 7 días: ${prox.length} publicaciones\n`;
+// ─── STATUS (foto del momento, por etapas; le llega a Pedro en su Panel Contentive) ───
+function armarStatus() {
+  const t = hoy(); const ini = sumD(t, -7); const fin7 = sumD(t, 7); const ahora = new Date();
+  const ts = fechaISO(ahora) + 'T' + String(ahora.getHours()).padStart(2, '0') + ':' + String(ahora.getMinutes()).padStart(2, '0');
+  const ord = arr => sortBy(arr, p => (p.fecha_publica || '9') + (p.hora || ''));
+  const clientes = clientesActivos().map(c => {
+    const pz = S.data.piezas.filter(p => p.cliente_id === c.id); const hs = S.data.historias.filter(x => x.cliente_id === c.id);
+    const abiertas = pz.filter(p => !['publicado', 'medido'].includes(p.estado));
+    const pub = pz.filter(p => p.publicado_el >= ini && p.publicado_el <= t);
+    const etapas = ETAPAS.map((e, i) => {
+      if (['idea', 'pub'].includes(e.k)) return null;
+      const xs = ord(abiertas.filter(p => e.est.includes(p.estado || 'idea'))); if (!xs.length) return null;
+      let quien = e.quien;
+      if (e.k === 'prod' || e.k === 'edit') quien = juntarQuien(xs.map(quienTiene)) || (e.k === 'edit' ? 'sin editor' : e.quien);
+      if (e.k === 'cli') quien = c.nombre;
+      return { num: NUMS[i], n: e.n, quien, total: xs.length, piezas: xs.slice(0, 4).map(p => ({ t: p.titulo, f: p.fecha_publica || '', w: ['produccion', 'edicion'].includes(p.estado) ? (quienTiene(p) || 'sin editor') : '', x: p.cambios_abiertos === '1' ? 'cambios pedidos' : p.estado === 'aprobado' && p.metricool !== 'cola' ? 'falta programar' : '' })) };
+    }).filter(Boolean);
+    const atr = ord(abiertas.filter(atrasada));
+    return { id: c.id, nombre: c.nombre, color: cliColor(c.id),
+      pub: { piezas: pub.length, historias: hs.filter(x => x.publicado_el >= ini && x.publicado_el <= t).length, titulos: pub.slice(0, 4).map(p => p.titulo) },
+      etapas, natr: atr.length, atrasadas: atr.slice(0, 5).map(p => ({ t: p.titulo, f: p.fecha_publica })),
+      prox: pz.filter(p => p.fecha_publica > t && p.fecha_publica <= fin7 && !['publicado', 'medido'].includes(p.estado)).length + hs.filter(x => x.fecha > t && x.fecha <= fin7 && x.estado !== 'publicada').length };
   });
-  const ov = modal(`<h2>Status semanal<button class="x" data-x>×</button></h2><textarea class="in" rows="16" id="st">${h(txt)}</textarea><div class="ft"><button class="btn" onclick="copiar(document.getElementById('st').value)">Copiar</button><a class="btn pri" id="stwa" target="_blank" rel="noopener">Mandar a Pedro por WhatsApp</a></div>`);
-  ov.querySelector('[data-x]').onclick = () => cerrar(ov);
-  const a = ov.querySelector('#stwa'); const upd = () => a.href = wa(WA_PEDRO, ov.querySelector('#st').value); upd(); ov.querySelector('#st').oninput = upd;
+  return { v: 1, ts, por: S.nombre || NOMBRES[S.rol], clientes };
+}
+function statusHtml(st) {
+  const f = x => x ? fmtF(x, { day: 'numeric', month: 'short' }).replace('.', '') : 'sin fecha';
+  return st.clientes.map(c => `<div class="stc" style="--cc:${c.color}"><h4><span class="cdot"></span>${h(c.nombre)}</h4>
+    <div class="stl"><b>✅ Publicado esta semana</b><span>${plural(c.pub.piezas, 'pieza')}${c.pub.historias ? ' + ' + plural(c.pub.historias, 'historia') : ''}</span></div>
+    ${c.natr ? `<div class="stl"><b class="bad">⚠ Atrasadas</b><span class="bad">${c.natr}</span></div><div class="stp">${c.atrasadas.map(x => `<span>${h(x.t)} · era el ${h(f(x.f))}</span>`).join('')}</div>` : ''}
+    ${c.etapas.map(e => `<div class="stl"><b>${h(e.num)} ${h(e.n)} <small>${h(e.quien)}</small></b><span>${e.total}</span></div><div class="stp">${e.piezas.map(x => `<span>${h(x.t)} · ${h(f(x.f))}${x.w ? ' · ' + h(x.w) : ''}${x.x ? ' · <i>' + h(x.x) + '</i>' : ''}</span>`).join('')}${e.total > e.piezas.length ? `<span class="mute">y ${e.total - e.piezas.length} más</span>` : ''}</div>`).join('') || '<div class="stl"><b class="mute">Nada en curso</b></div>'}
+    <div class="stl"><b>📅 Próximos 7 días</b><span>${plural(c.prox, 'publicación', 'publicaciones')}</span></div></div>`).join('');
+}
+async function statusSemanal() {
+  const ov = modal(`<h2>Status para Pedro<button class="x" data-x>×</button></h2><div id="stb"><div class="empty">Actualizando los datos…</div></div><div class="ft"><button class="btn" data-x>Cancelar</button><button class="btn pri" id="stOk" disabled>Mandar a Pedro</button></div>`);
+  $$('[data-x]', ov).forEach(b => b.onclick = () => cerrar(ov));
+  try { await flush(); } catch (e) {}
+  await cargarTodo(true);
+  const st = armarStatus(); const cuando = fmtF(st.ts.slice(0, 10), { weekday: 'short', day: 'numeric', month: 'short' }) + ', ' + st.ts.slice(11, 16);
+  const box = ov.querySelector('#stb'); if (!box) return;
+  box.innerHTML = `<p class="mute" style="margin:0 0 10px;font-size:13px">Cómo está todo al ${h(cuando)}. Le llega a Pedro como aviso en su panel.</p><div class="stw">${statusHtml(st)}</div>`;
+  const okb = ov.querySelector('#stOk'); okb.disabled = false;
+  okb.onclick = async () => {
+    okb.disabled = true; okb.textContent = 'Mandando…';
+    try { await api.post({ action: 'notificar', para: ['pedro'], tipo: 'status', titulo: 'Status de ' + st.por + ' · ' + cuando, detalle: JSON.stringify(st) }); cerrar(ov); toast('Listo ✓ A Pedro le llegó el status a su panel'); }
+    catch (e) { okb.disabled = false; okb.textContent = 'Mandar a Pedro'; toast('No se pudo mandar: ' + e.message, 'err'); }
+  };
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
