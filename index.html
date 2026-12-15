@@ -2330,8 +2330,8 @@ function tarjetaCliente(c) {
   const cel = (n, l, meta) => `<span class="cpl ${meta && n < meta ? 'fal' : ''}" title="${meta ? 'Cargadas ' + n + ', el plan dice ' + meta : ''}"><b>${n}${meta && n <= meta ? '/' + meta : ''}</b>${l}${meta && n > meta ? ' · plan ' + meta : ''}</span>`;
   const plan = (met.vid || met.car || met.his) ? `<div class="cplan">${met.vid ? cel(nVid, 'videos', met.vid) : ''}${met.car ? cel(nCar, 'carruseles', met.car) : ''}${met.his ? cel(nHis, met.hisDias ? 'días con historias' : 'historias', met.his) : ''}${nCli ? cel(nCli, 'del cliente', 0) : ''}</div>` : `<div class="cplan"><span class="mute">Sin plan cargado en la ficha</span></div>`;
   // quién hace qué
-  const ed = editorCli(c.id); const gr = String(c.creadores || '').split(/[,\n]/).map(x => x.trim()).filter(Boolean).slice(0, 4).join(', ');
-  const equipo = ['Escribe <b>Victoria</b>', 'Diseña <b>Daniela</b>', ed ? 'Edita <b>' + h(editorN(ed)) + '</b>' : '', gr ? 'Graban <b>' + h(gr) + '</b>' : ''].filter(Boolean).join(' · ');
+  const ed = editorCli(c.id); const gr = String(c.creadores || '').replace(/\s+/g, ' ').trim();
+  const equipo = ['Escribe <b>Victoria</b>', 'Diseña <b>Daniela</b>', ed ? 'Edita <b>' + h(editorN(ed)) + '</b>' : '', gr ? 'Creadores: <b>' + h(gr) + '</b>' : ''].filter(Boolean).join(' · ');
   // accesos
   const L = [['instagram', 'Instagram'], ['tiktok', 'TikTok'], ['youtube', 'YouTube'], ['facebook', 'Facebook'], ['grupo_whatsapp', 'Grupo de WhatsApp'], ['drive', 'Drive'], ['canva', 'Canva'], ['metricool', 'Metricool']].filter(([k]) => esUrl(c[k]));
   const reglas = String(c.no_decir || '').split(/(?<=\.)\s+/).map(x => x.trim()).filter(Boolean);
