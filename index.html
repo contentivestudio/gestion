@@ -2774,7 +2774,7 @@ function artProp(p, modo) {
   }
   const tapa = String(C.TAPA || C['TEXTO DE PORTADA'] || '').trim();
   const cp = String(p.copy || C.COPY || '').trim(), ht = String(p.hashtags || '').trim();
-  const usados = new Set(['TAPA', 'TEXTO DE PORTADA', 'COPY', ...G_DROP, ...G_RESUMEN]); if (idea) usados.add('IDEA');
+  const usados = new Set(['TAPA', 'TEXTO DE PORTADA', 'COPY', 'IDEA', ...G_DROP, ...G_RESUMEN]);
   const resumen = G_RESUMEN.filter(k => C[k]).map(k => `<div><em>${k === 'DE QUÉ VA' ? 'De qué va' : 'Lo que tiene que quedar claro'}</em>${tbMd(C[k])}</div>`).join('');
   const placas = g.campos.filter(([k]) => /^PLACA \d+/.test(k)); placas.forEach(([k]) => usados.add(k));
   const ficha = g.campos.filter(([k, v]) => !usados.has(k) && String(v).trim()).map(([k, v]) => `<dt>${h(G_NOMBRE[k] || (k.charAt(0) + k.slice(1).toLowerCase()))}</dt><dd>${tbMd(v)}</dd>`).join('');
