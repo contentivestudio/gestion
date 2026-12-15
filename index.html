@@ -2211,17 +2211,30 @@ VFN.calendario = function () {
     </div>`;
   }
   const porCli = clientesActivos().filter(c => esSel(c.id)).map(c => `<span><i style="background:${h(c.color)}"></i>${h(c.nombre)}: <b>${pz.filter(p => p.cliente_id === c.id).length}</b> piezas · <b>${hs.filter(x => x.cliente_id === c.id).length}</b> historias</span>`).join('');
-  return `<div class="chips">${es('paula', 'pedro', 'victoria') ? `<button class="btn pri sm" onclick="editarPieza()">+ Pieza</button><button class="btn sm" onclick="editarHistoria()">+ Historia</button>` : ''}${es('paula', 'pedro') ? `<button class="btn sm" onclick="exportarMetricool()">CSV Metricool</button>` : ''}<button class="btn sm" onclick="exportarPlanTexto()">Plan en texto</button><button class="btn sm pc-only" onclick="imprimirPlan()">Imprimir / PDF</button><span class="mute pc-only" style="margin-left:auto;font-size:13px">Arrastrá para cambiar de día · ◐ = historia</span></div>
+  return `<div class="chips">${es('paula', 'pedro', 'victoria') ? `<button class="btn pri sm" onclick="editarPieza()">+ Pieza</button><button class="btn sm" onclick="editarHistoria()">+ Historia</button>` : ''}${es('paula', 'pedro') ? `<button class="btn sm" onclick="exportarMetricool()">CSV Metricool</button>` : ''}<button class="btn sm" onclick="exportarPlanTexto()" title="Arma la lista de lo que sale este mes, lista para pegar en el grupo de WhatsApp del cliente">Plan para WhatsApp</button><button class="btn sm pc-only" onclick="imprimirPlan()">Imprimir / PDF</button><span class="mute pc-only" style="margin-left:auto;font-size:13px">Arrastrá para cambiar de día · ◐ = historia</span></div>
   <div class="card"><div class="cal">${['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'].map(x => `<div class="hd">${x}</div>`).join('')}${cells}</div><div class="legend">${porCli}</div></div>
   ${sinFecha.length ? `<div class="card" style="margin-top:14px"><h3>Sin fecha en ${h(nombreMes(S.mes, true))} <span class="pill warn sp">${sinFecha.length}</span>${es('paula', 'pedro', 'victoria') ? '<button class="btn xs" onclick="autoFechas()">Fechas automáticas</button>' : ''}</h3><div class="list">${sinFecha.map(p => rowPieza(p, true)).join('')}</div></div>` : ''}`;
 };
 function menuDia(f) { hoja(fmtF(f, { weekday: 'long', day: 'numeric', month: 'long' }), [{ label: '+ Pieza este día', fn: () => editarPieza(null, { fecha_publica: f, mes: f.slice(0, 7) }) }, { label: '+ Historia este día', fn: () => editarHistoria(null, { fecha: f }) }, { label: '+ Tarea este día', fn: () => nuevaTarea({ vence: f }) }]); }
 function exportarPlanTexto() {
-  const pz = sortBy(piezasSel().filter(p => (p.fecha_publica || '').startsWith(S.mes)), p => p.fecha_publica + (p.hora || ''));
-  const porCli = {}; pz.forEach(p => (porCli[p.cliente_id] = porCli[p.cliente_id] || []).push(p));
-  let txt = `PLAN ${nombreMes(S.mes).toUpperCase()}\n`;
-  Object.entries(porCli).forEach(([c, arr]) => { txt += `\n*${cliN(c)}*\n` + arr.map(p => `• ${fmtF(p.fecha_publica, { weekday: 'short', day: 'numeric' })}${p.hora ? ' ' + p.hora : ''} · ${p.titulo} (${TIPOS[p.tipo] || p.tipo}${p.redes ? ' · ' + redesArr(p.redes).map(r => r.toUpperCase()).join('/') : ''})`).join('\n') + '\n'; });
-  copiar(txt, 'Plan copiado para WhatsApp ✓');
+  // Lista del mes lista para pegar en el grupo de WhatsApp del cliente
+  const arma = conHist => {
+    const pz = sortBy(piezasSel().filter(p => (p.fecha_publica || '').startsWith(S.mes)), p => p.fecha_publica + (p.hora || ''));
+    const hs = conHist ? S.data.historias.filter(x => esSel(x.cliente_id) && (x.fecha || '').startsWith(S.mes)) : [];
+    const porCli = {}; [...pz, ...hs].forEach(x => (porCli[x.cliente_id] = porCli[x.cliente_id] || []).push(x));
+    let txt = `*Plan de contenidos · ${nombreMes(S.mes)}*\n`;
+    Object.entries(porCli).forEach(([c, arr]) => { txt += `\n*${cliN(c)}*\n` + sortBy(arr, x => (x.fecha_publica || x.fecha || '') + (x.hora || '')).map(x => esHist(x) ? `• ${fmtF(x.fecha, { weekday: 'short', day: 'numeric', month: 'short' })} · Historia: ${x.titulo || ''}` : `• ${fmtF(x.fecha_publica, { weekday: 'short', day: 'numeric', month: 'short' })}${x.hora ? ' ' + x.hora : ''} · ${x.titulo} (${TIPOS[x.tipo] || x.tipo}${x.redes ? ' · ' + redesArr(x.redes).map(r => r.toUpperCase()).join('/') : ''})`).join('\n') + '\n'; });
+    return txt + '\nCualquier cambio nos avisan. ¡Gracias!\nEl equipo de Contentive';
+  };
+  const ov = modal(`<h2>Plan para WhatsApp<button class="x" data-x>×</button></h2>
+    <p class="mute" style="margin-top:0">Lo que sale en ${h(nombreMes(S.mes).toLowerCase())}, en una lista para pegar en el grupo del cliente. Revisalo, copialo y pegalo.</p>
+    <label class="f" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" name="hist"> <span>Sumar las historias</span></label>
+    <textarea class="in" name="txt" rows="14" style="width:100%;font-family:inherit;font-size:13px"></textarea>
+    <div class="ft"><button class="btn ghost" data-x>Cerrar</button><button class="btn pri" data-ok>Copiar</button></div>`);
+  const ta = ov.querySelector('[name=txt]'); const pinta = () => { ta.value = arma(ov.querySelector('[name=hist]').checked); };
+  ov.querySelector('[name=hist]').onchange = pinta; pinta();
+  $$('[data-x]', ov).forEach(b => b.onclick = () => cerrar(ov));
+  ov.querySelector('[data-ok]').onclick = () => { copiar(ta.value, 'Plan copiado: pegalo en el grupo de WhatsApp ✓'); cerrar(ov); };
 }
 function imprimirPlan() {
   const pz = sortBy(piezasSel().filter(p => (p.fecha_publica || '').startsWith(S.mes)), p => p.fecha_publica + (p.hora || ''));
