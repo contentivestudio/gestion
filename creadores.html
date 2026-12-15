@@ -78,6 +78,31 @@ p.lead{color:var(--mute);margin:0 0 6px;font-size:14.5px}
 .di p{margin:2px 0 0;font-size:17px;line-height:1.45}
 .nt{font-size:13.5px;background:rgba(120,150,255,.1);border-radius:10px;padding:8px 10px}
 .nt.ojo{background:rgba(255,110,110,.12)}
+.dl{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0 0}
+.dl span{color:var(--mute);font-size:13px}
+.hp+.hp{margin-top:6px}
+.hp>.cli{margin:6px 0 2px;color:var(--accent)}
+.pdoc{--ink:#17181D;--mute:#6B7280;--line:#E3E4E8;--accent:#9A7400;--panel:#F6F6F3;background:#fff;color:#17181D;font:14px/1.5 "Figtree",system-ui,sans-serif;padding:0}
+.pdoc .ph{padding-bottom:12px;border-bottom:4px solid #FFC705;margin-bottom:6px}
+.pdoc .ph small{display:block;color:#6B7280;font-size:11px;letter-spacing:.16em;font-weight:700}
+.pdoc .ph h1{color:#17181D;margin:4px 0 2px}
+.pdoc .ph p{margin:0;color:#4B5160}
+.pdoc .pg{display:block;font:700 21px var(--display);margin:22px 0 4px;color:#17181D}
+.pdoc .cli{margin:12px 0 8px}
+.pdoc .g{background:#fff;border:1px solid #E3E4E8;border-radius:14px;padding:14px 16px;margin:0 0 10px}
+.pdoc .g h3{color:#17181D}
+.pdoc .g .num{background:#FFF1B8;color:#6F5300}
+.pdoc .tapa{background:#FFF6D1;border-left-color:#FFC705;color:#17181D}
+.pdoc .tapa em,.pdoc .et,.pdoc .di b,.pdoc .hp>.cli{color:#8A6A00}
+.pdoc .ac{color:#30333A}
+.pdoc .di p{color:#17181D}
+.pdoc .ts{background:#17181D;color:#fff;border-color:#17181D}
+.pdoc .ts em{color:#FFC705}
+.pdoc .nt{background:#EEF1FB;color:#30333A}
+.pdoc .bk{background:#F6F6F3;color:#30333A}
+.pdoc .esc>li{border-top-color:#E3E4E8}
+.pdoc .en{background:#FFC705;color:#17181D}
+.pdoc a{color:#8A6A00;text-decoration:none}
 footer{margin-top:34px;color:var(--mute);font-size:12px;text-align:center}
 </style>
 </head>
@@ -143,17 +168,62 @@ function tipoItem(lab) {
   return 'di';
 }
 function lindo(lab) { return lab.charAt(0) + lab.slice(1).toLowerCase(); }
+// Para el creador: "DIÁLOGO / VOZ EN OFF" se muestra como "Diálogo" (si no, parece que todo va en off)
+function rotDi(lab) {
+  const s = String(lab || '').trim(); const m = s.match(/^DI[AÁ]LOGOS?\s*\/\s*VOZ EN OFF\s*(.*)$/i);
+  if (!m) return s; const resto = m[1].trim();
+  if (!resto) return 'DIÁLOGO'; if (/NARRADOR/i.test(resto)) return 'NARRADOR (VOZ EN OFF)'; return 'DIÁLOGO ' + resto;
+}
 const NOMBRE = { IDEA: 'Idea', 'QUIÉN': 'Quién', PERSONAJES: 'Quién', PERSONAS: 'Quién', 'PRODUCTOS TECNOTIPS': 'Producto', PROTAGONISTA: 'Quién', PROTAGONISTAS: 'Quién', 'DÓNDE': 'Dónde', LUGAR: 'Dónde', 'UTILERÍA': 'Utilería', 'DURACIÓN': 'Duración', PRODUCTO: 'Producto', REFERENCIA: 'Referencia', 'LINK REFERENCIA': 'Referencia', 'LINK DE REFERENCIA': 'Referencia', 'NOTA DE PRODUCCIÓN': 'Producción', 'PRODUCCIÓN': 'Producción', 'CLAVE DE CIERRE': 'Clave del cierre' };
 function guionHtml(txt) {
   const g = partirGuion(txt); const C = {}; g.campos.forEach(([k, v]) => { if (!(k in C)) C[k] = v; });
   const fuera = new Set(['TAPA', 'TEXTO DE PORTADA', 'COPY', 'FECHA SUGERIDA', 'PLATAFORMA', 'PLATAFORMAS', 'DE QUÉ VA', 'LO QUE TIENE QUE QUEDAR CLARO']);
   const tapa = C.TAPA || C['TEXTO DE PORTADA'] || '';
   const ficha = g.campos.filter(([k, v]) => !fuera.has(k) && String(v).trim()).map(([k, v]) => `<dt>${h(NOMBRE[k] || (k.charAt(0) + k.slice(1).toLowerCase()))}</dt><dd>${md(v)}</dd>`).join('');
-  const esc = g.escenas.map(e => `<li><span class="en">${h(e.n)}</span><div>${e.tit ? `<div class="et">${h(e.tit)}</div>` : ''}${e.items.map(([lab, t]) => { const k = tipoItem(lab); if (k === 'ts') return `<div class="ts"><em>${h(lindo(lab))} (lo pone edición)</em>${md(t)}</div>`; if (k === 'ac') return `<div class="ac">${lab ? `<em>${h(lindo(lab))}</em>` : ''}${md(t)}</div>`; if (k === 'nt' || k === 'ojo') return `<div class="nt ${k === 'ojo' ? 'ojo' : ''}"><em>${h(lindo(lab))}</em>${md(t)}</div>`; return `<div class="di"><b>${h(lab)}</b><p>${md(t)}</p></div>`; }).join('')}</div></li>`).join('');
+  const esc = g.escenas.map(e => `<li><span class="en">${h(e.n)}</span><div>${e.tit ? `<div class="et">${h(e.tit)}</div>` : ''}${e.items.map(([lab, t]) => { const k = tipoItem(lab); if (k === 'ts') return `<div class="ts"><em>${h(lindo(lab))} (lo pone edición)</em>${md(t)}</div>`; if (k === 'ac') return `<div class="ac">${lab ? `<em>${h(lindo(lab))}</em>` : ''}${md(t)}</div>`; if (k === 'nt' || k === 'ojo') return `<div class="nt ${k === 'ojo' ? 'ojo' : ''}"><em>${h(lindo(lab))}</em>${md(t)}</div>`; return `<div class="di"><b>${h(rotDi(lab))}</b><p>${md(t)}</p></div>`; }).join('')}</div></li>`).join('');
   return `${tapa ? `<div class="tapa"><em>Tapa</em>${h(tapa)}</div>` : ''}
     ${C['DE QUÉ VA'] ? `<div class="bk"><em>De qué va</em>${md(C['DE QUÉ VA'])}</div>` : ''}${C['LO QUE TIENE QUE QUEDAR CLARO'] ? `<div class="bk"><em>Lo que tiene que quedar claro</em>${md(C['LO QUE TIENE QUE QUEDAR CLARO'])}</div>` : ''}
     ${ficha ? `<dl class="fi">${ficha}</dl>` : ''}${g.libre.length ? `<div class="bk">${md(g.libre.join('\n'))}</div>` : ''}
     ${esc ? `<ol class="esc">${esc}</ol>` : ''}`;
+}
+// Historia tal cual la escriben las chicas, ordenada: cada historia con Inicio / Desarrollo / Cierre separados y los diálogos aparte
+function dialogos(t) { // corta el texto en acción y diálogo «…» sin cambiar palabras
+  const out = []; let i = 0; const re = /«+[^»]*»+(?:[.,]?»)?/g; let m;
+  while ((m = re.exec(t))) { const a = t.slice(i, m.index).trim(); if (a) out.push(['ac', a]); out.push(['di', m[0].trim()]); i = m.index + m[0].length; }
+  const r = t.slice(i).trim(); if (r && !/^[.,;:]$/.test(r)) out.push(['ac', r]); else if (r && out.length) out[out.length - 1][1] += r;
+  return out;
+}
+function partirHistoria(txt) {
+  const out = { campos: [], partes: [] }; let parte = null, beat = null, cur = null, enTxt = false;
+  String(txt || '').replace(/\r/g, '').split('\n').forEach(l0 => {
+    const l = l0.trim(); if (!l || /^[-—–_=]{6,}$/.test(l)) return;
+    if (/^HISTORIA\s*#/i.test(l)) return;
+    if (/^\d+\s*(ra|da|ta|ra\.|era)?\s*historia\s*:?$/i.test(l)) { parte = { tit: l.replace(/:$/, ''), beats: [], notas: [] }; out.partes.push(parte); beat = null; cur = null; enTxt = true; return; }
+    let m = l.match(/^([A-ZÁÉÍÓÚÑ][A-ZÁÉÍÓÚÑ ]{2,40}):\s*(.*)$/);
+    if (m && m[1] === m[1].toUpperCase()) {
+      const lab = m[1].trim(); beat = null;
+      if (/^TXT DE LA IMAGEN|^TEXTO DE LA IMAGEN/.test(lab)) { enTxt = true; cur = null; if (m[2]) { parte = parte || (out.partes.push({ tit: '', beats: [], notas: [] }), out.partes[out.partes.length - 1]); parte.beats.push(['', m[2]]); } return; }
+      enTxt = false; cur = [lab, m[2]]; out.campos.push(cur); return;
+    }
+    m = l.match(/^(Inicio|Desarrollo|Cierre|Final|Remate|Gancho)\s*·\s*(.*)$/i);
+    if (m && (enTxt || parte)) { if (!parte) { parte = { tit: '', beats: [], notas: [] }; out.partes.push(parte); } beat = [m[1], m[2]]; parte.beats.push(beat); cur = null; return; }
+    m = l.match(/^(Sticker[^:]*|Bot[oó]n con link[^:]*|Menci[oó]n[^:]*):\s*(.*)$/i);
+    if (m) { beat = null; const n = [m[1].trim(), m[2]]; if (parte) parte.notas.push(n); else out.campos.push(n); cur = n; return; }
+    if (beat) { beat[1] += '\n' + l; return; }
+    if (cur) { cur[1] += (cur[1] ? '\n' : '') + l; return; }
+    if (parte) { beat = ['', l]; parte.beats.push(beat); return; }
+    out.campos.push(['', l]);
+  });
+  return out;
+}
+const H_NOMBRE = { IDEA: 'Idea', FORMATO: 'Formato', 'PLANOS': 'Cómo grabarla', 'PLANOS Y PRODUCCIÓN': 'Cómo grabarla', 'PRODUCCIÓN': 'Producción', 'FOTOS PARA DISEÑO': 'Fotos' };
+function historiaHtml(txt) {
+  const g = partirHistoria(txt); if (!g.partes.length && !g.campos.length) return `<div class="bk">${md(txt)}</div>`;
+  const C = {}; g.campos.forEach(([k, v]) => { if (k && !(k in C)) C[k] = v; });
+  const ficha = g.campos.filter(([k, v]) => k !== 'IDEA' && String(v).trim()).map(([k, v]) => `<dt>${h(k ? (H_NOMBRE[k] || lindo(k)) : '')}</dt><dd>${md(v)}</dd>`).join('');
+  const varias = g.partes.length > 1;
+  const partes = g.partes.map(p => `<div class="hp">${varias || p.tit ? `<div class="cli">${h(p.tit || '')}</div>` : ''}${p.beats.length ? `<ol class="esc">${p.beats.map((b, i) => `<li><span class="en">${i + 1}</span><div>${b[0] ? `<div class="et">${h(b[0])}</div>` : ''}${dialogos(b[1]).map(([k, t]) => k === 'di' ? `<div class="di"><b>DIÁLOGO</b><p>${md(t)}</p></div>` : `<div class="ac">${md(t)}</div>`).join('')}</div></li>`).join('')}</ol>` : ''}${p.notas.filter(([k]) => !/^Bot[oó]n/i.test(k)).map(([k, v]) => `<div class="nt"><em>${h(k)} (lo pone edición)</em>${md(v)}</div>`).join('')}</div>`).join('');
+  return `${C.IDEA ? `<div class="bk"><em>Idea</em>${md(C.IDEA)}</div>` : ''}${partes}${ficha ? `<dl class="fi">${ficha}</dl>` : ''}`;
 }
 function carpetaDe(cid, mes) { return ((D.carpetas_mes || {})[cid] || {})[mes] || null; }
 function tarjeta(p, hecho, esHist) {
@@ -165,20 +235,25 @@ function tarjeta(p, hecho, esHist) {
   else acts = `<div class="acts">${conf ? `<button class="btn ok" onclick="grabado('${h(p.id)}')">Sí, ya lo grabé ✓</button><button class="btn" onclick="delete confirmando['${h(p.id)}'];pintar()">Todavía no</button>` : `<button class="btn pri" onclick="confirmando['${h(p.id)}']=1;pintar()">Ya lo grabé ✓</button>`}${url ? `<a class="btn" href="${h(url)}" target="_blank" rel="noopener">Subir el material ↗</a>` : ''}</div>`;
   return `<div class="g ${hecho ? 'hecho' : ''}" id="g-${h(p.id)}"><div class="top">${n ? `<span class="num">${h(n)}</span>` : ''}<h3>${h(t)}</h3></div>
     <div class="meta">${esHist ? 'Historia' : 'Reel'}${p.fecha ? ' · sale ' + h(fecha(p.fecha)) : ''}${hecho ? ' · ya grabado' : ''}</div>
-    ${p.guion ? `<details><summary>Ver guion</summary><div class="gu">${guionHtml(p.guion)}</div></details>` : '<div class="meta">El guion todavía no está cargado.</div>'}${acts}</div>`;
+    ${p.guion ? `<details><summary>Ver guion</summary><div class="gu">${esHist ? historiaHtml(p.guion) : guionHtml(p.guion)}</div></details>` : '<div class="meta">El guion todavía no está cargado.</div>'}${acts}</div>`;
 }
-function pintar() {
-  const ord = (a, b) => ((a.fecha || '9') + a.titulo).localeCompare((b.fecha || '9') + b.titulo);
+const ord = (a, b) => ((a.fecha || '9') + a.titulo).localeCompare((b.fecha || '9') + b.titulo);
+function capM(m) { const t = mesTxt(m); return t.charAt(0).toUpperCase() + t.slice(1); }
+function vista() {
   const marcas = {}; [...D.piezas, ...(D.historias || [])].forEach(x => { marcas[x.cliente_id] = x.cliente; });
   if (marca && !marcas[marca]) marca = '';
   const deMarca = x => !marca || x.cliente_id === marca;
   const pendT = D.piezas.filter(p => p.estado === 'grabar'), hsT = (D.historias || []).filter(x => x.estado === 'grabar');
   const pend = pendT.filter(deMarca).sort(ord);
-  // Ya grabados: solo del mes (o meses) que se está grabando ahora, nunca de otro mes
+  // El mes (o meses) que se está grabando ahora: nunca se mezcla con otros meses
   let mesesEnCurso = new Set([...pendT, ...hsT].filter(deMarca).map(x => x.mes).filter(Boolean));
   if (!mesesEnCurso.size) { const ms = D.piezas.filter(deMarca).map(x => x.mes).filter(Boolean).sort(); if (ms.length) mesesEnCurso = new Set([ms[ms.length - 1]]); }
   const hechos = D.piezas.filter(p => p.estado !== 'grabar' && mesesEnCurso.has(p.mes)).filter(deMarca).sort(ord);
   const hs = hsT.filter(deMarca).sort(ord);
+  return { marcas, deMarca, pendT, hsT, pend, hs, hechos, mesesEnCurso };
+}
+function pintar() {
+  const { marcas, pendT, hsT, pend, hs, hechos, mesesEnCurso } = vista();
   const cuenta = c => pendT.filter(x => x.cliente_id === c).length + hsT.filter(x => x.cliente_id === c).length;
   const filtro = Object.keys(marcas).length > 1 ? `<div class="mf"><button class="btn sm ${!marca ? 'on' : ''}" onclick="elegirMarca('')">Todas</button>${Object.entries(marcas).sort((a, b) => a[1].localeCompare(b[1])).map(([c, n]) => `<button class="btn sm ${marca === c ? 'on' : ''}" onclick="elegirMarca('${h(c)}')">${h(n)} <span class="mc">${cuenta(c)}</span></button>`).join('')}</div>` : '';
   const grupos = {}; const g = (x, k) => { const id = x.cliente_id + '|' + x.mes; (grupos[id] = grupos[id] || { cid: x.cliente_id, cli: x.cliente, mes: x.mes, reels: [], hist: [] })[k].push(x); };
@@ -188,12 +263,78 @@ function pintar() {
   $('#app').innerHTML = `<header><img src="logo.png" alt=""><div><small>CONTENTIVE STUDIO</small></div></header>
     <h1>Hola, ${h(D.nombre)}</h1>
     <p class="lead">Acá están los guiones aprobados que te tocan grabar, separados por marca y por mes. Cuando terminás un reel, tocá <b>Ya lo grabé</b> y subí el material a su carpeta: los reels van en <b>Reels y posts</b> y lo de historias en <b>Historias</b>.</p>
+    <div class="dl"><button class="btn sm" id="btn-pdf" onclick="descargarPlan()">Descargar mis guiones (PDF) ↓</button><span>Para imprimirlos o tenerlos sin abrir el link${marca ? ' · solo ' + h(marcas[marca] || '') : ''}</span></div>
     <div class="hrow"><h2>Para grabar <span class="n">${total}</span></h2>${filtro}</div>
     ${orden.length ? orden.map(G => { const cp = carpetaDe(G.cid, G.mes); return `<section class="grp"><div class="gh"><div><small>${h(G.cli)}</small><b>${h(mesTxt(G.mes))}</b></div>${cp ? `<div class="carp"><a class="btn sm" href="${h(cp.reels)}" target="_blank" rel="noopener">Reels y posts ↗</a><a class="btn sm" href="${h(cp.historias)}" target="_blank" rel="noopener">Historias ↗</a></div>` : ''}</div>
       ${G.reels.length ? `<div class="cli">Reels · ${G.reels.length}</div>${G.reels.map(p => tarjeta(p, false)).join('')}` : ''}
       ${G.hist.length ? `<div class="cli">Historias · ${G.hist.length}</div>${G.hist.map(x => tarjeta(x, false, true)).join('')}` : ''}</section>`; }).join('') : '<div class="empty">No tenés guiones pendientes. Cuando el cliente apruebe nuevos, aparecen acá solos.</div>'}
-    ${hechos.length ? `<h2>Ya grabados <span style="color:var(--mute);font:600 13px Figtree">${h([...mesesEnCurso].sort().map(m => { const t = mesTxt(m); return t.charAt(0).toUpperCase() + t.slice(1); }).join(' y '))}</span></h2>${hechos.map(p => tarjeta(p, true)).join('')}` : ''}
+    ${hechos.length ? `<h2>Ya grabados <span style="color:var(--mute);font:600 13px Figtree">${h([...mesesEnCurso].sort().map(capM).join(' y '))}</span></h2>${hechos.map(p => tarjeta(p, true)).join('')}` : ''}
     <footer>Este link es solo tuyo. No lo compartas.</footer>`;
+}
+// PDF con sus guiones (solo lo que graba esta persona, del mes en curso y de la marca elegida)
+function cargarJs(src, listo) {
+  if (listo()) return Promise.resolve();
+  return new Promise((ok, mal) => { const s = document.createElement('script'); s.src = src; s.onload = () => ok(); s.onerror = () => mal(new Error('No se pudo cargar el generador de PDF. Revisá tu internet.')); document.head.appendChild(s); });
+}
+function docCreador() {
+  const v = vista(); const enMes = x => v.mesesEnCurso.has(x.mes) && v.deMarca(x);
+  const reels = D.piezas.filter(enMes).sort(ord), hist = (D.historias || []).filter(enMes).sort(ord);
+  const grupos = {}; const g = (x, k) => { const id = x.cliente_id + '|' + x.mes; (grupos[id] = grupos[id] || { cli: x.cliente, mes: x.mes, reels: [], hist: [] })[k].push(x); };
+  reels.forEach(p => g(p, 'reels')); hist.forEach(x => g(x, 'hist'));
+  const orden = Object.values(grupos).sort((a, b) => (a.mes + a.cli).localeCompare(b.mes + b.cli));
+  const meses = [...v.mesesEnCurso].sort().map(m => capM(m) + ' ' + m.slice(0, 4)).join(' y ');
+  const ficha = (p, esH) => { const [n, t] = numTit(p.titulo); return `<div class="g pc"><div class="top">${n ? `<span class="num">${h(n)}</span>` : ''}<h3>${h(t)}</h3></div><div class="meta">${esH ? 'Historia' : 'Reel'}${p.fecha ? ' · sale ' + h(fecha(p.fecha)) : ''}${!esH && p.estado !== 'grabar' ? ' · ya grabado' : ''}</div>${p.guion ? `<div class="gu">${esH ? historiaHtml(p.guion) : guionHtml(p.guion)}</div>` : '<div class="meta">El guion todavía no está cargado.</div>'}</div>`; };
+  const html = `<div class="pdoc"><div class="ph"><small>CONTENTIVE STUDIO</small><h1>Guiones de ${h(D.nombre)}</h1><p>${h((marca ? (v.marcas[marca] || '') + ' · ' : '') + meses)} · ${reels.length} ${reels.length === 1 ? 'reel' : 'reels'}${hist.length ? ' · ' + hist.length + (hist.length === 1 ? ' historia' : ' historias') : ''}</p></div>
+    ${orden.map(G => `<h2 class="pg">${h(G.cli)} · ${h(capM(G.mes))}</h2>${G.reels.length ? `<div class="cli">Reels · ${G.reels.length}</div>${G.reels.map(p => ficha(p)).join('')}` : ''}${G.hist.length ? `<div class="cli">Historias · ${G.hist.length}</div>${G.hist.map(x => ficha(x, true)).join('')}` : ''}`).join('')}</div>`;
+  return { html, n: reels.length + hist.length, nombre: ('Guiones ' + D.nombre + ' ' + (marca ? (v.marcas[marca] || '') + ' ' : '') + meses) };
+}
+async function descargarPlan() {
+  if (descargarPlan.on) return; const doc = docCreador(); if (!doc.n) { toast('No hay guiones para descargar'); return; }
+  descargarPlan.on = 1; const btn = $('#btn-pdf'); if (btn) { btn.disabled = true; btn.textContent = 'Armando el PDF…'; }
+  let host = null;
+  try {
+    await cargarJs('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', () => !!window.html2canvas);
+    await cargarJs('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', () => !!(window.jspdf && window.jspdf.jsPDF));
+    try { await document.fonts.ready; } catch (e) {}
+    host = document.createElement('div'); host.style.cssText = 'position:absolute;left:-12000px;top:0;width:760px;background:#fff;z-index:-1;pointer-events:none';
+    host.innerHTML = doc.html; document.body.appendChild(host);
+    const paper = host.querySelector('.pdoc'); const bloques = [...paper.children];
+    const top0 = paper.getBoundingClientRect().top;
+    const info = bloques.map(el => { const r = el.getBoundingClientRect(); return { el, top: r.top - top0, h: r.height, tit: el.tagName === 'H2' || el.classList.contains('cli') }; }).filter(s => s.h > 0);
+    const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
+    const M = 14, W = 210 - 2 * M, BOT = 297 - 16; const k = W / paper.offsetWidth;
+    let pagina = 1, y = M, prevBottom = null;
+    const pie = () => { pdf.setFont('helvetica', 'normal'); pdf.setFontSize(7.5); pdf.setTextColor(150, 150, 150); pdf.text('Contentive Studio · ' + D.nombre, M, 297 - 8); pdf.text(String(pagina), 210 - M, 297 - 8, { align: 'right' }); };
+    const nueva = () => { pie(); pdf.addPage(); pagina++; y = M; };
+    for (let i = 0; i < info.length; i++) {
+      const s = info[i]; const hmm = s.h * k;
+      if (prevBottom !== null) y += Math.max(0, s.top - prevBottom) * k;
+      let sig = 0; if (s.tit) { for (let j = i + 1; j < info.length && sig < 60; j++) { sig += info[j].h * k; if (!info[j].tit) break; } sig = Math.min(sig, 60); }
+      // títulos: nunca solos al pie. Guiones: si entran enteros en lo que queda, van; si no, se cortan entre escenas para no dejar media hoja en blanco
+      if (s.tit && y + hmm + sig > BOT && y > M + 0.5) nueva();
+      else if (!s.tit && y + hmm > BOT && y > M + 0.5 && (hmm <= 70 || BOT - y < 45)) nueva();
+      const cv = await window.html2canvas(s.el, { scale: 1.8, backgroundColor: '#ffffff', logging: false, useCORS: true });
+      const pxmm = cv.height / hmm;
+      if (y + hmm <= BOT + 0.2) { pdf.addImage(cv.toDataURL('image/jpeg', 0.82), 'JPEG', M, y, W, hmm, undefined, 'FAST'); y += hmm; }
+      else {
+        const r0 = s.el.getBoundingClientRect().top;
+        const cortes = [...s.el.querySelectorAll('.esc>li, .fi, .bk, .tapa, .hp, .nt, .cli')].map(x => (x.getBoundingClientRect().top - r0) * k).filter(v => v > 1).sort((a, b) => a - b);
+        let hecho = 0;
+        while (hecho < hmm - 0.3) {
+          let libre = BOT - y; let fin = Math.min(hmm, hecho + libre);
+          if (fin < hmm) { let cand = cortes.filter(v => v > hecho + 8 && v <= fin); if (!cand.length && y > M + 0.5) { nueva(); libre = BOT - y; fin = Math.min(hmm, hecho + libre); cand = cortes.filter(v => v > hecho + 8 && v <= fin); } if (cand.length && fin < hmm) fin = cand[cand.length - 1]; }
+          const tramo = fin - hecho; const sub = document.createElement('canvas'); sub.width = cv.width; sub.height = Math.max(1, Math.round(tramo * pxmm));
+          const cx = sub.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, sub.width, sub.height); cx.drawImage(cv, 0, Math.round(hecho * pxmm), cv.width, sub.height, 0, 0, cv.width, sub.height);
+          pdf.addImage(sub.toDataURL('image/jpeg', 0.82), 'JPEG', M, y, W, tramo, undefined, 'FAST'); y += tramo; hecho = fin;
+          if (hecho < hmm - 0.3) nueva();
+        }
+      }
+      prevBottom = s.top + s.h;
+    }
+    pie();
+    pdf.save(doc.nombre.normalize('NFC').replace(/[^\p{L}\p{N} ._-]/gu, '').replace(/\s+/g, ' ').trim() + '.pdf'); toast('PDF descargado ✓');
+  } catch (e) { toast(e.message || 'No se pudo armar el PDF'); }
+  finally { if (host) host.remove(); descargarPlan.on = 0; if (btn) { btn.disabled = false; btn.textContent = 'Descargar mis guiones (PDF) ↓'; } }
 }
 async function enviar(action, id) {
   const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action, k: K, pieza_id: id }) }); const j = await r.json(); if (!j.ok) throw new Error(j.error || 'No se pudo guardar'); return j;
