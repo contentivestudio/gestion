@@ -2710,25 +2710,77 @@ function ajustarMesProp() { // el cliente entra directo al mes que tiene para re
 // Guion: respeta saltos y links, y pone en negrita los rótulos (TAPA:, COPY:, PRODUCCIÓN:)
 function docMd(s) { return tbMd(s).replace(/(^|<br>)(-\s*)?([A-ZÁÉÍÓÚÑÜ][A-ZÁÉÍÓÚÑÜ0-9 ]{2,34}):/g, '$1$2<b>$3:</b>'); }
 
+// Guion: lo partimos en campos (tapa, idea, ficha) y escenas, para mostrarlo ordenado
+const G_DROP = ['FECHA SUGERIDA', 'PLATAFORMA', 'PLATAFORMAS'];
+const G_RESUMEN = ['DE QUÉ VA', 'LO QUE TIENE QUE QUEDAR CLARO'];
+const G_NOMBRE = { 'QUIÉN': 'Quién', PERSONAJES: 'Quién', PROTAGONISTA: 'Quién', PROTAGONISTAS: 'Quién', PERSONAS: 'Quién', 'DÓNDE': 'Dónde', LUGAR: 'Dónde', 'UTILERÍA': 'Utilería', 'DURACIÓN': 'Duración', PRODUCTO: 'Producto', 'PRODUCTOS TECNOTIPS': 'Producto', REFERENCIA: 'Referencia', 'LINK REFERENCIA': 'Referencia', 'LINK DE REFERENCIA': 'Referencia', 'NOTA DE PRODUCCIÓN': 'Producción', 'PRODUCCIÓN': 'Producción', 'PRODUCCIÓN / VALIDACIÓN': 'Producción', 'INDICACIONES DE GRABACIÓN': 'Cómo grabar', 'CLAVE DE CIERRE': 'Clave del cierre', FORMATO: 'Formato', VIDEO: 'Video' };
+function esRotulo(lab) { const s = String(lab).replace(/\([^)]*\)/g, '').replace(/ (o|y|Y) /g, ' ').trim(); return s.length > 1 && s.length <= 48 && /^[A-ZÁÉÍÓÚÑÜ0-9#][A-ZÁÉÍÓÚÑÜ0-9#.·\/ ]*$/.test(s) && /[A-ZÁÉÍÓÚÑÜ]{2}/.test(s); }
+function partirGuion(txt) {
+  const out = { campos: [], escenas: [], libre: [] }; let enG = false, cur = null, esc = null;
+  String(txt || '').replace(/\r/g, '').split('\n').forEach(l0 => {
+    const l = l0.trim(); if (!l) return;
+    if (/^GUION:?$/i.test(l)) { enG = true; cur = null; return; }
+    if (/^DESARROLLO:?$/i.test(l) || /^REELS? GRABADOS? POR /i.test(l)) return;
+    const me = l.match(/^ESCENA\s+(\d+)$/i);
+    if (enG && me) { esc = { n: me[1], items: [] }; out.escenas.push(esc); cur = null; return; }
+    const m = l.match(/^(?:-\s*)?([^:]{1,60}):\s*(.*)$/);
+    if (m && esRotulo(m[1])) {
+      const lab = m[1].trim();
+      if (enG) { if (!esc) { esc = { n: String(out.escenas.length + 1), items: [] }; out.escenas.push(esc); } cur = [lab, m[2]]; esc.items.push(cur); }
+      else { cur = [lab.toUpperCase(), m[2]]; out.campos.push(cur); }
+      return;
+    }
+    if (cur) cur[1] += (cur[1] ? '\n' : '') + l;
+    else if (enG && esc) { cur = ['', l]; esc.items.push(cur); }
+    else out.libre.push(l);
+  });
+  return out;
+}
+function escenaHtml(e) {
+  return `<li><span class="pp-en">${h(e.n)}</span><div class="pp-eb">${e.items.map(([lab, t]) => {
+    const L = lab.toUpperCase(); const tx = tbMd(t);
+    if (L === 'TEXTO EN PANTALLA') return `<div class="pp-ts"><em>Texto en pantalla</em><span>${tx}</span></div>`;
+    if (L === 'ACCIÓN') return `<div class="pp-ac"><em>Acción</em>${tx}</div>`;
+    if (L === 'TOMA A TOMA') return `<div class="pp-ac"><em>Toma a toma</em>${tx}</div>`;
+    if (['EDICIÓN', 'OJO', 'OPCIONAL', 'NOTA'].includes(L)) return `<div class="pp-nt ${L === 'OJO' ? 'ojo' : ''}"><em>${h(lab.charAt(0) + lab.slice(1).toLowerCase())}</em>${tx}</div>`;
+    if (!lab) return `<div class="pp-ac">${tx}</div>`;
+    return `<div class="pp-di"><b>${h(lab)}</b><p>${tx}</p></div>`;
+  }).join('')}</div></li>`;
+}
 function artProp(p, modo) {
   const [n, t] = numTit(p); const st = planEst(p); const int = modo === 'interno', cl = modo === 'cliente';
   const stTxt = cl ? (PLAN_EST_CLI[st] || '') : modo === 'print' ? '' : PLAN_EST[st];
-  const meta = [TIPOS[p.tipo] || '', redesArr(p.redes).map(r => REDES[r]).join(', ')].filter(Boolean).join(' · ') + (int && p.creador ? ' · Graba: ' + p.creador : '') + (int && p.fecha_publica ? ' · sale ' + fmtF(p.fecha_publica) : '');
+  const g = partirGuion(p.guion); const C = {}; g.campos.forEach(([k, v]) => { if (!(k in C)) C[k] = v; });
+  const idea = C.IDEA && C.IDEA.length <= 22 && !/\s{2,}|:/.test(C.IDEA) ? C.IDEA : '';
+  const meta = [TIPOS[p.tipo] || '', idea, redesArr(p.redes).map(r => REDES[r]).join(', ')].filter(Boolean).join(' · ') + (int && p.creador ? ' · Graba: ' + p.creador : '') + (int && p.fecha_publica ? ' · sale ' + fmtF(p.fecha_publica) : '');
   let cam = '';
   if (p.plan_comentario && modo !== 'print') {
     if (st === 'cambios') cam = (cl ? 'Nos pediste: ' : `${cliN(p.cliente_id)} pidió: `) + p.plan_comentario;
     else if (['paula', 'cliente'].includes(st)) cam = (cl ? 'Corregimos lo que nos pediste: ' : 'Corregida. Había pedido: ') + p.plan_comentario;
   }
-  const gu = String(p.guion || '').trim(), cp = String(p.copy || '').trim(), ht = String(p.hashtags || '').trim();
-  const rot = p.tipo === 'video_cliente' ? 'Indicaciones' : DISENO.includes(p.tipo) ? 'Contenido de las placas' : 'Idea y guion';
+  const tapa = String(C.TAPA || C['TEXTO DE PORTADA'] || '').trim();
+  const cp = String(p.copy || C.COPY || '').trim(), ht = String(p.hashtags || '').trim();
+  const usados = new Set(['TAPA', 'TEXTO DE PORTADA', 'COPY', ...G_DROP, ...G_RESUMEN]); if (idea) usados.add('IDEA');
+  const resumen = G_RESUMEN.filter(k => C[k]).map(k => `<div><em>${k === 'DE QUÉ VA' ? 'De qué va' : 'Lo que tiene que quedar claro'}</em>${tbMd(C[k])}</div>`).join('');
+  const placas = g.campos.filter(([k]) => /^PLACA \d+/.test(k)); placas.forEach(([k]) => usados.add(k));
+  const ficha = g.campos.filter(([k, v]) => !usados.has(k) && String(v).trim()).map(([k, v]) => `<dt>${h(G_NOMBRE[k] || (k.charAt(0) + k.slice(1).toLowerCase()))}</dt><dd>${tbMd(v)}</dd>`).join('');
+  const libre = g.libre.filter(l => !/^#/.test(l)).join('\n');
+  const rotGuion = p.tipo === 'video_cliente' ? 'Indicaciones' : 'Guion';
   let acts = '';
   if (cl) acts = st === 'cliente' ? `<div class="pp-acts"><button class="pp-btn pri" onclick="aprobarProp(['${p.id}'])">Aprobar ✓</button><button class="pp-btn" onclick="cambioProp('${p.id}')">Pedir un cambio</button></div>` : st === 'cambios' ? '<div class="pp-acts"><span class="pp-note">La estamos corrigiendo. Te avisamos cuando esté lista para revisar otra vez.</span></div>' : '';
   if (int) acts = `<div class="pp-acts"><button class="pp-btn" onclick="editarPieza('${p.id}')">Editar</button>${st === 'cambios' ? `<button class="pp-btn pri" onclick="corregidoProp('${p.id}')">Ya la corregí</button>` : ''}</div>`;
+  const vacio = !g.campos.length && !g.escenas.length && !libre && !cp;
   return `<article class="pp-pz st-${st}" id="pp-${h(p.id)}"><div class="pp-ph">${n ? `<span class="pp-n">${h(n)}</span>` : ''}<h3>${h(t)}</h3>${stTxt ? `<span class="pp-st s-${st}">${h(stTxt)}</span>` : ''}</div>
     <div class="pp-meta">${h(meta)}</div>${cam ? `<div class="pp-cam ${st === 'cambios' ? '' : 'ok'}">${h(cam)}</div>` : ''}
-    ${gu ? `<div class="pp-b"><b>${rot}</b><div class="pp-tx">${docMd(gu)}</div></div>` : ''}
-    ${cp ? `<div class="pp-b"><b>Texto de la publicación</b><div class="pp-cp">${tbTxt(cp)}${ht ? '<br><br>' + tbTxt(ht) : ''}</div></div>` : ht ? `<div class="pp-b"><b>Hashtags</b><div class="pp-cp">${tbTxt(ht)}</div></div>` : ''}
-    ${!gu && !cp ? `<div class="pp-b"><div class="pp-tx pp-mute">${p.tipo === 'video_cliente' ? (int ? 'Lo manda el cliente ya editado.' : 'Este video nos lo envías ya editado.') : (int ? 'Todavía sin guion.' : 'El guion de esta pieza está en preparación.')}</div></div>` : ''}${acts}</article>`;
+    ${tapa ? `<div class="pp-tapa"><em>Tapa</em><strong>${h(tapa)}</strong></div>` : ''}
+    ${resumen ? `<div class="pp-res">${resumen}</div>` : ''}
+    ${C.IDEA && !idea ? `<div class="pp-b"><b>Idea</b><div class="pp-tx">${tbMd(C.IDEA)}</div></div>` : ''}
+    ${ficha ? `<dl class="pp-fi">${ficha}</dl>` : ''}
+    ${libre ? `<div class="pp-b"><div class="pp-tx">${tbMd(libre)}</div></div>` : ''}
+    ${placas.length ? `<div class="pp-b"><b>Placas</b><ol class="pp-pl">${placas.map(([k, v]) => `<li><em>${h(k.charAt(0) + k.slice(1).toLowerCase())}</em>${tbMd(v)}</li>`).join('')}</ol></div>` : ''}
+    ${g.escenas.length ? `<div class="pp-b pp-gu"><b>${rotGuion} · ${plural(g.escenas.length, 'escena')}</b><ol class="pp-esc">${g.escenas.map(escenaHtml).join('')}</ol></div>` : p.tipo !== 'video_cliente' && !DISENO.includes(p.tipo) && (g.campos.length || libre) ? `<div class="pp-b pp-gu"><b>Guion</b><div class="pp-tx pp-mute">${int ? 'Sin guion escena por escena todavía: solo está la idea.' : 'El guion escena por escena está en preparación.'}</div></div>` : ''}
+    ${cp ? `<div class="pp-b"><b>Descripción del post</b><div class="pp-cp">${tbMd(cp)}${ht && !cp.includes(ht.split(/\s+/)[0]) ? '<br><br>' + tbTxt(ht) : ''}</div></div>` : ht ? `<div class="pp-b"><b>Hashtags</b><div class="pp-cp">${tbTxt(ht)}</div></div>` : ''}
+    ${vacio ? `<div class="pp-b"><div class="pp-tx pp-mute">${p.tipo === 'video_cliente' ? (int ? 'Lo manda el cliente ya editado.' : 'Este video nos lo envías ya editado.') : (int ? 'Todavía sin guion.' : 'El guion de esta pieza está en preparación.')}</div></div>` : ''}${acts}</article>`;
 }
 function docPropuesta(c, mes, pz, hs, modo) { // modo: interno | cliente | print
   const int = modo === 'interno';
@@ -2896,7 +2948,7 @@ const PAPER_CSS = `.paper{background:#fff;color:#17181D;border-radius:20px;paddi
 .paper section{margin-top:34px}
 .paper h2{font-size:20px;font-weight:600;margin:0 0 14px;padding-bottom:10px;border-bottom:1px solid #E7E7E2;display:flex;align-items:baseline;gap:8px}
 .paper h2 small{font:600 13px "Figtree",sans-serif;color:#8B8F98}
-.paper .pp-pz{border:1px solid #E7E7E2;border-radius:16px;padding:18px 22px;margin:0 0 12px;break-inside:avoid;page-break-inside:avoid;background:#fff}
+.paper .pp-pz{border:1px solid #E7E7E2;border-radius:16px;padding:18px 22px;margin:0 0 12px;background:#fff}
 .paper .pp-pz.st-cambios{border-color:#F3B7B0;background:#FFFBFA}
 .paper .pp-ph{display:flex;align-items:center;gap:10px}
 .paper .pp-n{font:700 13px "Outfit",sans-serif;color:#7A5E00;background:#FFF1B8;border-radius:8px;padding:3px 8px;flex:none}
@@ -2923,7 +2975,30 @@ const PAPER_CSS = `.paper{background:#fff;color:#17181D;border-radius:20px;paddi
 .paper .pp-hist li{border:1px solid #E7E7E2;border-radius:12px;padding:9px 12px;font-size:13.5px;display:flex;flex-direction:column;gap:1px}
 .paper .pp-hist small,.paper .pp-hist span{color:#8B8F98;font-size:12px}
 .paper .pp-ft{margin-top:36px;padding-top:14px;border-top:1px solid #E7E7E2;font-size:12px;color:#9A9EA6;text-align:center}
-@media (max-width:720px){.paper{padding:26px 18px 22px;border-radius:16px}.paper h1{font-size:27px}.paper .pp-pz{padding:15px}.paper .pp-ph{flex-wrap:wrap}}`;
+.paper .pp-tapa{margin:14px 0 4px;padding:14px 18px;border-radius:14px;background:#FFF6CF;border-left:5px solid #FFC705}
+.paper .pp-tapa em,.paper .pp-res em,.paper .pp-ts em,.paper .pp-ac em,.paper .pp-nt em,.paper .pp-pl em{display:block;font:700 10.5px "Figtree",sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#8B8F98;font-style:normal;margin-bottom:3px}
+.paper .pp-tapa em{color:#8A6A00}
+.paper .pp-tapa strong{display:block;font:600 21px/1.25 "Outfit",sans-serif;color:#111216;text-wrap:balance}
+.paper .pp-res{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.paper .pp-res div{background:#F7F7F4;border-radius:12px;padding:11px 14px;font-size:14px;color:#25272D}
+.paper .pp-fi{display:grid;grid-template-columns:120px 1fr;gap:7px 14px;margin:14px 0 0;font-size:14px}
+.paper .pp-fi dt{font-weight:700;color:#5D616A;font-size:12.5px;padding-top:1px}
+.paper .pp-fi dd{margin:0;color:#25272D;overflow-wrap:anywhere}
+.paper .pp-esc{list-style:none;margin:4px 0 0;padding:0}
+.paper .pp-esc>li{display:flex;gap:12px;padding:12px 0;border-top:1px dashed #E2E2DC;break-inside:avoid;page-break-inside:avoid}
+.paper .pp-esc>li:first-child{border-top:0}
+.paper .pp-en{flex:none;width:26px;height:26px;border-radius:50%;background:#17181D;color:#fff;font:700 12.5px/26px "Outfit",sans-serif;text-align:center}
+.paper .pp-eb{flex:1;display:flex;flex-direction:column;gap:7px;min-width:0}
+.paper .pp-ts{background:#17181D;color:#fff;border-radius:10px;padding:8px 12px;font:600 14px "Outfit",sans-serif;letter-spacing:.02em}
+.paper .pp-ts em{color:#FFC705}
+.paper .pp-ac{font-size:14px;color:#4A4E57}
+.paper .pp-di b{display:block;font:700 11.5px "Figtree",sans-serif;letter-spacing:.06em;color:#7A5E00}
+.paper .pp-di p{margin:2px 0 0;font-size:16px;line-height:1.45;color:#111216}
+.paper .pp-nt{font-size:13.5px;background:#F1F4FB;border-radius:10px;padding:8px 12px;color:#2E3A59}
+.paper .pp-nt.ojo{background:#FFF0EE;color:#5A1F19}
+.paper .pp-pl{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+.paper .pp-pl li{background:#F7F7F4;border-radius:10px;padding:9px 12px;font-size:14px}
+@media (max-width:720px){.paper{padding:26px 18px 22px;border-radius:16px}.paper h1{font-size:27px}.paper .pp-pz{padding:15px}.paper .pp-ph{flex-wrap:wrap}.paper .pp-res,.paper .pp-fi{grid-template-columns:1fr}.paper .pp-fi dt{margin-top:4px}.paper .pp-tapa strong{font-size:19px}}`;
 document.head.insertAdjacentHTML('beforeend', `<style>${PAPER_CSS}
 .pp-dock{position:sticky;bottom:12px;z-index:5;max-width:900px;margin:14px auto 0;display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:rgba(20,21,28,.94);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:18px;padding:10px 14px}
 .pp-dock span{margin-right:auto;font-size:14px;color:var(--mute)}.pp-dock span b{color:var(--ink)}

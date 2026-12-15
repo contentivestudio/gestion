@@ -40,14 +40,38 @@ p.lead{color:var(--mute);margin:0 0 6px;font-size:14.5px}
 .g summary::-webkit-details-marker{display:none}
 .g summary::before{content:"▸ ";}
 .g details[open] summary::before{content:"▾ ";}
-.tx{margin-top:10px;background:rgba(255,255,255,.05);border-radius:12px;padding:12px 14px;font-size:14.5px;overflow-wrap:anywhere}
-.tx a{color:var(--accent)}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .hecho{opacity:.75}
 .empty{color:var(--mute);background:var(--panel);border:1px dashed var(--line);border-radius:16px;padding:18px;text-align:center}
 .err{background:rgba(255,110,110,.1);border:1px solid rgba(255,110,110,.35);border-radius:16px;padding:16px}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1C1E26;border:1px solid var(--line);border-radius:999px;padding:10px 18px;font-weight:600;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
 .toast.on{opacity:1}
+.btn.sm{min-height:34px;padding:7px 12px;font-size:13px}
+.btn.link{background:none;border-color:transparent;color:var(--mute);text-decoration:underline;padding-left:4px}
+.grp{margin:0 0 18px}
+.gh{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px 0 8px;border-bottom:1px solid var(--line);margin-bottom:6px;position:sticky;top:0;background:var(--bg);z-index:2}
+.gh small{display:block;color:var(--accent);font-weight:700;font-size:12px;letter-spacing:.12em;text-transform:uppercase}
+.gh b{font:600 20px var(--display);text-transform:capitalize}
+.gh .carp{margin:0}
+.gu{margin-top:10px;display:flex;flex-direction:column;gap:8px}
+.gu em{display:block;font-style:normal;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);margin-bottom:2px}
+.gu a{color:var(--accent);overflow-wrap:anywhere}
+.tapa{background:rgba(255,199,5,.12);border-left:4px solid var(--accent);border-radius:10px;padding:10px 12px;font:600 17px/1.3 var(--display)}
+.tapa em{color:var(--accent)}
+.bk{background:rgba(255,255,255,.05);border-radius:10px;padding:10px 12px;font-size:14.5px}
+.fi{display:grid;grid-template-columns:96px 1fr;gap:6px 10px;margin:2px 0;font-size:14px}
+.fi dt{color:var(--mute);font-weight:700;font-size:12.5px}
+.fi dd{margin:0;overflow-wrap:anywhere}
+.esc{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column}
+.esc>li{display:flex;gap:10px;padding:12px 0;border-top:1px dashed var(--line)}
+.esc>li>div{flex:1;display:flex;flex-direction:column;gap:7px;min-width:0}
+.en{flex:none;width:26px;height:26px;border-radius:50%;background:var(--accent);color:#14151A;font:700 12.5px/26px var(--display);text-align:center}
+.ts{background:#000;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:600 14px var(--display)}
+.ac{font-size:14px;color:#C9CED8}
+.di b{display:block;font-size:12px;letter-spacing:.06em;color:var(--accent)}
+.di p{margin:2px 0 0;font-size:17px;line-height:1.45}
+.nt{font-size:13.5px;background:rgba(120,150,255,.1);border-radius:10px;padding:8px 10px}
+.nt.ojo{background:rgba(255,110,110,.12)}
 footer{margin-top:34px;color:var(--mute);font-size:12px;text-align:center}
 </style>
 </head>
@@ -73,35 +97,75 @@ async function cargar() {
   catch (e) { if (!D) pintarError('No se pudo conectar. Revisá tu internet y volvé a abrir el link.'); }
 }
 function pintarError(t) { $('#app').innerHTML = `<header><img src="logo.png" alt=""><div><small>CONTENTIVE STUDIO</small></div></header><div class="err">${h(t)}</div>`; }
-function tarjeta(p, hecho) {
-  const [n, t] = numTit(p.titulo); const carpeta = (D.carpetas || {})[p.cliente_id];
+// Guion: campos (tapa, de qué va, ficha) + escenas
+function esRotulo(lab) { const s = String(lab).replace(/\([^)]*\)/g, '').replace(/ (o|y|Y) /g, ' ').trim(); return s.length > 1 && s.length <= 48 && /^[A-ZÁÉÍÓÚÑÜ0-9#][A-ZÁÉÍÓÚÑÜ0-9#.·\/ ]*$/.test(s) && /[A-ZÁÉÍÓÚÑÜ]{2}/.test(s); }
+function partirGuion(txt) {
+  const out = { campos: [], escenas: [], libre: [] }; let enG = false, cur = null, esc = null;
+  String(txt || '').replace(/\r/g, '').split('\n').forEach(l0 => {
+    const l = l0.trim(); if (!l) return;
+    if (/^GUION:?$/i.test(l)) { enG = true; cur = null; return; }
+    if (/^DESARROLLO:?$/i.test(l) || /^REELS? GRABADOS? POR /i.test(l)) return;
+    const me = l.match(/^ESCENA\s+(\d+)$/i);
+    if (enG && me) { esc = { n: me[1], items: [] }; out.escenas.push(esc); cur = null; return; }
+    const m = l.match(/^(?:-\s*)?([^:]{1,60}):\s*(.*)$/);
+    if (m && esRotulo(m[1])) { const lab = m[1].trim(); if (enG) { if (!esc) { esc = { n: String(out.escenas.length + 1), items: [] }; out.escenas.push(esc); } cur = [lab, m[2]]; esc.items.push(cur); } else { cur = [lab.toUpperCase(), m[2]]; out.campos.push(cur); } return; }
+    if (cur) cur[1] += (cur[1] ? '\n' : '') + l; else if (enG && esc) { cur = ['', l]; esc.items.push(cur); } else out.libre.push(l);
+  });
+  return out;
+}
+const NOMBRE = { 'QUIÉN': 'Quién', PERSONAJES: 'Quién', PROTAGONISTA: 'Quién', PROTAGONISTAS: 'Quién', 'DÓNDE': 'Dónde', LUGAR: 'Dónde', 'UTILERÍA': 'Utilería', 'DURACIÓN': 'Duración', PRODUCTO: 'Producto', REFERENCIA: 'Referencia', 'LINK REFERENCIA': 'Referencia', 'LINK DE REFERENCIA': 'Referencia', 'NOTA DE PRODUCCIÓN': 'Producción', 'PRODUCCIÓN': 'Producción', 'CLAVE DE CIERRE': 'Clave del cierre' };
+function guionHtml(txt) {
+  const g = partirGuion(txt); const C = {}; g.campos.forEach(([k, v]) => { if (!(k in C)) C[k] = v; });
+  const fuera = new Set(['TAPA', 'TEXTO DE PORTADA', 'COPY', 'FECHA SUGERIDA', 'PLATAFORMA', 'PLATAFORMAS', 'IDEA', 'DE QUÉ VA', 'LO QUE TIENE QUE QUEDAR CLARO']);
+  const tapa = C.TAPA || C['TEXTO DE PORTADA'] || '';
+  const ficha = g.campos.filter(([k, v]) => !fuera.has(k) && String(v).trim()).map(([k, v]) => `<dt>${h(NOMBRE[k] || (k.charAt(0) + k.slice(1).toLowerCase()))}</dt><dd>${md(v)}</dd>`).join('');
+  const esc = g.escenas.map(e => `<li><span class="en">${h(e.n)}</span><div>${e.items.map(([lab, t]) => { const L = lab.toUpperCase(); if (L === 'TEXTO EN PANTALLA') return `<div class="ts"><em>Texto en pantalla (lo pone edición)</em>${md(t)}</div>`; if (L === 'ACCIÓN' || L === 'TOMA A TOMA') return `<div class="ac"><em>${L === 'ACCIÓN' ? 'Acción' : 'Toma a toma'}</em>${md(t)}</div>`; if (['EDICIÓN', 'OJO', 'OPCIONAL', 'NOTA'].includes(L)) return `<div class="nt ${L === 'OJO' ? 'ojo' : ''}"><em>${h(lab.charAt(0) + lab.slice(1).toLowerCase())}</em>${md(t)}</div>`; if (!lab) return `<div class="ac">${md(t)}</div>`; return `<div class="di"><b>${h(lab)}</b><p>${md(t)}</p></div>`; }).join('')}</div></li>`).join('');
+  return `${tapa ? `<div class="tapa"><em>Tapa</em>${h(tapa)}</div>` : ''}
+    ${C['DE QUÉ VA'] ? `<div class="bk"><em>De qué va</em>${md(C['DE QUÉ VA'])}</div>` : ''}${C['LO QUE TIENE QUE QUEDAR CLARO'] ? `<div class="bk"><em>Lo que tiene que quedar claro</em>${md(C['LO QUE TIENE QUE QUEDAR CLARO'])}</div>` : ''}
+    ${ficha ? `<dl class="fi">${ficha}</dl>` : ''}${g.libre.length ? `<div class="bk">${md(g.libre.join('\n'))}</div>` : ''}
+    ${esc ? `<ol class="esc">${esc}</ol>` : ''}`;
+}
+function carpetaDe(cid, mes) { return ((D.carpetas_mes || {})[cid] || {})[mes] || null; }
+function tarjeta(p, hecho, esHist) {
+  const [n, t] = numTit(p.titulo); const cp = carpetaDe(p.cliente_id, p.mes); const url = cp && (esHist ? cp.historias : cp.reels);
   const conf = confirmando[p.id];
-  const acts = hecho ? (carpeta ? `<div class="acts"><a class="btn" href="${h(carpeta)}" target="_blank" rel="noopener">Subir material a la carpeta ↗</a></div>` : '')
-    : `<div class="acts">${conf ? `<button class="btn ok" onclick="grabado('${h(p.id)}')">Sí, ya lo grabé ✓</button><button class="btn" onclick="delete confirmando['${h(p.id)}'];pintar()">Todavía no</button>` : `<button class="btn pri" onclick="confirmando['${h(p.id)}']=1;pintar()">Ya lo grabé ✓</button>`}${carpeta ? `<a class="btn" href="${h(carpeta)}" target="_blank" rel="noopener">Carpeta para subir ↗</a>` : ''}</div>`;
+  let acts = '';
+  if (esHist) acts = url ? `<div class="acts"><a class="btn" href="${h(url)}" target="_blank" rel="noopener">Subir a Historias ↗</a></div>` : '';
+  else if (hecho) acts = `<div class="acts">${url ? `<a class="btn" href="${h(url)}" target="_blank" rel="noopener">Subir el material ↗</a>` : ''}${p.deshacer ? (conf === 'des' ? `<button class="btn" onclick="deshacer('${h(p.id)}')">Sí, todavía no lo grabé</button><button class="btn" onclick="delete confirmando['${h(p.id)}'];pintar()">No, está bien</button>` : `<button class="btn link" onclick="confirmando['${h(p.id)}']='des';pintar()">Me equivoqué, no lo grabé</button>`) : ''}</div>`;
+  else acts = `<div class="acts">${conf ? `<button class="btn ok" onclick="grabado('${h(p.id)}')">Sí, ya lo grabé ✓</button><button class="btn" onclick="delete confirmando['${h(p.id)}'];pintar()">Todavía no</button>` : `<button class="btn pri" onclick="confirmando['${h(p.id)}']=1;pintar()">Ya lo grabé ✓</button>`}${url ? `<a class="btn" href="${h(url)}" target="_blank" rel="noopener">Subir el material ↗</a>` : ''}</div>`;
   return `<div class="g ${hecho ? 'hecho' : ''}" id="g-${h(p.id)}"><div class="top">${n ? `<span class="num">${h(n)}</span>` : ''}<h3>${h(t)}</h3></div>
-    <div class="meta">${h(p.cliente)} · ${h(mesTxt(p.mes))}${p.fecha && !hecho ? ' · sale ' + h(fecha(p.fecha)) : ''}${hecho ? ' · ya grabado' : ''}</div>
-    ${p.guion ? `<details><summary>Ver guion</summary><div class="tx">${md(p.guion)}</div></details>` : '<div class="meta">El guion todavía no está cargado.</div>'}${acts}</div>`;
+    <div class="meta">${esHist ? 'Historia' : 'Reel'}${p.fecha ? ' · sale ' + h(fecha(p.fecha)) : ''}${hecho ? ' · ya grabado' : ''}</div>
+    ${p.guion ? `<details><summary>Ver guion</summary><div class="gu">${guionHtml(p.guion)}</div></details>` : '<div class="meta">El guion todavía no está cargado.</div>'}${acts}</div>`;
 }
 function pintar() {
-  const pend = D.piezas.filter(p => p.estado === 'grabar').sort((a, b) => ((a.fecha || '9') + a.titulo).localeCompare((b.fecha || '9') + b.titulo));
-  const hechos = D.piezas.filter(p => p.estado !== 'grabar');
-  const porCli = {}; pend.forEach(p => (porCli[p.cliente] = porCli[p.cliente] || []).push(p));
-  const carps = Object.entries(D.carpetas || {}).filter(([, u]) => u);
-  const nombres = { seklou: 'Seklou', tecnotips: 'TecnoTips', donna: 'Donna' }; D.piezas.forEach(p => nombres[p.cliente_id] = p.cliente);
+  const ord = (a, b) => ((a.fecha || '9') + a.titulo).localeCompare((b.fecha || '9') + b.titulo);
+  const pend = D.piezas.filter(p => p.estado === 'grabar').sort(ord), hechos = D.piezas.filter(p => p.estado !== 'grabar');
+  const hs = (D.historias || []).filter(x => x.estado === 'grabar').sort(ord);
+  const grupos = {}; const g = (x, k) => { const id = x.cliente_id + '|' + x.mes; (grupos[id] = grupos[id] || { cid: x.cliente_id, cli: x.cliente, mes: x.mes, reels: [], hist: [] })[k].push(x); };
+  pend.forEach(p => g(p, 'reels')); hs.forEach(x => g(x, 'hist'));
+  const orden = Object.values(grupos).sort((a, b) => (a.mes + a.cli).localeCompare(b.mes + b.cli));
+  const total = pend.length + hs.length;
   $('#app').innerHTML = `<header><img src="logo.png" alt=""><div><small>CONTENTIVE STUDIO</small></div></header>
     <h1>Hola, ${h(D.nombre)}</h1>
-    <p class="lead">Acá están los guiones aprobados que te tocan grabar. Cuando terminás uno, tocá <b>Ya lo grabé</b> y subí el material a tu carpeta. Pasa solo a edición.</p>
-    ${carps.length ? `<div class="carp">${carps.map(([c, u]) => `<a class="btn" href="${h(u)}" target="_blank" rel="noopener">Carpeta ${h(nombres[c] || c)} ↗</a>`).join('')}</div>` : ''}
-    <h2>Para grabar <span class="n">${pend.length}</span></h2>
-    ${pend.length ? Object.entries(porCli).map(([c, xs]) => `<div class="cli">${h(c)}</div>${xs.map(p => tarjeta(p, false)).join('')}`).join('') : '<div class="empty">No tenés guiones pendientes. Cuando el cliente apruebe nuevos, aparecen acá solos.</div>'}
+    <p class="lead">Acá están los guiones aprobados que te tocan grabar, separados por marca y por mes. Cuando terminás un reel, tocá <b>Ya lo grabé</b> y subí el material a su carpeta: los reels van en <b>Reels y posts</b> y lo de historias en <b>Historias</b>.</p>
+    <h2>Para grabar <span class="n">${total}</span></h2>
+    ${orden.length ? orden.map(G => { const cp = carpetaDe(G.cid, G.mes); return `<section class="grp"><div class="gh"><div><small>${h(G.cli)}</small><b>${h(mesTxt(G.mes))}</b></div>${cp ? `<div class="carp"><a class="btn sm" href="${h(cp.reels)}" target="_blank" rel="noopener">Reels y posts ↗</a><a class="btn sm" href="${h(cp.historias)}" target="_blank" rel="noopener">Historias ↗</a></div>` : ''}</div>
+      ${G.reels.length ? `<div class="cli">Reels · ${G.reels.length}</div>${G.reels.map(p => tarjeta(p, false)).join('')}` : ''}
+      ${G.hist.length ? `<div class="cli">Historias · ${G.hist.length}</div>${G.hist.map(x => tarjeta(x, false, true)).join('')}` : ''}</section>`; }).join('') : '<div class="empty">No tenés guiones pendientes. Cuando el cliente apruebe nuevos, aparecen acá solos.</div>'}
     ${hechos.length ? `<h2>Ya grabados <span style="color:var(--mute);font:600 13px Figtree">últimos 30 días</span></h2>${hechos.map(p => tarjeta(p, true)).join('')}` : ''}
     <footer>Este link es solo tuyo. No lo compartas.</footer>`;
 }
+async function enviar(action, id) {
+  const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action, k: K, pieza_id: id }) }); const j = await r.json(); if (!j.ok) throw new Error(j.error || 'No se pudo guardar'); return j;
+}
 async function grabado(id) {
   const b = document.querySelector(`#g-${CSS.escape(id)} .btn.ok`); if (b) { b.disabled = true; b.textContent = 'Guardando…'; }
-  try { const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'creador_grabado', k: K, pieza_id: id }) }); const j = await r.json(); if (!j.ok) throw new Error(j.error || 'No se pudo guardar');
-    const p = D.piezas.find(x => x.id === id); if (p) p.estado = 'grabado'; delete confirmando[id]; pintar(); toast('¡Listo! Ya le avisamos al equipo ✓'); }
+  try { await enviar('creador_grabado', id); const p = D.piezas.find(x => x.id === id); if (p) { p.estado = 'grabado'; p.deshacer = true; } delete confirmando[id]; pintar(); toast('¡Listo! Ya le avisamos al equipo ✓'); }
   catch (e) { toast(e.message); if (b) { b.disabled = false; b.textContent = 'Sí, ya lo grabé ✓'; } }
+}
+async function deshacer(id) {
+  try { await enviar('creador_deshacer', id); const p = D.piezas.find(x => x.id === id); if (p) { p.estado = 'grabar'; p.deshacer = false; } delete confirmando[id]; pintar(); toast('Listo, volvió a "Para grabar"'); }
+  catch (e) { toast(e.message); }
 }
 cargar();
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !Object.keys(confirmando).length) cargar(); });
