@@ -798,6 +798,7 @@ async function entrar(ses) {
 let verVisto = '', chequeando = false, ultimoFull = 0;
 function escribiendo() { const a = document.activeElement; return !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.closest('#view')) || !!dragId; }
 async function chequearCambios() {
+  try { statusAuto(); } catch (e) {}
   if (chequeando || !S.token || document.visibilityState !== 'visible') return; chequeando = true;
   try {
     let v = '';
@@ -1551,7 +1552,9 @@ function reglaCumple(r) {
 }
 function autoTachar() {
   if (!es('paula', 'pedro') || (S._tachado && Date.now() - S._tachado < 6e5)) return; S._tachado = Date.now();
-  const rows = []; S.data.tareas.forEach(x => { if (x.hecho === '1') return; if (reglaCumple(reglaDe(x))) { x.hecho = '1'; x.hecho_el = hoy(); rows.push({ id: x.id, hecho: '1', hecho_el: hoy(), notas: ((x.notas || '') + ' · Se tachó sola: el panel vio que ya estaba hecha').trim() }); } });
+  const rows = []; S.data.tareas.forEach(x => { if (x.hecho === '1') return;
+    if (/status semanal/i.test(x.texto || '')) { x.hecho = '1'; x.hecho_el = hoy(); x.repetir = ''; rows.push({ id: x.id, hecho: '1', hecho_el: hoy(), repetir: '', notas: ((x.notas || '') + ' · Ya no hace falta: el status le llega solo a Pedro todos los días hábiles').trim() }); return; }
+    if (reglaCumple(reglaDe(x))) { x.hecho = '1'; x.hecho_el = hoy(); rows.push({ id: x.id, hecho: '1', hecho_el: hoy(), notas: ((x.notas || '') + ' · Se tachó sola: el panel vio que ya estaba hecha').trim() }); } });
   if (rows.length) enviar({ action: 'upsert_many', col: 'tareas', rows });
 }
 
@@ -2693,7 +2696,6 @@ function tareasDelCiclo() {
     base.push({ texto: `${c.nombre}: preparar página de resultados para la reunión mensual`, vence: d(24), tipo: 'reunion', cliente_id: c.id, prioridad: 'alta' });
     base.push({ texto: `${c.nombre}: programar el mes que viene`, vence: d(27), tipo: 'publicar', cliente_id: c.id, prioridad: 'alta', regla: 'programar|' + c.id + '|' + sig });
   });
-  base.push({ texto: 'Status semanal a Pedro', vence: d(5), tipo: 'mensaje', a_quien: 'Pedro', repetir: 'semanal', prioridad: 'media' });
   if (S.rol === 'paula') base.push({ texto: 'Cargar la factura del mes en el panel', vence: d(new Date(y, mm, 0).getDate() - 2), tipo: 'otro', prioridad: 'alta' });
   // No duplica: saltea las que ya existen (mismo texto y mismo vencimiento) y el status semanal si ya hay uno que se repite
   const ya = new Set(S.data.tareas.map(x => (x.texto || '') + '|' + (x.vence || '')));
@@ -3356,6 +3358,22 @@ function statusHtml(st) {
     ${c.natr ? `<div class="stl"><b class="bad">⚠ Atrasadas</b><span class="bad">${c.natr}</span></div><div class="stp">${c.atrasadas.map(x => `<span>${h(x.t)} · era el ${h(f(x.f))}</span>`).join('')}</div>` : ''}
     ${c.etapas.map(e => `<div class="stl"><b>${h(e.num)} ${h(e.n)} <small>${h(e.quien)}</small></b><span>${e.total}</span></div><div class="stp">${e.piezas.map(x => `<span>${h(x.t)} · ${h(f(x.f))}${x.w ? ' · ' + h(x.w) : ''}${x.x ? ' · <i>' + h(x.x) + '</i>' : ''}</span>`).join('')}${e.total > e.piezas.length ? `<span class="mute">y ${e.total - e.piezas.length} más</span>` : ''}</div>`).join('') || '<div class="stl"><b class="mute">Nada en curso</b></div>'}
     <div class="stl"><b>📅 Próximos 7 días</b><span>${plural(c.prox, 'publicación', 'publicaciones')}</span></div></div>`).join('');
+}
+// Status automático para Pedro: de lunes a viernes, una vez por día, desde las 17 h (lo arma el panel solo; el botón Status sigue para mandarlo cuando quieras)
+function statusHoyYa(dia) { return S.data.notificaciones.some(n => n.para === 'pedro' && n.tipo === 'status' && String(n.created || '').slice(0, 10) === dia); }
+async function statusAuto() {
+  if (S.rol !== 'paula' || statusAuto.on || !S.loaded) return; const d = new Date(), t = hoy(), wd = d.getDay();
+  if (wd === 0 || wd === 6 || d.getHours() < 17) return;
+  try { if (localStorage.getItem('pp_stauto') === t) return; } catch (e) {}
+  if (statusHoyYa(t)) { try { localStorage.setItem('pp_stauto', t); } catch (e) {} return; }
+  statusAuto.on = 1;
+  try {
+    const st = armarStatus(); st.auto = 1; const cuando = fmtF(st.ts.slice(0, 10), { weekday: 'short', day: 'numeric', month: 'short' }) + ', ' + st.ts.slice(11, 16);
+    await api.post({ action: 'notificar', para: ['pedro'], tipo: 'status', titulo: 'Status automático · ' + cuando, detalle: JSON.stringify(st) });
+    S.data.notificaciones.push({ id: 'local_st_' + t, para: 'pedro', tipo: 'status', created: t + 'T' + ahora().slice(11), leida: '0', titulo: 'Status automático' });
+    try { localStorage.setItem('pp_stauto', t); } catch (e) {}
+  } catch (e) { console.warn('status automático', e); }
+  finally { statusAuto.on = 0; }
 }
 async function statusSemanal() {
   const ov = modal(`<h2>Status para Pedro<button class="x" data-x>×</button></h2><div id="stb"><div class="empty">Actualizando los datos…</div></div><div class="ft"><button class="btn" data-x>Cancelar</button><button class="btn pri" id="stOk" disabled>Mandar a Pedro</button></div>`);
