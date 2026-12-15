@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<script>if(location.protocol==='http:'&&/contentivestudio\.com$/.test(location.hostname))location.replace('https://contentivestudio.com'+location.pathname+location.search+location.hash);</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07080C">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Tus guiones · Contentive Studio</title>
+<link rel="icon" href="logo.png">
+<link rel="apple-touch-icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#07080C;--panel:rgba(255,255,255,.07);--line:rgba(255,255,255,.12);--ink:#F5F6F8;--mute:#9AA3B2;--accent:#FFC705;--good:#9BE86A;--display:"Outfit","Figtree",system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Figtree",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:720px;margin:0 auto;padding:22px 16px calc(40px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+header img{width:38px;height:38px;border-radius:10px}
+header small{display:block;color:var(--mute);font-size:12px;letter-spacing:.14em;font-weight:700}
+h1{font:600 26px/1.15 var(--display);margin:4px 0 6px;letter-spacing:-.01em}
+h2{font:600 18px var(--display);margin:28px 0 12px;display:flex;align-items:center;gap:8px}
+h2 .n{font:700 12px "Figtree";background:var(--accent);color:#14151A;border-radius:999px;padding:2px 9px}
+p.lead{color:var(--mute);margin:0 0 6px;font-size:14.5px}
+.carp{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}
+.btn{appearance:none;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:10px 16px;font:600 14px "Figtree";cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px;min-height:42px}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#14151A}
+.btn.ok{background:rgba(155,232,106,.14);border-color:rgba(155,232,106,.4);color:var(--good)}
+.btn[disabled]{opacity:.6}
+.cli{font:700 12px "Figtree";letter-spacing:.1em;text-transform:uppercase;color:var(--mute);margin:18px 0 8px}
+.g{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px 16px 14px;margin-bottom:10px}
+.g .top{display:flex;gap:10px;align-items:flex-start}
+.g .num{font:700 13px var(--display);background:rgba(255,199,5,.16);color:var(--accent);border-radius:8px;padding:3px 8px;flex:none;margin-top:2px}
+.g h3{font:600 17px/1.3 var(--display);margin:0;flex:1}
+.g .meta{color:var(--mute);font-size:13px;margin:6px 0 0}
+.g details{margin-top:10px}
+.g summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:14px;list-style:none}
+.g summary::-webkit-details-marker{display:none}
+.g summary::before{content:"▸ ";}
+.g details[open] summary::before{content:"▾ ";}
+.tx{margin-top:10px;background:rgba(255,255,255,.05);border-radius:12px;padding:12px 14px;font-size:14.5px;overflow-wrap:anywhere}
+.tx a{color:var(--accent)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.hecho{opacity:.75}
+.empty{color:var(--mute);background:var(--panel);border:1px dashed var(--line);border-radius:16px;padding:18px;text-align:center}
+.err{background:rgba(255,110,110,.1);border:1px solid rgba(255,110,110,.35);border-radius:16px;padding:16px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1C1E26;border:1px solid var(--line);border-radius:999px;padding:10px 18px;font-weight:600;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
+.toast.on{opacity:1}
+footer{margin-top:34px;color:var(--mute);font-size:12px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><p class="lead">Cargando tus guiones…</p></div>
+<div class="toast" id="toast"></div>
+<script>
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzITD_3CtWQ3_JQnRmiOmcf5tiJ4kcvwJuPuGcHd6mKUNcEnaz4oBawiqKFzDEcsIFS/exec';
+const K = new URLSearchParams(location.search).get('k') || '';
+let D = null; const confirmando = {};
+const $ = s => document.querySelector(s);
+function h(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function md(s) { // saltos de línea, links y rótulos en negrita (TAPA:, COPY:, PRODUCCIÓN:)
+  return h(s).replace(/(https?:\/\/[^\s<]+[^\s<.,;:!?)'"])/g, '<a href="$1" target="_blank" rel="noopener">$1</a>').replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/(^|\n)(-\s*)?([A-ZÁÉÍÓÚÑÜ][A-ZÁÉÍÓÚÑÜ0-9 ]{2,34}):/g, '$1$2<b>$3:</b>').replace(/\n/g, '<br>');
+}
+function mesTxt(m) { if (!m) return ''; const [y, mm] = m.split('-').map(Number); const n = new Date(y, mm - 1, 1).toLocaleDateString('es-AR', { month: 'long' }); return n; }
+function fecha(f) { if (!f) return ''; const [y, m, d] = f.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('es-AR', { weekday: 'short', day: 'numeric', month: 'short' }); }
+function numTit(t) { const m = String(t || '').match(/^\s*([A-Za-z]?\d{1,3})\s*·\s*(.+)$/); return m ? [m[1], m[2]] : ['', t || '']; }
+function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(() => e.classList.remove('on'), 2600); }
+async function cargar() {
+  if (K.length < 16) { pintarError('Este link no es válido. Pedile a Paula el link correcto.'); return; }
+  try { const u = new URL(SCRIPT_URL); u.searchParams.set('action', 'creador'); u.searchParams.set('k', K); const r = await fetch(u, { cache: 'no-store' }); const j = await r.json(); if (!j.ok) { pintarError(j.error === 'Link no válido' ? 'Este link ya no está activo. Pedile a Paula el nuevo.' : (j.error || 'No se pudo cargar.')); return; } D = j; pintar(); }
+  catch (e) { if (!D) pintarError('No se pudo conectar. Revisá tu internet y volvé a abrir el link.'); }
+}
+function pintarError(t) { $('#app').innerHTML = `<header><img src="logo.png" alt=""><div><small>CONTENTIVE STUDIO</small></div></header><div class="err">${h(t)}</div>`; }
+function tarjeta(p, hecho) {
+  const [n, t] = numTit(p.titulo); const carpeta = (D.carpetas || {})[p.cliente_id];
+  const conf = confirmando[p.id];
+  const acts = hecho ? (carpeta ? `<div class="acts"><a class="btn" href="${h(carpeta)}" target="_blank" rel="noopener">Subir material a la carpeta ↗</a></div>` : '')
+    : `<div class="acts">${conf ? `<button class="btn ok" onclick="grabado('${h(p.id)}')">Sí, ya lo grabé ✓</button><button class="btn" onclick="delete confirmando['${h(p.id)}'];pintar()">Todavía no</button>` : `<button class="btn pri" onclick="confirmando['${h(p.id)}']=1;pintar()">Ya lo grabé ✓</button>`}${carpeta ? `<a class="btn" href="${h(carpeta)}" target="_blank" rel="noopener">Carpeta para subir ↗</a>` : ''}</div>`;
+  return `<div class="g ${hecho ? 'hecho' : ''}" id="g-${h(p.id)}"><div class="top">${n ? `<span class="num">${h(n)}</span>` : ''}<h3>${h(t)}</h3></div>
+    <div class="meta">${h(p.cliente)} · ${h(mesTxt(p.mes))}${p.fecha && !hecho ? ' · sale ' + h(fecha(p.fecha)) : ''}${hecho ? ' · ya grabado' : ''}</div>
+    ${p.guion ? `<details><summary>Ver guion</summary><div class="tx">${md(p.guion)}</div></details>` : '<div class="meta">El guion todavía no está cargado.</div>'}${acts}</div>`;
+}
+function pintar() {
+  const pend = D.piezas.filter(p => p.estado === 'grabar').sort((a, b) => ((a.fecha || '9') + a.titulo).localeCompare((b.fecha || '9') + b.titulo));
+  const hechos = D.piezas.filter(p => p.estado !== 'grabar');
+  const porCli = {}; pend.forEach(p => (porCli[p.cliente] = porCli[p.cliente] || []).push(p));
+  const carps = Object.entries(D.carpetas || {}).filter(([, u]) => u);
+  const nombres = { seklou: 'Seklou', tecnotips: 'TecnoTips', donna: 'Donna' }; D.piezas.forEach(p => nombres[p.cliente_id] = p.cliente);
+  $('#app').innerHTML = `<header><img src="logo.png" alt=""><div><small>CONTENTIVE STUDIO</small></div></header>
+    <h1>Hola, ${h(D.nombre)}</h1>
+    <p class="lead">Acá están los guiones aprobados que te tocan grabar. Cuando terminás uno, tocá <b>Ya lo grabé</b> y subí el material a tu carpeta. Pasa solo a edición.</p>
+    ${carps.length ? `<div class="carp">${carps.map(([c, u]) => `<a class="btn" href="${h(u)}" target="_blank" rel="noopener">Carpeta ${h(nombres[c] || c)} ↗</a>`).join('')}</div>` : ''}
+    <h2>Para grabar <span class="n">${pend.length}</span></h2>
+    ${pend.length ? Object.entries(porCli).map(([c, xs]) => `<div class="cli">${h(c)}</div>${xs.map(p => tarjeta(p, false)).join('')}`).join('') : '<div class="empty">No tenés guiones pendientes. Cuando el cliente apruebe nuevos, aparecen acá solos.</div>'}
+    ${hechos.length ? `<h2>Ya grabados <span style="color:var(--mute);font:600 13px Figtree">últimos 30 días</span></h2>${hechos.map(p => tarjeta(p, true)).join('')}` : ''}
+    <footer>Este link es solo tuyo. No lo compartas.</footer>`;
+}
+async function grabado(id) {
+  const b = document.querySelector(`#g-${CSS.escape(id)} .btn.ok`); if (b) { b.disabled = true; b.textContent = 'Guardando…'; }
+  try { const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'creador_grabado', k: K, pieza_id: id }) }); const j = await r.json(); if (!j.ok) throw new Error(j.error || 'No se pudo guardar');
+    const p = D.piezas.find(x => x.id === id); if (p) p.estado = 'grabado'; delete confirmando[id]; pintar(); toast('¡Listo! Ya le avisamos al equipo ✓'); }
+  catch (e) { toast(e.message); if (b) { b.disabled = false; b.textContent = 'Sí, ya lo grabé ✓'; } }
+}
+cargar();
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !Object.keys(confirmando).length) cargar(); });
+</script>
+</body>
+</html>
