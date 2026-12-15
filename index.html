@@ -361,6 +361,12 @@ details.tk p{white-space:pre-line;margin:8px 0 0}
 .et header .hd{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}.et header .hd small{color:var(--mute);font-size:12.5px;font-weight:400;line-height:1.35}
 .eg{font-size:12.5px;font-weight:700;color:var(--ink);padding:8px 4px 2px;display:flex;gap:6px;align-items:center}.eg span{color:var(--mute);font-weight:600}
 .eg .btn{margin-left:auto}
+.cob .cobh{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:10px}.cob .cobh h3{margin:2px 0 0}
+.cob .clb,#fcCu+.clb,.ov .clb{font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
+.cobl{display:flex;flex-direction:column}
+.cobr{display:grid;grid-template-columns:12px 1fr auto;align-items:center;gap:10px;padding:9px 2px;border-top:1px solid var(--line);font-size:14px}.cobr:first-child{border-top:0}.cobr b{font-size:15px}
+.cobr.ext span:nth-child(2){color:var(--mute)}.cobr.tot{border-top:1px solid rgba(255,255,255,.25);font-weight:700}.cobr.tot b{font-size:18px;color:var(--acc,#F5A623)}
+.fcx{display:grid;grid-template-columns:1fr 140px auto;gap:8px;align-items:end;margin-bottom:6px}
 .cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px;margin-top:14px}
 .ccli{border-top:3px solid var(--cc);cursor:pointer;display:flex;flex-direction:column;gap:12px}
 .ccli .chd{display:flex;align-items:center;gap:8px}.ccli .chd h3{margin:0;flex:1;font-size:17px}
@@ -811,8 +817,8 @@ const VIEWS_ROL = {
   editor:   ['hoy', 'videos'],
   cliente:  ['aprobar', 'plan', 'resultados']
 };
-const VN = { mitablero: 'Mi tablero', videos: 'Mis videos', hoy: 'Hoy', semana: 'Semana', tablero: 'Contenido', calendario: 'Calendario', historias: 'Historias', clientes: 'Clientes', resultados: 'Resultados', tareas: 'Tareas', facturas: 'Facturas', bandeja: 'Mi bandeja', aprobar: 'Para aprobar', plan: 'Plan del mes', control: 'Equipo', costos: 'Tarifas', ajustes: 'Ajustes' };
-const VSUB = { mitablero: 'Tu tablero personal, igual que en Trello: arrastrá tarjetas y listas.', hoy: 'Tus tareas de hoy.', calendario: 'Qué sale cada día. Arrastrá una pieza para cambiarle la fecha.', tablero: 'Cada pieza e historia del mes, en el paso en que está: quién la tiene y qué falta.', historias: 'Las historias de cada día.', clientes: 'Fichas, reglas y accesos de cada cuenta.', resultados: 'Cómo le fue a lo publicado.', tareas: 'Pendientes con fecha. Lo que no hacés hoy pasa solo a mañana.', facturas: 'Facturas del mes y comprobantes de pago.', control: 'Cómo viene cada persona y dónde se traba el trabajo.', costos: 'Tarifas internas.', ajustes: 'Equipo, editores, accesos, mails y Metricool.', semana: 'La semana completa, día por día.', bandeja: 'Las piezas que tenés para diseñar.', videos: 'Todos tus videos: para editar, en revisión y publicados.', aprobar: '', plan: '' };
+const VN = { mitablero: 'Mi tablero', videos: 'Mis videos', hoy: 'Hoy', semana: 'Semana', tablero: 'Contenido', calendario: 'Calendario', historias: 'Historias', clientes: 'Clientes', resultados: 'Resultados', tareas: 'Tareas', facturas: 'Cobros', bandeja: 'Mi bandeja', aprobar: 'Para aprobar', plan: 'Plan del mes', control: 'Equipo', costos: 'Tarifas', ajustes: 'Ajustes' };
+const VSUB = { mitablero: 'Tu tablero personal, igual que en Trello: arrastrá tarjetas y listas.', hoy: 'Tus tareas de hoy.', calendario: 'Qué sale cada día. Arrastrá una pieza para cambiarle la fecha.', tablero: 'Cada pieza e historia del mes, en el paso en que está: quién la tiene y qué falta.', historias: 'Las historias de cada día.', clientes: 'Fichas, reglas y accesos de cada cuenta.', resultados: 'Cómo le fue a lo publicado.', tareas: 'Pendientes con fecha. Lo que no hacés hoy pasa solo a mañana.', facturas: 'Lo que cobrás por cuenta, tu factura del mes y los pagos de Pedro.', control: 'Cómo viene cada persona y dónde se traba el trabajo.', costos: 'Tarifas internas.', ajustes: 'Equipo, editores, accesos, mails y Metricool.', semana: 'La semana completa, día por día.', bandeja: 'Las piezas que tenés para diseñar.', videos: 'Todos tus videos: para editar, en revisión y publicados.', aprobar: '', plan: '' };
 function vistasRol() { return (VIEWS_ROL[S.rol] || []).filter(v => v !== '|').map(v => v.replace('~', '')); }
 function buildNav() {
   const n = $('#nav'); n.innerHTML = '';
@@ -2588,29 +2594,60 @@ function tareasDelCiclo() {
 }
 
 // ─── FACTURAS ─────────────────────────────────────────────────────────────
+// ─── COBROS (lo que cobra cada una por cuenta, su factura del mes y los pagos) ───
+// Los montos por cuenta los manda Pedro desde su Panel Contentive (config pago_<rol>; el servidor solo se los muestra a esa persona)
+function pagoDe(per) { let p = {}; try { p = JSON.parse(cfg('pago_' + S.rol, '{}')) || {}; } catch (e) {} const base = (p.meses && p.meses[per]) || p.cuentas || {}; return { moneda: p.moneda || 'ARS', items: Object.entries(base).filter(([, m]) => Number(m) > 0).map(([cid, m]) => ({ cliente_id: cid, nombre: cliN(cid), monto: Number(m) })) }; }
+function detalleFac(f) { try { return JSON.parse(f.detalle || '{}') || {}; } catch (e) { return {}; } }
+function estadoFac(f) { return !f ? '<span class="pill warn">Falta cargar la factura</span>' : f.estado === 'pagada' ? `<span class="pill good">Pagada${f.fecha_pago ? ' el ' + h(fmtF(f.fecha_pago, { day: 'numeric', month: 'short' })) : ''} ✓</span>` : '<span class="pill">Enviada · esperando el pago</span>'; }
 VFN.facturas = function () {
-  const fs = sortBy(S.data.facturas, f => f.periodo || '', true); const pend = fs.filter(f => f.estado !== 'pagada');
-  const total = fs.filter(f => f.periodo && f.periodo.startsWith(String(new Date().getFullYear()))).reduce((a, f) => a + Number(f.monto || 0), 0);
-  return `<div class="chips">${S.rol === 'paula' ? '<button class="btn pri sm" onclick="nuevaFactura()">+ Cargar factura del mes</button>' : ''}<a class="btn sm" href="https://drive.google.com/drive/folders/${cfg('drive_facturas')}" target="_blank" rel="noopener">Carpeta de facturas ↗</a>${S.rol === 'pedro' ? `<a class="btn sm" href="https://drive.google.com/drive/folders/${cfg('drive_comprobantes')}" target="_blank" rel="noopener">Comprobantes ↗</a>` : ''}</div>
-  <div class="grid g3"><div class="card kpi hero"><h3>Pendientes de pago</h3><div class="v">${pend.length}</div><div class="s">${pend.length ? money(pend.reduce((a, f) => a + Number(f.monto || 0), 0)) : 'Todo pagado'}</div></div><div class="card kpi"><h3>Facturado ${new Date().getFullYear()}</h3><div class="v num">${money(total)}</div><div class="s">${fs.length} facturas</div></div><div class="card kpi"><h3>Cómo funciona</h3><div class="s" style="margin-top:4px">${S.rol === 'paula' ? 'Subís el PDF una vez por mes. Pedro recibe el aviso al instante y, cuando paga, acá aparece el comprobante.' : 'Paula sube la factura y te llega un mail. Subí el comprobante acá y queda como pagada.'}</div></div></div>
-  <div class="card" style="margin-top:14px"><div class="tw"><table><thead><tr><th>Período</th><th class="r">Monto</th><th>Emitida</th><th>Factura</th><th>Estado</th><th>Pago</th><th>Comprobante</th><th>Notas</th><th></th></tr></thead><tbody>
-    ${fs.map(f => `<tr><td><b>${h(f.periodo ? nombreMes(f.periodo) : '—')}</b></td><td class="r num">${money(f.monto)} <small class="mute">${h(f.moneda || 'ARS')}</small></td><td>${h(f.fecha_emision || '')}</td><td>${f.archivo_url ? `<a href="${h(f.archivo_url)}" target="_blank" rel="noopener">Ver PDF ↗</a>` : '<span class="mute">sin archivo</span>'}</td><td><span class="pill ${f.estado === 'pagada' ? 'good' : 'warn'}">${f.estado === 'pagada' ? 'Pagada' : 'Enviada'}</span></td><td>${h(f.fecha_pago || '—')}</td><td>${f.comprobante_url ? `<a href="${h(f.comprobante_url)}" target="_blank" rel="noopener">Ver ↗</a>` : (S.rol === 'pedro' && f.estado !== 'pagada' ? `<button class="btn xs pri" onclick="subirComprobante('${f.id}')">Subir comprobante</button>` : '<span class="mute">—</span>')}</td><td style="max-width:220px;font-size:13px;color:var(--mute)">${f.nota_paula ? 'Paula: ' + h(f.nota_paula) + '<br>' : ''}${f.nota_pedro ? 'Pedro: ' + h(f.nota_pedro) : ''}</td><td>${S.rol === 'pedro' || f.estado !== 'pagada' ? `<button class="btn xs ghost" onclick="editarFactura('${f.id}')">Editar</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="9" class="empty">Todavía no hay facturas cargadas.</td></tr>'}
+  const fs = sortBy(S.data.facturas, f => f.periodo || '', true); const y = String(new Date().getFullYear());
+  const mA = mesActual(); const facA = fs.find(f => f.periodo === mA); const pg = pagoDe(mA); const totCuentas = pg.items.reduce((a, x) => a + x.monto, 0);
+  const cobrado = fs.filter(f => f.estado === 'pagada' && (f.periodo || '').startsWith(y)).reduce((a, f) => a + Number(f.monto || 0), 0);
+  const porCobrar = fs.filter(f => f.estado !== 'pagada').reduce((a, f) => a + Number(f.monto || 0), 0);
+  const dA = facA ? detalleFac(facA) : {}; const extrasA = dA.extras || [];
+  const mes = `<div class="card cob">
+    <div class="cobh"><div><div class="clb">${h(nombreMes(mA))}</div><h3>Lo que cobrás este mes</h3></div>${estadoFac(facA)}</div>
+    ${pg.items.length ? `<div class="cobl">${pg.items.map(x => `<div class="cobr"><span class="cdot" style="--cc:${cliColor(x.cliente_id)}"></span><span>${h(x.nombre)}</span><b class="num">${money(x.monto)}</b></div>`).join('')}${extrasA.map(x => `<div class="cobr ext"><span class="cdot" style="--cc:var(--lilac)"></span><span>Extra · ${h(x.concepto)}</span><b class="num">${money(x.monto)}</b></div>`).join('')}<div class="cobr tot"><span></span><span>Total${extrasA.length ? ' con extras' : ''}</span><b class="num">${money(facA ? facA.monto : totCuentas)}</b></div></div>` : '<div class="empty" style="padding:14px 0">Pedro todavía no cargó tus montos por cuenta. Cuando los cargue, aparecen acá solos.</div>'}
+    <div class="chips" style="margin-top:12px">${!facA && S.rol === 'paula' ? `<button class="btn pri sm" onclick="nuevaFactura('${mA}')">Cargar factura de ${h(nombreMes(mA).split(' ')[0].toLowerCase())}</button>` : ''}${facA && facA.archivo_url ? `<a class="btn sm" href="${h(facA.archivo_url)}" target="_blank" rel="noopener">Ver tu factura ↗</a>` : ''}${facA && facA.comprobante_url ? `<a class="btn sm" href="${h(facA.comprobante_url)}" target="_blank" rel="noopener">Ver comprobante de pago ↗</a>` : ''}${facA && facA.estado !== 'pagada' ? '<span class="mute" style="font-size:13px">Cuando Pedro te pague, acá aparece el comprobante y te llega el aviso.</span>' : ''}</div>
+  </div>`;
+  return `<div class="chips">${S.rol === 'paula' ? '<button class="btn sm" onclick="nuevaFactura()">+ Cargar factura de otro mes</button>' : ''}<a class="btn sm" href="https://drive.google.com/drive/folders/${cfg('drive_facturas')}" target="_blank" rel="noopener">Carpeta de facturas ↗</a></div>
+  <div class="grid g3" style="margin-top:14px"><div style="grid-column:span 2">${mes}</div><div style="display:flex;flex-direction:column;gap:14px"><div class="card kpi"><h3>Cobrado en ${y}</h3><div class="v num">${money(cobrado)}</div><div class="s">${plural(fs.filter(f => f.estado === 'pagada' && (f.periodo || '').startsWith(y)).length, 'factura pagada', 'facturas pagadas')}</div></div><div class="card kpi ${porCobrar ? 'hero' : ''}"><h3>Por cobrar</h3><div class="v num">${money(porCobrar)}</div><div class="s">${porCobrar ? plural(fs.filter(f => f.estado !== 'pagada').length, 'factura enviada', 'facturas enviadas') + ', sin pagar' : 'Todo cobrado'}</div></div></div></div>
+  <div class="card" style="margin-top:14px"><h3>Historial</h3><div class="tw"><table><thead><tr><th>Mes</th><th>Detalle</th><th class="r">Total</th><th>Factura</th><th>Estado</th><th>Comprobante</th></tr></thead><tbody>
+    ${fs.map(f => { const d = detalleFac(f); const det = [...(d.cuentas || []).map(x => (x.nombre || cliN(x.cliente_id)) + ' ' + money(x.monto)), ...(d.extras || []).map(x => 'Extra ' + x.concepto + ' ' + money(x.monto))].join(' · '); return `<tr><td><b>${h(f.periodo ? nombreMes(f.periodo) : '—')}</b></td><td><small class="mute">${h(det || f.nota_paula || '')}</small></td><td class="r num"><b>${money(f.monto)}</b> <small class="mute">${h(f.moneda || 'ARS')}</small></td><td>${f.archivo_url ? `<a href="${h(f.archivo_url)}" target="_blank" rel="noopener">Ver ↗</a>` : '<span class="mute">—</span>'}</td><td>${estadoFac(f)}</td><td>${f.comprobante_url ? `<a href="${h(f.comprobante_url)}" target="_blank" rel="noopener">Ver ↗</a>` : '<span class="mute">—</span>'}</td></tr>`; }).join('') || '<tr><td colspan="6" class="empty">Todavía no cargaste ninguna factura.</td></tr>'}
   </tbody></table></div></div>`;
 };
-function nuevaFactura() {
-  const per = S.data.facturas.find(f => f.periodo === mesActual()) ? mesSig(mesActual(), 1) : mesActual();
+function nuevaFactura(perIni) {
+  const per0 = perIni || (S.data.facturas.find(f => f.periodo === mesActual()) ? mesSig(mesActual(), 1) : mesActual());
   const ov = modal(`<h2>Cargar factura<button class="x" data-x>×</button></h2>
-    <div class="fr">${F('Período que factura', I('periodo', per, 'month'))}${F('Monto', I('monto', '', 'number', 'autofocus placeholder="0"'))}${F('Moneda', SEL('moneda', { ARS: 'ARS', USD: 'USD' }, 'ARS'))}${F('Fecha de emisión', I('fecha_emision', hoy(), 'date'))}</div>
-    <div class="fr one">${F('Archivo (PDF o imagen)', '<input type="file" class="in" name="file" accept="application/pdf,image/*">')}</div>
+    <div class="fr">${F('Mes que facturás', I('periodo', per0, 'month'))}${F('Fecha de emisión', I('fecha_emision', hoy(), 'date'))}</div>
+    <div class="clb" style="margin:6px 0">Tus cuentas</div><div id="fcCu"></div>
+    <div class="clb" style="margin:12px 0 6px">Extras del mes <span class="mute" style="text-transform:none;font-weight:500;letter-spacing:0">(algo que hiciste aparte: un evento, ads, una sesión…)</span></div><div id="fcEx"></div>
+    <button class="btn xs" type="button" id="fcAdd">+ Agregar extra</button>
+    <div class="cobr tot" style="margin-top:12px"><span></span><span>Total de la factura</span><b class="num" id="fcTot">$ 0</b></div>
+    <div class="fr one" style="margin-top:10px">${F('Factura (PDF o foto)', '<input type="file" class="in" name="file" accept="application/pdf,image/*">')}</div>
     <div class="fr one">${F('Nota para Pedro (opcional)', T('nota_paula', '', 2))}</div>
     <div class="ft"><button class="btn ghost" data-x>Cancelar</button><button class="btn pri" data-ok>Enviar a Pedro</button></div>`, { sm: true });
   $$('[data-x]', ov).forEach(b => b.onclick = () => cerrar(ov));
+  const num = v => Number(String(v || '').replace(/[^\d]/g, '')) || 0;
+  let cuentas = []; const exBox = ov.querySelector('#fcEx');
+  const total = () => cuentas.reduce((a, x) => a + x.monto, 0) + $$('.fcx', exBox).reduce((a, r) => a + num(r.querySelector('[data-m]').value), 0);
+  const pinta = () => { ov.querySelector('#fcTot').textContent = money(total()); };
+  const pintaCuentas = () => { const pg = pagoDe(fv(ov, 'periodo')); cuentas = pg.items;
+    ov.querySelector('#fcCu').innerHTML = cuentas.length ? cuentas.map(x => `<div class="cobr"><span class="cdot" style="--cc:${cliColor(x.cliente_id)}"></span><span>${h(x.nombre)}</span><b class="num">${money(x.monto)}</b></div>`).join('') : `<div class="fr one">${F('Monto por tus cuentas (Pedro todavía no cargó el detalle)', I('base', '', 'text', 'inputmode="numeric" placeholder="0"'))}</div>`;
+    const bi = ov.querySelector('[name=base]'); if (bi) bi.oninput = () => { cuentas = num(bi.value) ? [{ cliente_id: '', nombre: 'Cuentas del mes', monto: num(bi.value) }] : []; pinta(); };
+    pinta(); };
+  const addEx = () => { const r = document.createElement('div'); r.className = 'fr fcx'; r.innerHTML = `<label class="f"><span>Concepto</span><input class="in" data-c placeholder="Ej: cobertura evento Donna"></label><label class="f"><span>Monto</span><input class="in" data-m inputmode="numeric" placeholder="0"></label><button class="btn xs ghost" type="button" title="Quitar">×</button>`; r.querySelector('button').onclick = () => { r.remove(); pinta(); }; r.querySelector('[data-m]').oninput = pinta; exBox.appendChild(r); r.querySelector('[data-c]').focus(); };
+  ov.querySelector('#fcAdd').onclick = addEx; ov.querySelector('[name=periodo]').onchange = pintaCuentas; pintaCuentas();
   ov.querySelector('[data-ok]').onclick = async () => {
     const btn = ov.querySelector('[data-ok]'); const file = ov.querySelector('[name=file]').files[0];
-    const row = { id: uid('f'), periodo: fv(ov, 'periodo'), monto: fv(ov, 'monto'), moneda: fv(ov, 'moneda'), fecha_emision: fv(ov, 'fecha_emision'), nota_paula: fv(ov, 'nota_paula'), estado: 'enviada' };
-    if (!row.periodo || !row.monto) return toast('Falta período o monto', 'err'); if (!file) return toast('Adjuntá el PDF de la factura', 'err'); if (file.size > 25 * 1024 * 1024) return toast('El archivo pesa más de 25 MB', 'err');
+    const extras = $$('.fcx', exBox).map(r => ({ concepto: r.querySelector('[data-c]').value.trim(), monto: num(r.querySelector('[data-m]').value) })).filter(x => x.monto > 0);
+    if (extras.some(x => !x.concepto)) return toast('Poné qué es cada extra', 'err');
+    const tot = total(); const per = fv(ov, 'periodo');
+    if (!per || !tot) return toast('Falta el mes o el monto', 'err'); if (!file) return toast('Adjuntá la factura', 'err'); if (file.size > 25 * 1024 * 1024) return toast('El archivo pesa más de 25 MB', 'err');
+    const nota = fv(ov, 'nota_paula') + (extras.length ? (fv(ov, 'nota_paula') ? '\n' : '') + 'Extras: ' + extras.map(x => x.concepto + ' ' + money(x.monto)).join(', ') : '');
+    const row = { id: uid('f'), periodo: per, monto: String(tot), moneda: pagoDe(per).moneda, fecha_emision: fv(ov, 'fecha_emision'), nota_paula: nota, estado: 'enviada', detalle: JSON.stringify({ cuentas: cuentas.map(x => ({ cliente_id: x.cliente_id, nombre: x.nombre, monto: x.monto })), extras }) };
     btn.disabled = true; btn.textContent = 'Subiendo…';
-    try { const j = await api.post({ action: 'factura', row, name: `Factura Paula ${row.periodo}.${file.name.split('.').pop()}`, mime: file.type, base64: await leerArchivo(file) }); row.archivo_url = j.file ? j.file.url : ''; row.avisado = j.avisado; S.data.facturas.push(row); toast(j.avisado && !String(j.avisado).startsWith('error') ? 'Factura enviada. Pedro ya tiene el aviso ✓' : 'Factura guardada (el mail de aviso falló, avisale por WhatsApp)', j.avisado && !String(j.avisado).startsWith('error') ? '' : 'warn'); cerrar(ov); render(); }
+    try { const j = await api.post({ action: 'factura', row, name: `Factura Paula ${row.periodo}.${file.name.split('.').pop()}`, mime: file.type, base64: await leerArchivo(file) }); row.archivo_url = j.file ? j.file.url : ''; row.avisado = j.avisado; S.data.facturas.push(row); toast('Factura enviada. Pedro ya tiene el aviso ✓'); cerrar(ov); render(); }
     catch (e) { toast('No se pudo subir: ' + e.message, 'err'); btn.disabled = false; btn.textContent = 'Enviar a Pedro'; }
   };
 }
