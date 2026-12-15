@@ -2691,7 +2691,6 @@ const TIPOS_PL = { reel: 'reels', carrusel: 'carruseles', video_ia: 'videos con 
 const HTIPO = { diseno: 'Diseño', grabada: 'Grabada', repost: 'Repost', encuesta: 'Encuesta' };
 const PROP_GR = [
   ['vid', 'Reels y videos', p => ['reel', 'video_ia', 'youtube'].includes(p.tipo)],
-  ['cli', '', p => p.tipo === 'video_cliente'],
   ['dis', 'Carruseles y posts', p => ['carrusel', 'post'].includes(p.tipo)],
   ['otr', 'Otras piezas', () => true]
 ];
@@ -2700,7 +2699,8 @@ function soloProp(p) { return p.visible_cliente !== '1' && !['cliente', 'aprobad
 function escrita(p) { return !!String(p.guion || p.copy || '').trim(); }
 function mesCorto(m) { return nombreMes(m).split(' ')[0].toLowerCase(); }
 function numTit(p) { const m = String(p.titulo || '').match(/^\s*([A-Za-z]?\d{1,3})\s*·\s*(.+)$/); return m ? [m[1], m[2]] : ['', p.titulo || '']; }
-function piezasProp(cid, mes) { return sortBy(S.data.piezas.filter(p => p.cliente_id === cid && mesDe(p) === mes && (S.rol !== 'cliente' || p.plan_estado)), p => p.titulo || ''); }
+// Los videos que manda el cliente varían cada mes: no entran en la propuesta ni en el plan que entregamos
+function piezasProp(cid, mes) { return sortBy(S.data.piezas.filter(p => p.cliente_id === cid && mesDe(p) === mes && p.tipo !== 'video_cliente' && (S.rol !== 'cliente' || p.plan_estado)), p => p.titulo || ''); }
 function histProp(cid, mes) { return sortBy(S.data.historias.filter(x => x.cliente_id === cid && (x.fecha || '').startsWith(mes)), x => (x.fecha || '') + (x.hora || '')); }
 function propPendCli() { return S.data.piezas.filter(p => p.plan_estado === 'cliente'); }
 function ajustarMesProp() { // el cliente entra directo al mes que tiene para revisar
@@ -2714,36 +2714,50 @@ function docMd(s) { return tbMd(s).replace(/(^|<br>)(-\s*)?([A-ZÁÉÍÓÚÑÜ][
 const G_DROP = ['FECHA SUGERIDA', 'PLATAFORMA', 'PLATAFORMAS'];
 const G_RESUMEN = ['DE QUÉ VA', 'LO QUE TIENE QUE QUEDAR CLARO'];
 const G_NOMBRE = { 'QUIÉN': 'Quién', PERSONAJES: 'Quién', PROTAGONISTA: 'Quién', PROTAGONISTAS: 'Quién', PERSONAS: 'Quién', 'DÓNDE': 'Dónde', LUGAR: 'Dónde', 'UTILERÍA': 'Utilería', 'DURACIÓN': 'Duración', PRODUCTO: 'Producto', 'PRODUCTOS TECNOTIPS': 'Producto', REFERENCIA: 'Referencia', 'LINK REFERENCIA': 'Referencia', 'LINK DE REFERENCIA': 'Referencia', 'NOTA DE PRODUCCIÓN': 'Producción', 'PRODUCCIÓN': 'Producción', 'PRODUCCIÓN / VALIDACIÓN': 'Producción', 'INDICACIONES DE GRABACIÓN': 'Cómo grabar', 'CLAVE DE CIERRE': 'Clave del cierre', FORMATO: 'Formato', VIDEO: 'Video' };
+// Guion tal cual lo escriben las chicas: solo lo ordenamos para leerlo (campos, escenas), sin cambiar el texto
+const G_TOP = new Set(['PERSONAJES', 'REFERENCIA', 'LINK REFERENCIA', 'LINK DE REFERENCIA', 'PLATAFORMA', 'PLATAFORMAS', 'IDEA', 'PROTAGONISTA', 'PROTAGONISTAS', 'PRODUCTO', 'PRODUCTOS', 'PRODUCTOS TECNOTIPS', 'PRODUCCIÓN', 'TAPA', 'COPY', 'CLAVE DE CIERRE', 'FECHA SUGERIDA', 'FORMATO', 'INDICACIONES DE GRABACIÓN', 'PERSONAS', 'LUGAR', 'UTILERÍA', 'HASHTAGS', 'DURACIÓN', 'QUIÉN', 'DÓNDE', 'DE QUÉ VA', 'LO QUE TIENE QUE QUEDAR CLARO', 'NOTA DE PRODUCCIÓN', 'TEXTO DE PORTADA', 'IDEA DE LA TARJETA', 'OBJETIVO']);
 function esRotulo(lab) { const s = String(lab).replace(/\([^)]*\)/g, '').replace(/ (o|y|Y) /g, ' ').trim(); return s.length > 1 && s.length <= 48 && /^[A-ZÁÉÍÓÚÑÜ0-9#][A-ZÁÉÍÓÚÑÜ0-9#.·\/ ]*$/.test(s) && /[A-ZÁÉÍÓÚÑÜ]{2}/.test(s); }
 function partirGuion(txt) {
   const out = { campos: [], escenas: [], libre: [] }; let enG = false, cur = null, esc = null;
+  const conEscena = /^\s*ESCENA\s*#?\s*\d+/im.test(String(txt || ''));
+  const nueva = (n, tit) => { esc = { n: n || String(out.escenas.length + 1), tit: (tit || '').trim(), items: [] }; out.escenas.push(esc); cur = null; enG = true; };
   String(txt || '').replace(/\r/g, '').split('\n').forEach(l0 => {
-    const l = l0.trim(); if (!l) return;
-    if (/^GUION:?$/i.test(l)) { enG = true; cur = null; return; }
-    if (/^DESARROLLO:?$/i.test(l) || /^REELS? GRABADOS? POR /i.test(l)) return;
-    const me = l.match(/^ESCENA\s+(\d+)$/i);
-    if (enG && me) { esc = { n: me[1], items: [] }; out.escenas.push(esc); cur = null; return; }
-    const m = l.match(/^(?:-\s*)?([^:]{1,60}):\s*(.*)$/);
+    const l = l0.trim(); if (!l || /^[-—–_=]{6,}$/.test(l)) return;
+    if (/^GUI[OÓ]N(\s+SECUENCIADO.*)?:?$/i.test(l)) { enG = true; cur = null; esc = null; return; }
+    if (/^(DESARROLLO|REELS? GRABADOS? POR .*)$/i.test(l)) return;
+    let m = l.match(/^ESCENA\s*#?\s*(\d+)\s*(?:[–—-]\s*(.*))?$/i);
+    if (m) { nueva(m[1], m[2]); return; }
+    if (!conEscena) { m = l.match(/^([A-ZÁÉÍÓÚÑÜ0-9][A-ZÁÉÍÓÚÑÜ0-9 ]{1,30}(?:\s·\s[A-ZÁÉÍÓÚÑÜ0-9][A-ZÁÉÍÓÚÑÜ0-9 ]{1,30})*)\s·\s*(.*)$/); if (m && !G_TOP.has(m[1].trim())) { nueva('', m[1]); if (m[2]) { cur = ['', m[2]]; esc.items.push(cur); } return; } }
+    if (G_TOP.has(l.toUpperCase().replace(/:$/, '')) && l === l.toUpperCase()) { enG = false; esc = null; cur = [l.toUpperCase().replace(/:$/, ''), '']; out.campos.push(cur); return; }
+    m = l.match(/^(?:-\s*)?([^:]{1,60}):\s*(.*)$/);
     if (m && esRotulo(m[1])) {
-      const lab = m[1].trim();
-      if (enG) { if (!esc) { esc = { n: String(out.escenas.length + 1), items: [] }; out.escenas.push(esc); } cur = [lab, m[2]]; esc.items.push(cur); }
-      else { cur = [lab.toUpperCase(), m[2]]; out.campos.push(cur); }
-      return;
+      const lab = m[1].trim(), L = lab.toUpperCase();
+      if (G_TOP.has(L)) { enG = false; esc = null; cur = [L, m[2]]; out.campos.push(cur); return; }
+      if (enG) { if (!esc) nueva(); cur = [lab, m[2]]; esc.items.push(cur); return; }
+      cur = [L, m[2]]; out.campos.push(cur); return;
     }
     if (cur) cur[1] += (cur[1] ? '\n' : '') + l;
-    else if (enG && esc) { cur = ['', l]; esc.items.push(cur); }
+    else if (enG) { if (!esc) nueva(); cur = ['', l]; esc.items.push(cur); }
     else out.libre.push(l);
   });
+  out.escenas = out.escenas.filter(e => e.items.length);
   return out;
 }
+function tipoItem(lab) {
+  const L = String(lab || '').toUpperCase();
+  if (!L) return 'ac';
+  if (/^TEXTO EN PANTALLA/.test(L)) return 'ts';
+  if (/^(ACCIÓN|TOMA A TOMA|PRIMEROS|PLANO|DESCRIP|MOSTRAR|SITUACIÓN|INICIO|CIERRE)/.test(L)) return 'ac';
+  if (/^(EDICIÓN|OJO|OPCIONAL|NOTA|RESPUESTAS|STICKER)/.test(L)) return L.startsWith('OJO') ? 'ojo' : 'nt';
+  return 'di';
+}
+function lindo(lab) { return lab.charAt(0) + lab.slice(1).toLowerCase(); }
 function escenaHtml(e) {
-  return `<li><span class="pp-en">${h(e.n)}</span><div class="pp-eb">${e.items.map(([lab, t]) => {
-    const L = lab.toUpperCase(); const tx = tbMd(t);
-    if (L === 'TEXTO EN PANTALLA') return `<div class="pp-ts"><em>Texto en pantalla</em><span>${tx}</span></div>`;
-    if (L === 'ACCIÓN') return `<div class="pp-ac"><em>Acción</em>${tx}</div>`;
-    if (L === 'TOMA A TOMA') return `<div class="pp-ac"><em>Toma a toma</em>${tx}</div>`;
-    if (['EDICIÓN', 'OJO', 'OPCIONAL', 'NOTA'].includes(L)) return `<div class="pp-nt ${L === 'OJO' ? 'ojo' : ''}"><em>${h(lab.charAt(0) + lab.slice(1).toLowerCase())}</em>${tx}</div>`;
-    if (!lab) return `<div class="pp-ac">${tx}</div>`;
+  return `<li><span class="pp-en">${h(e.n)}</span><div class="pp-eb">${e.tit ? `<div class="pp-et">${h(e.tit)}</div>` : ''}${e.items.map(([lab, t]) => {
+    const k = tipoItem(lab), tx = tbMd(t);
+    if (k === 'ts') return `<div class="pp-ts"><em>${h(lindo(lab))}</em><span>${tx}</span></div>`;
+    if (k === 'ac') return `<div class="pp-ac">${lab ? `<em>${h(lindo(lab))}</em>` : ''}${tx}</div>`;
+    if (k === 'nt' || k === 'ojo') return `<div class="pp-nt ${k === 'ojo' ? 'ojo' : ''}"><em>${h(lindo(lab))}</em>${tx}</div>`;
     return `<div class="pp-di"><b>${h(lab)}</b><p>${tx}</p></div>`;
   }).join('')}</div></li>`;
 }
@@ -2790,7 +2804,7 @@ function docPropuesta(c, mes, pz, hs, modo) { // modo: interno | cliente | print
   const usadas = new Set();
   const secs = PROP_GR.map(([k, n, f]) => {
     const xs = pz.filter(p => !usadas.has(p.id) && f(p)); xs.forEach(p => usadas.add(p.id)); if (!xs.length) return '';
-    const tit = k === 'cli' ? (int ? 'Videos que manda el cliente, ya editados' : 'Videos que nos envías, ya editados') : n;
+    const tit = n;
     return `<section><h2>${h(tit)} <small>${xs.length}</small></h2>${xs.map(p => artProp(p, modo)).join('')}</section>`;
   }).join('');
   let hsHtml = '';
@@ -2818,7 +2832,7 @@ VFN.propuesta = function () {
   if (es('victoria', 'pedro') && listos.length) b.push(`<button class="btn ${es('victoria') ? 'pri' : ''} sm" onclick="pasarPaula('${c.id}','${mes}')">Pasar a Paula (${listos.length})</button>`);
   if (es('paula', 'pedro') && aMandar.length) b.push(`<button class="btn pri sm" onclick="mandarCliente('${c.id}','${mes}')">Mandar al cliente (${aMandar.length})</button>`);
   b.push(`<button class="btn sm" onclick="editarPieza(null,{mes:'${mes}',estado:'crear'})">+ Pieza</button>`);
-  if (pz.length) b.push(`<button class="btn sm pc-only" onclick="imprimirProp('${c.id}','${mes}')">Imprimir / PDF</button>`);
+  if (pz.length) b.push(`<button class="btn sm" id="btn-pdf" onclick="descargarProp('${c.id}','${mes}')">Descargar PDF</button>`);
   b.push('<button class="btn sm" onclick="linksCreadores()">Links de creadores</button>');
   if (es('paula', 'pedro') && clx.length) b.push(`<button class="btn sm ghost" onclick="aprobadoPorFuera('${c.id}','${mes}')">Lo aprobó por fuera</button>`);
   const ahora = cam.length ? `${c.nombre} pidió cambios en ${plural(cam.length, 'pieza')}. Victoria la corrige, toca "Ya la corregí" y Paula la vuelve a mandar.`
@@ -2874,10 +2888,59 @@ function aprobadoPorFuera(cid, mes) {
     try { await api.post({ action: 'decision_plan', ids: xs.map(p => p.id), decision: 'ok' }); localOk(xs); render(); toast('Aprobadas ✓ Pasan a producción'); } catch (e) { toast(e.message, 'err'); }
   });
 }
-function imprimirProp(cid, mes) {
-  const c = cli(cid); const w = window.open('', '_blank'); if (!w) { toast('Permití las ventanas emergentes para imprimir', 'err'); return; }
-  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Propuesta ${h(c.nombre)} · ${h(nombreMes(mes))}</title><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet"><style>body{margin:0;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}${PAPER_CSS}@page{margin:14mm}@media print{.paper{padding:0;max-width:none;border-radius:0;box-shadow:none;margin:0}}</style></head><body>${docPropuesta(c, mes, piezasProp(cid, mes), histProp(cid, mes), 'print')}<script>window.onload=()=>setTimeout(()=>print(),600)<\/script></body></html>`);
-  w.document.close();
+function cargarJs(src, listo) {
+  if (listo()) return Promise.resolve();
+  return new Promise((ok, mal) => { const s = document.createElement('script'); s.src = src; s.onload = () => ok(); s.onerror = () => mal(new Error('No se pudo cargar el generador de PDF')); document.head.appendChild(s); });
+}
+// Descarga el documento como PDF (A4), igual a como se ve, cortando entre escenas y no por la mitad de un texto
+async function descargarProp(cid, mes) {
+  if (descargarProp.on) return; descargarProp.on = 1;
+  const c = cli(cid); const btn = document.getElementById('btn-pdf'); if (btn) { btn.disabled = true; btn.textContent = 'Armando el PDF…'; }
+  let host = null;
+  try {
+    await cargarJs('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', () => !!window.html2canvas);
+    await cargarJs('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', () => !!(window.jspdf && window.jspdf.jsPDF));
+    try { await document.fonts.ready; } catch (e) {}
+    host = document.createElement('div'); host.style.cssText = 'position:fixed;left:-12000px;top:0;width:760px;background:#fff;z-index:-1;pointer-events:none';
+    host.innerHTML = docPropuesta(c, mes, piezasProp(cid, mes), histProp(cid, mes), 'print');
+    document.body.appendChild(host);
+    const paper = host.querySelector('.paper'); paper.style.cssText = 'padding:0;margin:0;max-width:none;border-radius:0;box-shadow:none';
+    const bloques = []; [...paper.children].forEach(el => { if (el.tagName === 'SECTION') [...el.children].forEach(x => bloques.push(x)); else bloques.push(el); });
+    const top0 = paper.getBoundingClientRect().top;
+    const info = bloques.map(el => { const r = el.getBoundingClientRect(); return { el, top: r.top - top0, h: r.height, h2: el.tagName === 'H2' }; }).filter(s => s.h > 0);
+    const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
+    const M = 14, W = 210 - 2 * M, BOT = 297 - 16; const k = W / paper.offsetWidth; // mm por px
+    let pagina = 1, y = M, prevBottom = null;
+    const pie = () => { pdf.setFont('helvetica', 'normal'); pdf.setFontSize(7.5); pdf.setTextColor(150, 150, 150); pdf.text('Contentive Studio', M, 297 - 8); pdf.text(String(pagina), 210 - M, 297 - 8, { align: 'right' }); };
+    const nueva = () => { pie(); pdf.addPage(); pagina++; y = M; };
+    for (let i = 0; i < info.length; i++) {
+      const s = info[i]; const hmm = s.h * k;
+      if (prevBottom !== null) y += Math.max(0, s.top - prevBottom) * k;
+      const sig = s.h2 && info[i + 1] ? Math.min(info[i + 1].h * k, 60) : 0; // el título de sección no queda solo al pie
+      if (y + hmm + sig > BOT && y > M + 0.5 && (hmm + sig <= BOT - M || y > M + (BOT - M) * 0.35)) nueva();
+      const cv = await window.html2canvas(s.el, { scale: 1.8, backgroundColor: '#ffffff', logging: false, useCORS: true });
+      const pxmm = cv.height / hmm;
+      if (y + hmm <= BOT + 0.2) { pdf.addImage(cv.toDataURL('image/jpeg', 0.82), 'JPEG', M, y, W, hmm, undefined, 'FAST'); y += hmm; }
+      else { // pieza más larga que la página: se corta entre escenas
+        const r0 = s.el.getBoundingClientRect().top;
+        const cortes = [...s.el.querySelectorAll('.pp-esc>li, .pp-b, .pp-fi, .pp-res, .pp-tapa, .pp-acts, .pp-hist li')].map(x => (x.getBoundingClientRect().top - r0) * k).filter(v => v > 1).sort((a, b) => a - b);
+        let hecho = 0;
+        while (hecho < hmm - 0.3) {
+          const libre = BOT - y; let fin = Math.min(hmm, hecho + libre);
+          if (fin < hmm) { const cand = cortes.filter(v => v > hecho + 8 && v <= fin); if (cand.length) fin = cand[cand.length - 1]; }
+          const tramo = fin - hecho; const sub = document.createElement('canvas'); sub.width = cv.width; sub.height = Math.max(1, Math.round(tramo * pxmm));
+          const cx = sub.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, sub.width, sub.height); cx.drawImage(cv, 0, Math.round(hecho * pxmm), cv.width, sub.height, 0, 0, cv.width, sub.height);
+          pdf.addImage(sub.toDataURL('image/jpeg', 0.82), 'JPEG', M, y, W, tramo, undefined, 'FAST'); y += tramo; hecho = fin;
+          if (hecho < hmm - 0.3) nueva();
+        }
+      }
+      prevBottom = s.top + s.h;
+    }
+    pie();
+    const nombre = ('Propuesta ' + c.nombre + ' ' + nombreMes(mes)).normalize('NFC').replace(/[^\p{L}\p{N} ._-]/gu, '').replace(/\s+/g, ' ').trim() + '.pdf';
+    pdf.save(nombre); toast('PDF descargado ✓');
+  } catch (e) { toast(e.message || 'No se pudo armar el PDF', 'err'); }
+  finally { if (host) host.remove(); descargarProp.on = 0; if (btn) { btn.disabled = false; btn.textContent = 'Descargar PDF'; } }
 }
 // Creadores: link propio (sin PIN) con sus guiones aprobados
 function creadoresLista() { try { return JSON.parse(cfg('creadores', '[]')) || []; } catch (e) { return []; } }
@@ -2893,7 +2956,7 @@ function linksCreadores() {
 }
 // Lo que la propuesta le pide a cada una (va en Hoy)
 function accionesProp(rol) {
-  const out = []; const pz = piezasDe(rol).filter(p => p.plan_estado || ['idea', 'crear'].includes(p.estado || 'idea'));
+  const out = []; const pz = piezasDe(rol).filter(p => p.tipo !== 'video_cliente' && (p.plan_estado || ['idea', 'crear'].includes(p.estado || 'idea')));
   const grupos = xs => { const g = {}; xs.forEach(p => { const k = p.cliente_id + '|' + mesDe(p); (g[k] = g[k] || []).push(p); }); return Object.keys(g).sort((a, b) => a.split('|')[1].localeCompare(b.split('|')[1])).map(k => [k.split('|')[0], k.split('|')[1], g[k]]); };
   if (['paula', 'victoria'].includes(rol)) grupos(pz.filter(p => planEst(p) === 'cambios')).forEach(([c, m, a]) => out.push({ p: 1, urg: 1, t: `${cliN(c)} pidió cambios en ${plural(a.length, 'pieza')} de la propuesta de ${mesCorto(m)}`, d: `<span>${h((a[0].plan_comentario || '').slice(0, 110))}</span>`, b: rol === 'victoria' ? 'Corregir' : 'Ver', go: `irProp('${c}','${m}')` }));
   if (rol === 'paula') grupos(pz.filter(p => planEst(p) === 'paula')).forEach(([c, m, a]) => out.push({ p: 2, t: `Revisar la propuesta de ${cliN(c)} · ${mesCorto(m)} y mandarla al cliente`, d: `<span>${plural(a.length, 'pieza')} que te pasó Victoria</span>`, b: 'Abrir', go: `irProp('${c}','${m}')` }));
@@ -2909,6 +2972,7 @@ function propCliente() {
   const pend = pz.filter(p => p.plan_estado === 'cliente'), ok = pz.filter(p => p.plan_estado === 'ok'), cam = pz.filter(p => p.plan_estado === 'cambios');
   const head = pend.length ? `Tienes <em>${pend.length}</em> ${pend.length === 1 ? 'pieza' : 'piezas'} para revisar.` : cam.length ? `Estamos corrigiendo ${plural(cam.length, 'pieza')} que nos pediste.` : 'Aprobaste toda la propuesta. ¡Gracias! Ya pasa a producción.';
   return `<div class="hh">Hola, <em>${h(S.nombre)}</em>. ${head}</div>
+    <div class="chips" style="max-width:900px;margin:0 auto 12px;justify-content:flex-end"><button class="btn sm" id="btn-pdf" onclick="descargarProp('${c.id}','${mes}')">Descargar PDF</button></div>
     ${docPropuesta(c, mes, pz, hs, 'cliente')}
     <div class="pp-dock"><span><b>${ok.length}</b> de ${pz.length} aprobadas</span>${pend.length > 1 ? `<button class="btn pri" onclick="aprobarProp(${idsJs(pend)},true)">Aprobar todo<span class="pc-only">&nbsp;lo pendiente</span> (${pend.length})</button>` : ''}<button class="btn" onclick="comentarioProp('${mes}')"><span class="pc-only">Dejar un comentario</span><span class="mob-only">Comentar</span></button></div>`;
 }
@@ -2989,6 +3053,7 @@ const PAPER_CSS = `.paper{background:#fff;color:#17181D;border-radius:20px;paddi
 .paper .pp-esc>li:first-child{border-top:0}
 .paper .pp-en{flex:none;width:26px;height:26px;border-radius:50%;background:#17181D;color:#fff;font:700 12.5px/26px "Outfit",sans-serif;text-align:center}
 .paper .pp-eb{flex:1;display:flex;flex-direction:column;gap:7px;min-width:0}
+.paper .pp-et{font:700 12px "Figtree",sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#17181D;padding-top:4px}
 .paper .pp-ts{background:#17181D;color:#fff;border-radius:10px;padding:8px 12px;font:600 14px "Outfit",sans-serif;letter-spacing:.02em}
 .paper .pp-ts em{color:#FFC705}
 .paper .pp-ac{font-size:14px;color:#4A4E57}
@@ -3048,7 +3113,7 @@ function decidir(id, decision) {
   else pedir('¿Qué cambiarías?', '', ov => { const c = fv(ov, 'comentario'); if (!c) { toast('Cuéntanos qué cambiar', 'err'); return false; } go(c); }, `<div class="fr one">${F('Comentario', T('comentario', '', 4))}</div>`);
 }
 VFN.plan = function () {
-  const pz = sortBy(S.data.piezas.filter(p => p.mes === S.mes && !soloProp(p)), p => (p.fecha_publica || '9') + (p.hora || '')); const hs = S.data.historias.filter(x => (x.fecha || '').startsWith(S.mes));
+  const pz = sortBy(S.data.piezas.filter(p => p.mes === S.mes && !soloProp(p) && p.tipo !== 'video_cliente'), p => (p.fecha_publica || '9') + (p.hora || '')); const hs = S.data.historias.filter(x => (x.fecha || '').startsWith(S.mes));
   const camp = S.data.campanas.find(k => k.cliente_id === S.cliente_id && k.mes === S.mes);
   return `${camp ? `<div class="card tint tint-l" style="margin-bottom:14px"><h3>Campaña del mes</h3><div style="font-family:var(--display);font-size:22px;font-weight:600">${h(camp.nombre)}</div><p style="margin:6px 0 0;color:var(--mute)">${h(camp.objetivo || '')}${camp.kpi ? ' · KPI: ' + h(camp.kpi) : ''}</p></div>` : ''}
   <div class="tl" style="margin-bottom:14px"><div><b>${pz.length}</b>publicaciones</div><div><b>${pz.filter(p => ['publicado', 'medido'].includes(p.estado)).length}</b>ya publicadas</div><div><b>${pz.filter(p => p.estado === 'cliente').length}</b>para aprobar</div><div><b>${hs.length}</b>historias</div></div>

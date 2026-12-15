@@ -47,6 +47,11 @@ p.lead{color:var(--mute);margin:0 0 6px;font-size:14.5px}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1C1E26;border:1px solid var(--line);border-radius:999px;padding:10px 18px;font-weight:600;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
 .toast.on{opacity:1}
 .btn.sm{min-height:34px;padding:7px 12px;font-size:13px}
+.hrow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:28px 0 12px}
+.hrow h2{margin:0}
+.mf{display:flex;gap:6px;flex-wrap:wrap}
+.btn.on{background:var(--accent);border-color:var(--accent);color:#14151A}
+.mc{font-size:11.5px;opacity:.75;font-weight:700}
 .btn.link{background:none;border-color:transparent;color:var(--mute);text-decoration:underline;padding-left:4px}
 .grp{margin:0 0 18px}
 .gh{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px 0 8px;border-bottom:1px solid var(--line);margin-bottom:6px;position:sticky;top:0;background:var(--bg);z-index:2}
@@ -66,6 +71,7 @@ p.lead{color:var(--mute);margin:0 0 6px;font-size:14.5px}
 .esc>li{display:flex;gap:10px;padding:12px 0;border-top:1px dashed var(--line)}
 .esc>li>div{flex:1;display:flex;flex-direction:column;gap:7px;min-width:0}
 .en{flex:none;width:26px;height:26px;border-radius:50%;background:var(--accent);color:#14151A;font:700 12.5px/26px var(--display);text-align:center}
+.et{font:700 12px var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
 .ts{background:#000;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:600 14px var(--display)}
 .ac{font-size:14px;color:#C9CED8}
 .di b{display:block;font-size:12px;letter-spacing:.06em;color:var(--accent)}
@@ -81,7 +87,8 @@ footer{margin-top:34px;color:var(--mute);font-size:12px;text-align:center}
 <script>
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzITD_3CtWQ3_JQnRmiOmcf5tiJ4kcvwJuPuGcHd6mKUNcEnaz4oBawiqKFzDEcsIFS/exec';
 const K = new URLSearchParams(location.search).get('k') || '';
-let D = null; const confirmando = {};
+let D = null; const confirmando = {}; let marca = ''; try { marca = localStorage.getItem('cr_marca') || ''; } catch (e) {}
+function elegirMarca(c) { marca = c; try { localStorage.setItem('cr_marca', c); } catch (e) {} pintar(); try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {} }
 const $ = s => document.querySelector(s);
 function h(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 function md(s) { // saltos de línea, links y rótulos en negrita (TAPA:, COPY:, PRODUCCIÓN:)
@@ -98,28 +105,51 @@ async function cargar() {
 }
 function pintarError(t) { $('#app').innerHTML = `<header><img src="logo.png" alt=""><div><small>CONTENTIVE STUDIO</small></div></header><div class="err">${h(t)}</div>`; }
 // Guion: campos (tapa, de qué va, ficha) + escenas
+// Guion tal cual lo escriben las chicas: solo lo ordenamos para leerlo (campos, escenas), sin cambiar el texto
+const G_TOP = new Set(['PERSONAJES', 'REFERENCIA', 'LINK REFERENCIA', 'LINK DE REFERENCIA', 'PLATAFORMA', 'PLATAFORMAS', 'IDEA', 'PROTAGONISTA', 'PROTAGONISTAS', 'PRODUCTO', 'PRODUCTOS', 'PRODUCTOS TECNOTIPS', 'PRODUCCIÓN', 'TAPA', 'COPY', 'CLAVE DE CIERRE', 'FECHA SUGERIDA', 'FORMATO', 'INDICACIONES DE GRABACIÓN', 'PERSONAS', 'LUGAR', 'UTILERÍA', 'HASHTAGS', 'DURACIÓN', 'QUIÉN', 'DÓNDE', 'DE QUÉ VA', 'LO QUE TIENE QUE QUEDAR CLARO', 'NOTA DE PRODUCCIÓN', 'TEXTO DE PORTADA', 'IDEA DE LA TARJETA', 'OBJETIVO']);
 function esRotulo(lab) { const s = String(lab).replace(/\([^)]*\)/g, '').replace(/ (o|y|Y) /g, ' ').trim(); return s.length > 1 && s.length <= 48 && /^[A-ZÁÉÍÓÚÑÜ0-9#][A-ZÁÉÍÓÚÑÜ0-9#.·\/ ]*$/.test(s) && /[A-ZÁÉÍÓÚÑÜ]{2}/.test(s); }
 function partirGuion(txt) {
   const out = { campos: [], escenas: [], libre: [] }; let enG = false, cur = null, esc = null;
+  const conEscena = /^\s*ESCENA\s*#?\s*\d+/im.test(String(txt || ''));
+  const nueva = (n, tit) => { esc = { n: n || String(out.escenas.length + 1), tit: (tit || '').trim(), items: [] }; out.escenas.push(esc); cur = null; enG = true; };
   String(txt || '').replace(/\r/g, '').split('\n').forEach(l0 => {
-    const l = l0.trim(); if (!l) return;
-    if (/^GUION:?$/i.test(l)) { enG = true; cur = null; return; }
-    if (/^DESARROLLO:?$/i.test(l) || /^REELS? GRABADOS? POR /i.test(l)) return;
-    const me = l.match(/^ESCENA\s+(\d+)$/i);
-    if (enG && me) { esc = { n: me[1], items: [] }; out.escenas.push(esc); cur = null; return; }
-    const m = l.match(/^(?:-\s*)?([^:]{1,60}):\s*(.*)$/);
-    if (m && esRotulo(m[1])) { const lab = m[1].trim(); if (enG) { if (!esc) { esc = { n: String(out.escenas.length + 1), items: [] }; out.escenas.push(esc); } cur = [lab, m[2]]; esc.items.push(cur); } else { cur = [lab.toUpperCase(), m[2]]; out.campos.push(cur); } return; }
-    if (cur) cur[1] += (cur[1] ? '\n' : '') + l; else if (enG && esc) { cur = ['', l]; esc.items.push(cur); } else out.libre.push(l);
+    const l = l0.trim(); if (!l || /^[-—–_=]{6,}$/.test(l)) return;
+    if (/^GUI[OÓ]N(\s+SECUENCIADO.*)?:?$/i.test(l)) { enG = true; cur = null; esc = null; return; }
+    if (/^(DESARROLLO|REELS? GRABADOS? POR .*)$/i.test(l)) return;
+    let m = l.match(/^ESCENA\s*#?\s*(\d+)\s*(?:[–—-]\s*(.*))?$/i);
+    if (m) { nueva(m[1], m[2]); return; }
+    if (!conEscena) { m = l.match(/^([A-ZÁÉÍÓÚÑÜ0-9][A-ZÁÉÍÓÚÑÜ0-9 ]{1,30}(?:\s·\s[A-ZÁÉÍÓÚÑÜ0-9][A-ZÁÉÍÓÚÑÜ0-9 ]{1,30})*)\s·\s*(.*)$/); if (m && !G_TOP.has(m[1].trim())) { nueva('', m[1]); if (m[2]) { cur = ['', m[2]]; esc.items.push(cur); } return; } }
+    if (G_TOP.has(l.toUpperCase().replace(/:$/, '')) && l === l.toUpperCase()) { enG = false; esc = null; cur = [l.toUpperCase().replace(/:$/, ''), '']; out.campos.push(cur); return; }
+    m = l.match(/^(?:-\s*)?([^:]{1,60}):\s*(.*)$/);
+    if (m && esRotulo(m[1])) {
+      const lab = m[1].trim(), L = lab.toUpperCase();
+      if (G_TOP.has(L)) { enG = false; esc = null; cur = [L, m[2]]; out.campos.push(cur); return; }
+      if (enG) { if (!esc) nueva(); cur = [lab, m[2]]; esc.items.push(cur); return; }
+      cur = [L, m[2]]; out.campos.push(cur); return;
+    }
+    if (cur) cur[1] += (cur[1] ? '\n' : '') + l;
+    else if (enG) { if (!esc) nueva(); cur = ['', l]; esc.items.push(cur); }
+    else out.libre.push(l);
   });
+  out.escenas = out.escenas.filter(e => e.items.length);
   return out;
 }
-const NOMBRE = { 'QUIÉN': 'Quién', PERSONAJES: 'Quién', PROTAGONISTA: 'Quién', PROTAGONISTAS: 'Quién', 'DÓNDE': 'Dónde', LUGAR: 'Dónde', 'UTILERÍA': 'Utilería', 'DURACIÓN': 'Duración', PRODUCTO: 'Producto', REFERENCIA: 'Referencia', 'LINK REFERENCIA': 'Referencia', 'LINK DE REFERENCIA': 'Referencia', 'NOTA DE PRODUCCIÓN': 'Producción', 'PRODUCCIÓN': 'Producción', 'CLAVE DE CIERRE': 'Clave del cierre' };
+function tipoItem(lab) {
+  const L = String(lab || '').toUpperCase();
+  if (!L) return 'ac';
+  if (/^TEXTO EN PANTALLA/.test(L)) return 'ts';
+  if (/^(ACCIÓN|TOMA A TOMA|PRIMEROS|PLANO|DESCRIP|MOSTRAR|SITUACIÓN|INICIO|CIERRE)/.test(L)) return 'ac';
+  if (/^(EDICIÓN|OJO|OPCIONAL|NOTA|RESPUESTAS|STICKER)/.test(L)) return L.startsWith('OJO') ? 'ojo' : 'nt';
+  return 'di';
+}
+function lindo(lab) { return lab.charAt(0) + lab.slice(1).toLowerCase(); }
+const NOMBRE = { IDEA: 'Idea', 'QUIÉN': 'Quién', PERSONAJES: 'Quién', PERSONAS: 'Quién', 'PRODUCTOS TECNOTIPS': 'Producto', PROTAGONISTA: 'Quién', PROTAGONISTAS: 'Quién', 'DÓNDE': 'Dónde', LUGAR: 'Dónde', 'UTILERÍA': 'Utilería', 'DURACIÓN': 'Duración', PRODUCTO: 'Producto', REFERENCIA: 'Referencia', 'LINK REFERENCIA': 'Referencia', 'LINK DE REFERENCIA': 'Referencia', 'NOTA DE PRODUCCIÓN': 'Producción', 'PRODUCCIÓN': 'Producción', 'CLAVE DE CIERRE': 'Clave del cierre' };
 function guionHtml(txt) {
   const g = partirGuion(txt); const C = {}; g.campos.forEach(([k, v]) => { if (!(k in C)) C[k] = v; });
-  const fuera = new Set(['TAPA', 'TEXTO DE PORTADA', 'COPY', 'FECHA SUGERIDA', 'PLATAFORMA', 'PLATAFORMAS', 'IDEA', 'DE QUÉ VA', 'LO QUE TIENE QUE QUEDAR CLARO']);
+  const fuera = new Set(['TAPA', 'TEXTO DE PORTADA', 'COPY', 'FECHA SUGERIDA', 'PLATAFORMA', 'PLATAFORMAS', 'DE QUÉ VA', 'LO QUE TIENE QUE QUEDAR CLARO']);
   const tapa = C.TAPA || C['TEXTO DE PORTADA'] || '';
   const ficha = g.campos.filter(([k, v]) => !fuera.has(k) && String(v).trim()).map(([k, v]) => `<dt>${h(NOMBRE[k] || (k.charAt(0) + k.slice(1).toLowerCase()))}</dt><dd>${md(v)}</dd>`).join('');
-  const esc = g.escenas.map(e => `<li><span class="en">${h(e.n)}</span><div>${e.items.map(([lab, t]) => { const L = lab.toUpperCase(); if (L === 'TEXTO EN PANTALLA') return `<div class="ts"><em>Texto en pantalla (lo pone edición)</em>${md(t)}</div>`; if (L === 'ACCIÓN' || L === 'TOMA A TOMA') return `<div class="ac"><em>${L === 'ACCIÓN' ? 'Acción' : 'Toma a toma'}</em>${md(t)}</div>`; if (['EDICIÓN', 'OJO', 'OPCIONAL', 'NOTA'].includes(L)) return `<div class="nt ${L === 'OJO' ? 'ojo' : ''}"><em>${h(lab.charAt(0) + lab.slice(1).toLowerCase())}</em>${md(t)}</div>`; if (!lab) return `<div class="ac">${md(t)}</div>`; return `<div class="di"><b>${h(lab)}</b><p>${md(t)}</p></div>`; }).join('')}</div></li>`).join('');
+  const esc = g.escenas.map(e => `<li><span class="en">${h(e.n)}</span><div>${e.tit ? `<div class="et">${h(e.tit)}</div>` : ''}${e.items.map(([lab, t]) => { const k = tipoItem(lab); if (k === 'ts') return `<div class="ts"><em>${h(lindo(lab))} (lo pone edición)</em>${md(t)}</div>`; if (k === 'ac') return `<div class="ac">${lab ? `<em>${h(lindo(lab))}</em>` : ''}${md(t)}</div>`; if (k === 'nt' || k === 'ojo') return `<div class="nt ${k === 'ojo' ? 'ojo' : ''}"><em>${h(lindo(lab))}</em>${md(t)}</div>`; return `<div class="di"><b>${h(lab)}</b><p>${md(t)}</p></div>`; }).join('')}</div></li>`).join('');
   return `${tapa ? `<div class="tapa"><em>Tapa</em>${h(tapa)}</div>` : ''}
     ${C['DE QUÉ VA'] ? `<div class="bk"><em>De qué va</em>${md(C['DE QUÉ VA'])}</div>` : ''}${C['LO QUE TIENE QUE QUEDAR CLARO'] ? `<div class="bk"><em>Lo que tiene que quedar claro</em>${md(C['LO QUE TIENE QUE QUEDAR CLARO'])}</div>` : ''}
     ${ficha ? `<dl class="fi">${ficha}</dl>` : ''}${g.libre.length ? `<div class="bk">${md(g.libre.join('\n'))}</div>` : ''}
@@ -139,8 +169,14 @@ function tarjeta(p, hecho, esHist) {
 }
 function pintar() {
   const ord = (a, b) => ((a.fecha || '9') + a.titulo).localeCompare((b.fecha || '9') + b.titulo);
-  const pend = D.piezas.filter(p => p.estado === 'grabar').sort(ord), hechos = D.piezas.filter(p => p.estado !== 'grabar');
-  const hs = (D.historias || []).filter(x => x.estado === 'grabar').sort(ord);
+  const marcas = {}; [...D.piezas, ...(D.historias || [])].forEach(x => { marcas[x.cliente_id] = x.cliente; });
+  if (marca && !marcas[marca]) marca = '';
+  const deMarca = x => !marca || x.cliente_id === marca;
+  const pendT = D.piezas.filter(p => p.estado === 'grabar'), hsT = (D.historias || []).filter(x => x.estado === 'grabar');
+  const pend = pendT.filter(deMarca).sort(ord), hechos = D.piezas.filter(p => p.estado !== 'grabar').filter(deMarca);
+  const hs = hsT.filter(deMarca).sort(ord);
+  const cuenta = c => pendT.filter(x => x.cliente_id === c).length + hsT.filter(x => x.cliente_id === c).length;
+  const filtro = Object.keys(marcas).length > 1 ? `<div class="mf"><button class="btn sm ${!marca ? 'on' : ''}" onclick="elegirMarca('')">Todas</button>${Object.entries(marcas).sort((a, b) => a[1].localeCompare(b[1])).map(([c, n]) => `<button class="btn sm ${marca === c ? 'on' : ''}" onclick="elegirMarca('${h(c)}')">${h(n)} <span class="mc">${cuenta(c)}</span></button>`).join('')}</div>` : '';
   const grupos = {}; const g = (x, k) => { const id = x.cliente_id + '|' + x.mes; (grupos[id] = grupos[id] || { cid: x.cliente_id, cli: x.cliente, mes: x.mes, reels: [], hist: [] })[k].push(x); };
   pend.forEach(p => g(p, 'reels')); hs.forEach(x => g(x, 'hist'));
   const orden = Object.values(grupos).sort((a, b) => (a.mes + a.cli).localeCompare(b.mes + b.cli));
@@ -148,7 +184,7 @@ function pintar() {
   $('#app').innerHTML = `<header><img src="logo.png" alt=""><div><small>CONTENTIVE STUDIO</small></div></header>
     <h1>Hola, ${h(D.nombre)}</h1>
     <p class="lead">Acá están los guiones aprobados que te tocan grabar, separados por marca y por mes. Cuando terminás un reel, tocá <b>Ya lo grabé</b> y subí el material a su carpeta: los reels van en <b>Reels y posts</b> y lo de historias en <b>Historias</b>.</p>
-    <h2>Para grabar <span class="n">${total}</span></h2>
+    <div class="hrow"><h2>Para grabar <span class="n">${total}</span></h2>${filtro}</div>
     ${orden.length ? orden.map(G => { const cp = carpetaDe(G.cid, G.mes); return `<section class="grp"><div class="gh"><div><small>${h(G.cli)}</small><b>${h(mesTxt(G.mes))}</b></div>${cp ? `<div class="carp"><a class="btn sm" href="${h(cp.reels)}" target="_blank" rel="noopener">Reels y posts ↗</a><a class="btn sm" href="${h(cp.historias)}" target="_blank" rel="noopener">Historias ↗</a></div>` : ''}</div>
       ${G.reels.length ? `<div class="cli">Reels · ${G.reels.length}</div>${G.reels.map(p => tarjeta(p, false)).join('')}` : ''}
       ${G.hist.length ? `<div class="cli">Historias · ${G.hist.length}</div>${G.hist.map(x => tarjeta(x, false, true)).join('')}` : ''}</section>`; }).join('') : '<div class="empty">No tenés guiones pendientes. Cuando el cliente apruebe nuevos, aparecen acá solos.</div>'}
