@@ -2833,7 +2833,7 @@ VFN.propuesta = function () {
   if (es('paula', 'pedro') && aMandar.length) b.push(`<button class="btn pri sm" onclick="mandarCliente('${c.id}','${mes}')">Mandar al cliente (${aMandar.length})</button>`);
   b.push(`<button class="btn sm" onclick="editarPieza(null,{mes:'${mes}',estado:'crear'})">+ Pieza</button>`);
   if (pz.length) b.push(`<button class="btn sm" id="btn-pdf" onclick="descargarProp('${c.id}','${mes}')">Descargar PDF</button>`);
-  b.push('<button class="btn sm" onclick="linksCreadores()">Links de creadores</button>');
+  if (creadoresDe(c.id).length) b.push(`<button class="btn sm" onclick="linksCreadores('${c.id}')">Links de creadores</button>`); // sin creadores (ej. Donna, lo graba Pedro) no aparece
   if (es('paula', 'pedro') && clx.length) b.push(`<button class="btn sm ghost" onclick="aprobadoPorFuera('${c.id}','${mes}')">Lo aprobó por fuera</button>`);
   const ahora = cam.length ? `${c.nombre} pidió cambios en ${plural(cam.length, 'pieza')}. Victoria la corrige, toca "Ya la corregí" y Paula la vuelve a mandar.`
     : pa.length ? 'Victoria se la pasó a Paula: la revisa, corrige lo que haga falta y la manda al cliente.'
@@ -2945,13 +2945,14 @@ async function descargarProp(cid, mes) {
 // Creadores: link propio (sin PIN) con sus guiones aprobados
 function creadoresLista() { try { return JSON.parse(cfg('creadores', '[]')) || []; } catch (e) { return []; } }
 function esDeCreadorF(c, p) { if (c.clientes && c.clientes.length && !c.clientes.includes(p.cliente_id)) return false; try { return new RegExp(c.match || c.nombre, 'i').test(p.creador || ''); } catch (e) { return false; } }
-function linksCreadores() {
-  const cs = creadoresLista().filter(c => c.activo !== '0');
-  if (!cs.length) { toast('Todavía no hay creadores cargados', 'err'); return; }
+function creadoresDe(cid) { return creadoresLista().filter(c => c.activo !== '0' && (c.clientes || []).includes(cid)); }
+function linksCreadores(cid) {
+  const cs = creadoresDe(cid);
+  if (!cs.length) { toast(`${cliN(cid)} no tiene creadores`, 'err'); return; }
   const base = new URL('creadores.html', location.href.split('#')[0]).href;
   const ov = modal(`<h2>Links de creadores<button class="x" data-x>×</button></h2>
     <p class="mute" style="margin:0 0 12px;font-size:13.5px">Cada creador/a entra con su link, sin PIN. Ve solo sus guiones aprobados, toca <b>Ya lo grabé</b> cuando termina y sube el material a su carpeta de Drive. El video pasa solo a edición. El link se manda una sola vez: después es siempre el mismo.</p>
-    <div class="list">${cs.map(c => { const n = S.data.piezas.filter(p => p.estado === 'produccion' && esDeCreadorF(c, p)).length; const u = base + '?k=' + encodeURIComponent(c.key); return `<div class="row"><div class="t"><b>${h(c.nombre)}</b><small>${h((c.clientes || []).map(cliN).join(' · '))} · ${plural(n, 'guion para grabar', 'guiones para grabar')}</small></div><button class="btn sm" data-u="${h(u)}" onclick="copiar(this.dataset.u,'Link copiado ✓')">Copiar link</button><a class="btn sm ghost" href="${h(u)}" target="_blank" rel="noopener">Abrir</a></div>`; }).join('')}</div>`);
+    <div class="list">${cs.map(c => { const n = S.data.piezas.filter(p => p.cliente_id === cid && p.estado === 'produccion' && esDeCreadorF(c, p)).length; const u = base + '?k=' + encodeURIComponent(c.key); return `<div class="row"><div class="t"><b>${h(c.nombre)}</b><small>${h(cliN(cid))} · ${plural(n, 'guion para grabar', 'guiones para grabar')}</small></div><button class="btn sm" data-u="${h(u)}" onclick="copiar(this.dataset.u,'Link copiado ✓')">Copiar link</button><a class="btn sm ghost" href="${h(u)}" target="_blank" rel="noopener">Abrir</a></div>`; }).join('')}</div>`);
   ov.querySelector('[data-x]').onclick = () => cerrar(ov);
 }
 // Lo que la propuesta le pide a cada una (va en Hoy)
