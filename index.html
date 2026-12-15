@@ -1201,8 +1201,8 @@ function accionesDe(rol) {
     const sinMc = clientesActivos().filter(c => (cuentasRol('paula') || []).includes(c.id) && !c.metricool_id);
     if (sinMc.length) add({ p: 3, t: `Conectar Metricool en ${plural(sinMc.length, 'cuenta')}`, d: sinMc.map(c => `<span class="cc" style="--cc:${h(c.color)}">${h(c.nombre.split(' ').slice(-1)[0])}</span>`).join(''), b: 'Ver cómo', go: `location.hash='#ajustes'` });
   }
-  if (tVenc.length) add({ p: 4, urg: tVenc.some(x => diasEntre(x.vence, t) > 3) ? 1 : 0, t: `${plural(tVenc.length, 'tarea vencida', 'tareas vencidas')}: ¿ya las hiciste?`, d: '<span>se repasan de a una: hecha, para hoy o para mañana</span>', ok: `yaEsta('tareas',${idsJs(tVenc)})`, okT: 'Ya las hice todas', b: 'Repasar', go: `repasarTareas('vencidas')` });
-  if (tHoy.length) add({ p: 3, t: tHoy.length === 1 ? tHoy[0].texto : `${plural(tHoy.length, 'tarea')} para hoy`, d: tHoy.length === 1 && tHoy[0].cliente_id ? chipsCli([tHoy[0]]) : '', ok: `yaEsta('tareas',${idsJs(tHoy)})`, okT: tHoy.length === 1 ? 'Ya la hice' : 'Ya las hice todas', b: tHoy.length === 1 ? 'Hecha' : 'Ver', go: tHoy.length === 1 ? `toggleTarea('${tHoy[0].id}')` : `repasarTareas('hoy')` });
+  if (tVenc.length) add({ p: 4, urg: tVenc.some(x => diasEntre(x.vence, t) > 3) ? 1 : 0, t: `${plural(tVenc.length, 'tarea vencida', 'tareas vencidas')}: ¿ya las hiciste?`, d: '<span>se repasan de a una: hecha, para hoy o para mañana</span>', src: 'tareas', ok: `yaEsta('tareas',${idsJs(tVenc)})`, okT: 'Ya las hice todas', b: 'Repasar', go: `repasarTareas('vencidas')` });
+  if (tHoy.length) add({ p: 3, t: tHoy.length === 1 ? tHoy[0].texto : `${plural(tHoy.length, 'tarea')} para hoy`, d: tHoy.length === 1 && tHoy[0].cliente_id ? chipsCli([tHoy[0]]) : '', src: 'tareas', ok: `yaEsta('tareas',${idsJs(tHoy)})`, okT: tHoy.length === 1 ? 'Ya la hice' : 'Ya las hice todas', b: tHoy.length === 1 ? 'Hecha' : 'Ver', go: tHoy.length === 1 ? `toggleTarea('${tHoy[0].id}')` : `repasarTareas('hoy')` });
   return sortBy(out, a => a.p * 10 - (a.urg ? 1 : 0));
 }
 // Lo que está en manos de otros (para que no lo pierdas de vista)
@@ -2448,19 +2448,24 @@ function informeMensual(cid) {
 }
 
 // ─── TAREAS ───────────────────────────────────────────────────────────────
+let tarTodas = false;
 VFN.tareas = function () {
   const t = hoy(); const fin = sumD(t, 7);
-  const ts = S.data.tareas.filter(x => (esSel(x.cliente_id) || !x.cliente_id) && (S.rol === 'pedro' || S.rol === 'paula' || !x.a_quien || x.a_quien.toLowerCase().includes(S.rol) || x.origen === 'manual'));
+  // las mismas que en Hoy (tuyas); Paula puede ver además las del resto del equipo
+  const ts = S.rol === 'pedro' || (S.rol === 'paula' && tarTodas) ? S.data.tareas.filter(x => esSel(x.cliente_id) || !x.cliente_id) : tareasDe(S.rol);
   const pend = ts.filter(x => x.hecho !== '1');
   const grupos = [['Vencidas', pend.filter(x => x.vence && x.vence < t)], ['Hoy', pend.filter(x => x.vence === t)], ['Esta semana', pend.filter(x => x.vence > t && x.vence <= fin)], ['Después', pend.filter(x => !x.vence || x.vence > fin)]];
   const hechas = sortBy(ts.filter(x => x.hecho === '1'), x => x.hecho_el || '', true).slice(0, 15);
-  return `<div class="chips"><button class="btn pri sm" onclick="nuevaTarea()">+ Tarea</button>${es('paula', 'pedro') ? '<button class="btn sm" onclick="tareasDelCiclo()">Generar tareas del ciclo mensual</button>' : ''}<span class="mute" style="margin-left:auto;font-size:13px">Lo que no hacés hoy pasa solo a mañana.</span></div>
-  <div class="grid g2">${grupos.map(([n, arr]) => `<div class="card"><h3>${n} <span class="pill ${n === 'Vencidas' && arr.length ? 'bad' : 'mute'} sp">${arr.length}</span></h3><div class="list">${sortBy(arr, x => (x.vence || '9') + (x.hora || '') + (x.prioridad === 'alta' ? 0 : 1)).map(rowTarea).join('') || '<div class="empty">Nada.</div>'}</div></div>`).join('')}</div>
+  // lo mismo que aparece en Hoy y sale del contenido (no son tareas cargadas a mano)
+  const auto = S.rol === 'pedro' ? [] : accionesDe(S.rol).filter(a => a.src !== 'tareas');
+  const autoHtml = auto.length ? `<div class="card" style="margin:14px 0"><h3>Del contenido <span class="pill mute sp">${auto.length}</span><small class="mute" style="font-weight:400;font-size:12.5px;margin-left:6px">se arman solas con lo que hay en Contenido · ✓ si ya está</small></h3><div class="acs">${auto.map(filaAccion).join('')}</div></div>` : '';
+  return `<div class="chips"><button class="btn pri sm" onclick="nuevaTarea()">+ Tarea</button>${es('paula', 'pedro') ? '<button class="btn sm" onclick="tareasDelCiclo()">Generar tareas del ciclo mensual</button>' : ''}${S.rol === 'paula' ? `<button class="btn sm ${tarTodas ? 'pri' : 'ghost'}" onclick="tarTodas=!tarTodas;render()">${tarTodas ? 'Viendo las de todo el equipo' : 'Ver también las del equipo'}</button>` : ''}<span class="mute" style="margin-left:auto;font-size:13px">Lo que no hacés hoy pasa solo a mañana.</span></div>
+  ${autoHtml}<div class="grid g2">${grupos.map(([n, arr]) => `<div class="card"><h3>${n} <span class="pill ${n === 'Vencidas' && arr.length ? 'bad' : 'mute'} sp">${arr.length}</span></h3><div class="list">${sortBy(arr, x => (x.vence || '9') + (x.hora || '') + (x.prioridad === 'alta' ? 0 : 1)).map(rowTarea).join('') || '<div class="empty">Nada.</div>'}</div></div>`).join('')}</div>
   <div class="card" style="margin-top:14px"><h3>Hechas recientemente</h3><div class="list">${hechas.map(rowTarea).join('') || '<div class="empty">Todavía nada.</div>'}</div></div>`;
 };
 function rowTarea(x) {
   const late = x.hecho !== '1' && x.vence && x.vence < hoy();
-  return `<div class="row ${x.hecho === '1' ? 'done' : ''}"><button class="chk ${x.hecho === '1' ? 'on' : ''}" onclick="toggleTarea('${x.id}')">✓</button><div class="t click" onclick="editarTarea('${x.id}')"><b>${x.prioridad === 'alta' ? '<span class="bad">●</span> ' : ''}${h(x.texto)}</b><small>${x.vence ? (late ? '<span class="bad">venció ' : '') + h(fmtF(x.vence)) + (late ? '</span>' : '') : 'sin fecha'}${x.hora ? ' ' + h(x.hora) : ''}${x.cliente_id ? ' · ' + h(cliN(x.cliente_id)) : ''}${x.a_quien ? ' · a ' + h(x.a_quien) : ''}${x.repetir ? ' · 🔁 ' + h(x.repetir) : ''}</small></div></div>`;
+  return `<div class="row ${x.hecho === '1' ? 'done' : ''}"><button class="chk ${x.hecho === '1' ? 'on' : ''}" onclick="toggleTarea('${x.id}')">✓</button><div class="t click" onclick="editarTarea('${x.id}')"><b>${x.prioridad === 'alta' ? '<span class="bad">●</span> ' : ''}${h(x.texto)}</b><small>${x.vence ? (late ? '<span class="bad">venció ' : '') + h(fmtF(x.vence)) + (late ? '</span>' : '') : 'sin fecha'}${x.hora ? ' ' + h(x.hora) : ''}${x.cliente_id ? ' · ' + h(cliN(x.cliente_id)) : ''}${x.a_quien ? ' · a ' + h(x.a_quien) : ''}${x.repetir ? ' · 🔁 ' + h(x.repetir) : ''}${x.por === 'pedro' && S.rol !== 'pedro' ? ' · <span class="warn">te la dejó Pedro</span>' : ''}</small></div></div>`;
 }
 function toggleTarea(id) {
   const x = S.data.tareas.find(z => z.id === id); const on = x.hecho !== '1';
