@@ -3021,7 +3021,7 @@ VFN.proyectos = function () {
 };
 function pedidosDaniela() {
   const xs = sortBy(S.data.piezas.filter(p => p.adicional === 'victoria' && !DIS_FIN.includes(p.estado)), p => p.entrega || '9');
-  return `<section class="blk"><h3 class="bt">🎨 Pedidos a Daniela <small>${xs.length ? xs.length + ' abiertos' : 'historias o posteos extra'}</small><button class="btn xs sp" onclick="pedirDiseno()">+ Pedir</button></h3>${xs.length ? `<div class="list">${xs.slice(0, 6).map(filaDis).join('')}</div>${xs.length > 6 ? '<div class="empty" style="padding:6px"><a href="#proyectos">Ver todos</a></div>' : ''}` : '<div class="empty" style="padding:8px 0">Si necesitás una historia o un posteo extra para una cuenta, pedíselo desde acá.</div>'}</section>`;
+  return `<section class="blk"><h3 class="bt">🎨 Pedidos a Daniela <small>${xs.length ? plural(xs.length, 'abierto') : 'historias o posteos extra'}</small><button class="btn xs sp" onclick="pedirDiseno()">+ Pedir</button></h3>${xs.length ? `<div class="list">${xs.slice(0, 6).map(filaDis).join('')}</div>${xs.length > 6 ? '<div class="empty" style="padding:6px"><a href="#proyectos">Ver todos</a></div>' : ''}` : '<div class="empty" style="padding:8px 0">Si necesitás una historia o un posteo extra para una cuenta, pedíselo desde acá.</div>'}</section>`;
 }
 function pedirDiseno(pre) {
   pre = pre || {}; const cid0 = pre.cliente_id || (S.cliente && S.cliente !== 'all' ? S.cliente : (clientesActivos()[0] || {}).id);
