@@ -1251,6 +1251,8 @@ function accionesDe(rol) {
     if (errMc.length) add({ p: 1, urg: 1, t: `${plural(errMc.length, 'pieza no se pudo', 'piezas no se pudieron')} programar en Metricool`, d: chipsCli(errMc) + `<span>${h((errMc[0].metricool_info || '').slice(0, 90))}</span>`, ok: `yaEsta('mc',${idsJs(errMc)})`, okT: 'Ya lo resolví: saca el error', b: 'Resolver', go: `abrirLista(${idsJs(errMc)},'No se pudieron programar')` });
   }
   if (rol === 'paula') {
+    const sinMcP = clientesActivos().filter(c => esSel(c.id) && (cuentasRol('paula') || [c.id]).includes(c.id) && !c.metricool_id);
+    if (sinMcP.length) add({ p: 1, urg: 1, t: `Conectar Metricool en ${plural(sinMcP.length, 'cuenta')}`, d: sinMcP.map(c => `<span class="cc" style="--cc:${h(c.color)}">${h(c.nombre.split(' ').slice(-1)[0])}</span>`).join('') + '<span>así las piezas listas se programan solas</span>', b: 'Conectar', go: `conectarMetricool()` });
     const hs = historiasDe(rol).filter(x => x.fecha === t && x.estado !== 'publicada');
     if (hs.length) add({ p: 1, urg: 1, t: `Publicar ${plural(hs.length, 'historia')} de hoy`, d: chipsCli(hs), ok: `yaEsta('historias',${idsJs(hs)})`, okT: 'Ya las subí', b: 'Ya salieron', go: `marcarHistoriasHoy()`, b2: 'Ver', go2: `location.hash='#historias'` });
     const hoyP = abiertas.filter(p => p.fecha_publica === t && !CERRADO.includes(p.estado));
@@ -1442,6 +1444,26 @@ function fechasPara(ids) {
   if (!cambios.length) return toast('No quedan días libres en ese mes para repartirlas', 'warn');
   confirmar(`Le pongo fecha y hora a ${plural(cambios.length, 'pieza')}, repartidas en los días libres de cada cuenta. Después las podés mover desde el Calendario.`, () => { cambios.forEach(ch => Object.assign(S.data.piezas.find(x => x.id === ch.id), ch)); enviar({ action: 'upsert_many', col: 'piezas', rows: cambios }); toast(plural(cambios.length, 'pieza') + ' con fecha ✓'); render(); });
 }
+// Conectar Metricool (lo hace Paula): por cada cuenta, marca con sus redes conectadas y el número de la marca
+function conectarMetricool() {
+  const cs = clientesActivos().filter(c => (cuentasRol(S.rol) || clientesActivos().map(x => x.id)).includes(c.id));
+  const url = cfg('metricool_url', 'https://app.metricool.com/');
+  const ov = modal(`<h2>Conectar Metricool<button class="x" data-x>×</button></h2>
+    <ol class="mute" style="margin:0 0 12px;padding-left:20px;font-size:13.5px;line-height:1.55">
+      <li>Abrí Metricool y elegí la marca de la cuenta (si no existe, creala con el nombre del cliente).</li>
+      <li>En esa marca conectá Instagram, TikTok y YouTube (y Facebook si corresponde).</li>
+      <li>Con la marca abierta, copiá el número que aparece en la dirección después de <b>blogId=</b> y pegalo acá.</li>
+    </ol>
+    <div class="list">${cs.map(c => `<div class="row" style="align-items:center"><span class="cdot" style="--cc:${h(c.color)}"></span><div class="t"><b>${h(c.nombre)}</b><small>${c.metricool_id ? `<span class="good">Conectada · marca ${h(c.metricool_id)}</span>` : '<span class="warn">Falta conectar</span>'}</small></div><input class="in" data-mc="${h(c.id)}" value="${h(c.metricool_id || '')}" inputmode="numeric" placeholder="Número de marca" style="max-width:170px"></div>`).join('')}</div>
+    <div class="ft"><div class="l"><a class="btn sm" href="${h(url)}" target="_blank" rel="noopener">Abrir Metricool ↗</a></div><button class="btn ghost" data-x>Cancelar</button><button class="btn pri" data-ok>Guardar</button></div>`);
+  $$('[data-x]', ov).forEach(b => b.onclick = () => cerrar(ov));
+  ov.querySelector('[data-ok]').onclick = () => {
+    const filas = $$('[data-mc]', ov).map(i => ({ id: i.dataset.mc, v: i.value.replace(/\D/g, '') }));
+    const mal = filas.find(f => f.v && (f.v.length < 5 || f.v.length > 10)); if (mal) { toast('Revisá el número de ' + cliN(mal.id) + ': son solo números (el que sigue a blogId=)', 'err'); return; }
+    let n = 0; filas.forEach(f => { const c = cli(f.id); if ((c.metricool_id || '') !== f.v) { save('clientes', { id: f.id, metricool_id: f.v }, true); n++; } });
+    cerrar(ov); toast(n ? (n === 1 ? 'Cuenta guardada ✓' : n + ' cuentas guardadas ✓') + ' Las piezas listas ya se pueden mandar a Metricool' : 'Sin cambios'); render();
+  };
+}
 // Metricool: se encola y Claude lo programa (menos de 1 hora)
 function mandarMetricool(ids) {
   const pz = ids.map(id => S.data.piezas.find(p => p.id === id)).filter(Boolean);
@@ -1520,6 +1542,7 @@ function reglaDe(x) {
 }
 function reglaCumple(r) {
   if (!r) return false; const [tipo, cid, mes] = r.split('|');
+  if (tipo === 'metricool') return clientesActivos().filter(c => !cid || cid === 'todas' ? (cuentasRol('paula') || clientesActivos().map(x => x.id)).includes(c.id) : c.id === cid).every(c => c.metricool_id);
   const pz = S.data.piezas.filter(p => p.cliente_id === cid && mesDe(p) === mes && (p.area || 'redes') === 'redes'); if (!pz.length) return false;
   if (tipo === 'fechas') return pz.every(p => p.fecha_publica);
   if (tipo === 'programar') return pz.every(p => CERRADO.includes(p.estado));
@@ -1750,12 +1773,33 @@ VFN.mitablero = function () {
     </div>`;
   }).join('')}<button class="tbnewlist" onclick="tbNuevaLista()">+ Añadir otra lista</button></div>`;
 };
+// Idea aprobada de Mi tablero → pieza nueva en Contenido (paso "Ideas anotadas"), con la tarjeta enlazada
+function tbAContenido(id, despues) {
+  const c = tbGet(id); if (!c) return; const l = tbGet(c.lista_id) || {};
+  const ets = tbEts(c).map(e => (tbGet(e) || {}).titulo || '').map(x => x.toLowerCase());
+  const tipo = ets.some(x => /carrusel/.test(x)) ? 'carrusel' : ets.some(x => /video|reel/.test(x)) ? 'reel' : 'reel';
+  const quien = ['martina', 'familia'].filter(x => ets.includes(x)).map(x => x.charAt(0).toUpperCase() + x.slice(1)).join(' y ');
+  const cid = l.cliente_id || c.cliente_id || (S.cliente !== 'all' ? S.cliente : '') || (clientesActivos()[0] || {}).id;
+  const m0 = String(l.titulo || '').match(/\b(ENE|FEB|MAR|ABR|MAY|JUN|JUL|AGO|SEP|OCT|NOV|DIC)\w*\s+(\d{4})/i);
+  const mes = m0 && MES_ABR[m0[1].toLowerCase()] ? m0[2] + '-' + MES_ABR[m0[1].toLowerCase()] : (S.mes || mesActual());
+  pedir('Aprobar idea → Contenido', `<p class="mute" style="margin:0 0 10px;font-size:13.5px">Se crea la pieza en <b>Contenido → Ideas anotadas</b> con el título y la descripción de la tarjeta. Victoria la desarrolla desde ahí. La tarjeta queda en tu tablero, marcada.</p>`
+    + F('Título', I('titulo', c.titulo)) + F('Cliente', SEL('cliente_id', selCliOpts(), cid)) + F('Mes', I('mes', mes, 'month')) + F('Tipo', SEL('tipo', TIPOS, tipo)) + F('Quién graba (opcional)', I('creador', quien, 'text', 'placeholder="Martina, Familia…"')),
+    ov => {
+      const r = { titulo: fv(ov, 'titulo') || c.titulo, cliente_id: fv(ov, 'cliente_id'), mes: fv(ov, 'mes'), tipo: fv(ov, 'tipo'), creador: fv(ov, 'creador') };
+      if (!r.cliente_id || !r.mes) { toast('Elegí cliente y mes', 'err'); return false; }
+      const pid = save('piezas', { titulo: r.titulo, cliente_id: r.cliente_id, mes: r.mes, tipo: r.tipo, estado: 'idea', area: 'redes', redes: 'ig,tt', responsable: 'victoria', creador: r.creador, guion: String(c.descripcion || '').trim(), notas: 'Idea aprobada desde Mi tablero (' + (l.titulo || 'tablero') + ')' }, true);
+      save('tablero', { id, pieza_id: pid }, true);
+      enviar({ action: 'notificar', para: ['victoria'], tipo: 'idea_aprobada', titulo: `${cliN(r.cliente_id)}: idea aprobada para ${nombreMes(r.mes).split(' ')[0].toLowerCase()}`, detalle: `«${r.titulo}» está en Contenido → Ideas anotadas.`, cliente_id: r.cliente_id, pieza_id: pid });
+      toast('Idea aprobada: ya está en Contenido → Ideas anotadas ✓'); despues && despues();
+    });
+}
 function tbCard(c) {
   const ck = tbCheck(c); const it = ck.reduce((a, g) => a.concat(g.items || []), []); const ok = it.filter(x => x.ok === '1').length;
   const nl = (String(c.descripcion || '').match(/https?:\/\//g) || []).length; const t = hoy();
   return `<div class="tbc ${c.hecho === '1' ? 'hecha' : ''}" draggable="true" ondragstart="tbDragStart(event,'${c.id}','tarjeta')" ondragend="tbDragEnd()" ondragover="tbOverCard(event)" ondragleave="this.classList.remove('ins-a','ins-b')" ondrop="tbDropCard(event,'${c.id}')" onclick="tbAbrir('${c.id}')">
     ${tbEts(c).length ? `<div class="tbls">${tbEts(c).map(e => tbEtHtml(e)).join('')}</div>` : ''}
     <b>${h(c.titulo)}</b>
+    ${c.pieza_id ? `<div class="tbmeta"><span class="ok" title="Ya está en Contenido">✓ En Contenido</span></div>` : ''}
     ${c.descripcion || it.length || c.vence ? `<div class="tbmeta">${c.vence ? `<span class="${c.hecho === '1' ? 'ok' : c.vence < t ? 'late' : c.vence === t ? 'warn' : ''}">📅 ${h(fmtF(c.vence))}</span>` : ''}${c.descripcion ? '<span title="Tiene descripción">≡</span>' : ''}${nl ? `<span title="Links">🔗 ${nl}</span>` : ''}${it.length ? `<span class="${ok === it.length ? 'ok' : ''}">☑ ${ok}/${it.length}</span>` : ''}</div>` : ''}
   </div>`;
 }
@@ -1815,10 +1859,14 @@ function tbPintar(ov, id) {
       <div class="bar" style="margin:4px 0 8px"><i style="transform:scaleX(${tot ? ok / tot : 0})"></i></div>
       ${(g.items || []).map((x, ii) => `<div class="tbit"><label><input type="checkbox" ${x.ok === '1' ? 'checked' : ''} data-ck="${gi}:${ii}"> <span class="${x.ok === '1' ? 'tach' : ''}">${tbMd(x.t)}</span></label><button class="tbx" data-delit="${gi}:${ii}" title="Quitar">×</button></div>`).join('')}
       <input class="in" placeholder="Agregar un elemento (Enter)" data-addit="${gi}" style="margin-top:6px"></div>`; }).join('')}
+    ${c.pieza_id && S.data.piezas.find(p => p.id === c.pieza_id) ? `<div class="banner" style="display:flex;align-items:center;gap:10px;margin-top:4px"><span>✓ Esta idea ya está en <b>Contenido</b> como «${h((S.data.piezas.find(p => p.id === c.pieza_id) || {}).titulo || '')}».</span><button class="btn xs" data-verpz style="margin-left:auto">Ver la pieza</button></div>` : ''}
     <div class="ft"><div class="l"><button class="btn sm ghost" data-newck>+ Checklist</button><button class="btn sm ghost" data-copia>Copiar</button></div>
+      ${!c.pieza_id || !S.data.piezas.find(p => p.id === c.pieza_id) ? `<button class="btn sm pri" data-acont title="La idea queda aprobada y pasa a Contenido → Ideas anotadas">Aprobar idea → Contenido</button>` : ''}
       ${c.archivada === '1' ? `<button class="btn sm" data-rest>Restaurar</button><button class="btn sm ghost" data-del>Eliminar</button>` : `<button class="btn sm" data-arch>Archivar</button>`}</div>`;
   const q = s => ov.querySelector(s); const rep = () => { tbRender(); tbPintar(ov, id); };
   q('[data-x]').onclick = () => cerrar(ov);
+  if (q('[data-acont]')) q('[data-acont]').onclick = () => tbAContenido(id, () => { tbRender(); tbPintar(ov, id); });
+  if (q('[data-verpz]')) q('[data-verpz]').onclick = () => { cerrar(ov); editarPieza(c.pieza_id); };
   q('[data-mover]').onchange = e => { tbMover(id, e.target.value, null); tbPintar(ov, id); };
   q('[data-arriba]').onclick = () => { tbMover(id, c.lista_id, null, false, true); tbPintar(ov, id); };
   q('[data-abajo]').onclick = () => { tbMover(id, c.lista_id, null); tbPintar(ov, id); };
