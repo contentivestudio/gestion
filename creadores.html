@@ -173,7 +173,11 @@ function pintar() {
   if (marca && !marcas[marca]) marca = '';
   const deMarca = x => !marca || x.cliente_id === marca;
   const pendT = D.piezas.filter(p => p.estado === 'grabar'), hsT = (D.historias || []).filter(x => x.estado === 'grabar');
-  const pend = pendT.filter(deMarca).sort(ord), hechos = D.piezas.filter(p => p.estado !== 'grabar').filter(deMarca);
+  const pend = pendT.filter(deMarca).sort(ord);
+  // Ya grabados: solo del mes (o meses) que se está grabando ahora, nunca de otro mes
+  let mesesEnCurso = new Set([...pendT, ...hsT].filter(deMarca).map(x => x.mes).filter(Boolean));
+  if (!mesesEnCurso.size) { const ms = D.piezas.filter(deMarca).map(x => x.mes).filter(Boolean).sort(); if (ms.length) mesesEnCurso = new Set([ms[ms.length - 1]]); }
+  const hechos = D.piezas.filter(p => p.estado !== 'grabar' && mesesEnCurso.has(p.mes)).filter(deMarca).sort(ord);
   const hs = hsT.filter(deMarca).sort(ord);
   const cuenta = c => pendT.filter(x => x.cliente_id === c).length + hsT.filter(x => x.cliente_id === c).length;
   const filtro = Object.keys(marcas).length > 1 ? `<div class="mf"><button class="btn sm ${!marca ? 'on' : ''}" onclick="elegirMarca('')">Todas</button>${Object.entries(marcas).sort((a, b) => a[1].localeCompare(b[1])).map(([c, n]) => `<button class="btn sm ${marca === c ? 'on' : ''}" onclick="elegirMarca('${h(c)}')">${h(n)} <span class="mc">${cuenta(c)}</span></button>`).join('')}</div>` : '';
@@ -188,7 +192,7 @@ function pintar() {
     ${orden.length ? orden.map(G => { const cp = carpetaDe(G.cid, G.mes); return `<section class="grp"><div class="gh"><div><small>${h(G.cli)}</small><b>${h(mesTxt(G.mes))}</b></div>${cp ? `<div class="carp"><a class="btn sm" href="${h(cp.reels)}" target="_blank" rel="noopener">Reels y posts ↗</a><a class="btn sm" href="${h(cp.historias)}" target="_blank" rel="noopener">Historias ↗</a></div>` : ''}</div>
       ${G.reels.length ? `<div class="cli">Reels · ${G.reels.length}</div>${G.reels.map(p => tarjeta(p, false)).join('')}` : ''}
       ${G.hist.length ? `<div class="cli">Historias · ${G.hist.length}</div>${G.hist.map(x => tarjeta(x, false, true)).join('')}` : ''}</section>`; }).join('') : '<div class="empty">No tenés guiones pendientes. Cuando el cliente apruebe nuevos, aparecen acá solos.</div>'}
-    ${hechos.length ? `<h2>Ya grabados <span style="color:var(--mute);font:600 13px Figtree">últimos 30 días</span></h2>${hechos.map(p => tarjeta(p, true)).join('')}` : ''}
+    ${hechos.length ? `<h2>Ya grabados <span style="color:var(--mute);font:600 13px Figtree">${h([...mesesEnCurso].sort().map(m => { const t = mesTxt(m); return t.charAt(0).toUpperCase() + t.slice(1); }).join(' y '))}</span></h2>${hechos.map(p => tarjeta(p, true)).join('')}` : ''}
     <footer>Este link es solo tuyo. No lo compartas.</footer>`;
 }
 async function enviar(action, id) {
