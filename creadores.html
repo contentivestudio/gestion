@@ -133,6 +133,11 @@ function pintarError(t) { $('#app').innerHTML = `<header><img src="logo.png" alt
 // Guion tal cual lo escriben las chicas: solo lo ordenamos para leerlo (campos, escenas), sin cambiar el texto
 const G_TOP = new Set(['PERSONAJES', 'REFERENCIA', 'LINK REFERENCIA', 'LINK DE REFERENCIA', 'PLATAFORMA', 'PLATAFORMAS', 'IDEA', 'PROTAGONISTA', 'PROTAGONISTAS', 'PRODUCTO', 'PRODUCTOS', 'PRODUCTOS TECNOTIPS', 'PRODUCCIÓN', 'TAPA', 'COPY', 'CLAVE DE CIERRE', 'FECHA SUGERIDA', 'FORMATO', 'INDICACIONES DE GRABACIÓN', 'PERSONAS', 'LUGAR', 'UTILERÍA', 'HASHTAGS', 'DURACIÓN', 'QUIÉN', 'DÓNDE', 'DE QUÉ VA', 'LO QUE TIENE QUE QUEDAR CLARO', 'NOTA DE PRODUCCIÓN', 'TEXTO DE PORTADA', 'IDEA DE LA TARJETA', 'OBJETIVO']);
 function esRotulo(lab) { const s = String(lab).replace(/\([^)]*\)/g, '').replace(/ (o|y|Y) /g, ' ').trim(); return s.length > 1 && s.length <= 48 && /^[A-ZÁÉÍÓÚÑÜ0-9#][A-ZÁÉÍÓÚÑÜ0-9#.·\/ ]*$/.test(s) && /[A-ZÁÉÍÓÚÑÜ]{2}/.test(s); }
+function partirParen(t) { // separa el paréntesis final (indicaciones) de lo que se dice, sin cambiar el texto
+  const s = String(t).trim(); if (!s.endsWith(')')) return [s, '']; let d = 0;
+  for (let i = s.length - 1; i >= 0; i--) { if (s[i] === ')') d++; else if (s[i] === '(') { d--; if (!d) return [s.slice(0, i).trim(), s.slice(i)]; } }
+  return [s, ''];
+}
 function partirGuion(txt) {
   const out = { campos: [], escenas: [], libre: [] }; let enG = false, cur = null, esc = null;
   const conEscena = /^\s*ESCENA\s*#?\s*\d+/im.test(String(txt || ''));
@@ -143,8 +148,11 @@ function partirGuion(txt) {
     if (/^(DESARROLLO|REELS? GRABADOS? POR .*)$/i.test(l)) return;
     let m = l.match(/^ESCENA\s*#?\s*(\d+)\s*(?:[–—-]\s*(.*))?$/i);
     if (m) { nueva(m[1], m[2]); return; }
+    m = l.match(/^ESCENA\s*#?\s*(\d+)\s*:\s*(.+)$/i); // "Escena #1: lo que se dice (cómo se graba)"
+    if (m) { nueva(m[1]); const [di, ac] = partirParen(m[2]); if (di) esc.items.push(['DIÁLOGO', di]); if (ac) esc.items.push(['', ac]); cur = null; return; }
     if (!conEscena) { m = l.match(/^([A-ZÁÉÍÓÚÑÜ0-9][A-ZÁÉÍÓÚÑÜ0-9 ]{1,30}(?:\s·\s[A-ZÁÉÍÓÚÑÜ0-9][A-ZÁÉÍÓÚÑÜ0-9 ]{1,30})*)\s·\s*(.*)$/); if (m && !G_TOP.has(m[1].trim())) { nueva('', m[1]); if (m[2]) { cur = ['', m[2]]; esc.items.push(cur); } return; } }
-    if (G_TOP.has(l.toUpperCase().replace(/:$/, '')) && l === l.toUpperCase()) { enG = false; esc = null; cur = [l.toUpperCase().replace(/:$/, ''), '']; out.campos.push(cur); return; }
+    const lt = l.replace(/\s*[–—-]+\s*$/, '').replace(/:$/, '');
+    if (G_TOP.has(lt.toUpperCase()) && lt === lt.toUpperCase()) { enG = false; esc = null; cur = [lt.toUpperCase(), '']; out.campos.push(cur); return; }
     m = l.match(/^(?:-\s*)?([^:]{1,60}):\s*(.*)$/);
     if (m && esRotulo(m[1])) {
       const lab = m[1].trim(), L = lab.toUpperCase();
