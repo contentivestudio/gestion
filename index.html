@@ -192,7 +192,10 @@ textarea.in{min-height:90px;resize:vertical;line-height:1.4}
 .ov{position:fixed;inset:0;z-index:50;background:rgba(3,4,8,.62);backdrop-filter:blur(8px);display:grid;place-items:center;padding:16px;animation:fade .2s ease both}
 @keyframes fade{from{opacity:0}}
 .md{width:min(820px,100%);max-height:calc(100vh - 32px);overflow:auto;background:linear-gradient(145deg,rgba(40,43,56,.92),rgba(18,20,28,.95));border:1px solid rgba(255,255,255,.16);border-radius:28px;padding:22px 24px 20px;box-shadow:0 40px 120px rgba(0,0,0,.6),var(--edge);animation:rise .3s cubic-bezier(.2,.8,.2,1) both;scrollbar-width:thin}
-.md.sm{width:min(520px,100%)}
+.md.sm{width:min(520px,100%)}.md.xl{width:min(1280px,100%);text-align:left}
+.gb{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}.gbf{display:flex;flex-direction:column;gap:10px}.gbp{position:sticky;top:0;max-height:calc(100vh - 210px);overflow:auto;border-radius:18px}.gbp .paper{padding:22px 20px;margin:0}.gbc{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}.gbc textarea{resize:vertical;min-height:40px}
+.gbs{border:1px solid var(--line);border-radius:16px;padding:10px 12px}.gbe{border:1px solid var(--line);border-radius:14px;padding:10px;margin:8px 0;background:rgba(255,255,255,.03)}.gbe .gbh{display:flex;gap:6px;align-items:center;margin-bottom:6px}.gbe .gbh b{font:700 13px var(--display);color:var(--accent);min-width:22px}.gbe .gbh input{flex:1}.gbi{display:grid;grid-template-columns:150px 120px minmax(0,1fr) auto;gap:6px;margin:5px 0;align-items:start}.gbi textarea{min-height:38px;resize:vertical}.gbi.sinq{grid-template-columns:150px minmax(0,1fr) auto}
+@media (max-width:960px){.gb{grid-template-columns:1fr}.gbp{position:static;max-height:none}.gbc{grid-template-columns:1fr}.gbi,.gbi.sinq{grid-template-columns:1fr 1fr}.gbi textarea{grid-column:1/-1}}
 .md h2{margin-bottom:14px;display:flex;align-items:center;gap:10px}
 .md h2 .x{margin-left:auto;background:var(--panel);border:0;width:34px;height:34px;border-radius:50%;font-size:18px;color:var(--mute)}
 .md .ft{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap;align-items:center}
@@ -273,6 +276,11 @@ textarea.in{min-height:90px;resize:vertical;line-height:1.4}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);z-index:90;background:rgba(20,22,30,.95);border:1px solid var(--line);border-radius:99px;padding:10px 18px;font-weight:600;font-size:14px;opacity:0;pointer-events:none;transition:all .25s;box-shadow:0 20px 50px rgba(0,0,0,.5);display:flex;gap:8px;align-items:center;max-width:90vw}
 #toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
 #toast.on #toastBtn{pointer-events:auto}
+.edbar{display:flex;height:8px;border-radius:99px;overflow:hidden;background:rgba(255,255,255,.08);margin:12px 0 4px;gap:2px}.edbar i{display:block;min-width:6px}.edbar .e-listo{background:var(--good)}.edbar .e-revision{background:var(--lilac)}.edbar .e-cambios{background:var(--bad)}.edbar .e-editar{background:var(--accent)}.edbar .e-grabar{background:rgba(255,255,255,.22)}
+.edh{display:flex;align-items:center;gap:10px}.edh .t{flex:1;display:flex;flex-direction:column}.edh .t b{font:600 17px var(--display)}.edh .t small{color:var(--mute);font-size:12.5px}.edn{display:flex;flex-direction:column;align-items:flex-end;line-height:1.1;flex:none;text-align:right}.edh .t{min-width:0}
+@media (max-width:760px){.grid.edcs{grid-template-columns:1fr!important}}.edn b{font:700 22px var(--display)}.edn small{color:var(--mute);font-size:11.5px}
+.edg{display:flex;flex-direction:column;margin-top:8px}.edr{display:grid;grid-template-columns:1fr auto;gap:0 10px;padding:7px 0;border-top:1px solid var(--line)}.edr:first-child{border-top:0}.edr span{font-weight:600}.edr b{text-align:right}.edr small{grid-column:1/-1;color:var(--mute);font-size:12.5px}
+.d.edd{font:700 13px var(--display);color:var(--accent);background:rgba(255,199,5,.12);min-width:38px;text-align:center}
 #toast i{width:9px;height:9px;border-radius:50%;background:var(--good)}
 #toast.err i{background:var(--bad)}#toast.warn i{background:var(--warn)}
 /* búsqueda */
@@ -591,7 +599,7 @@ const ESTADOS = [
   { id: 'medido',         n: 'Medido',                s: 'Medido',         resp: 'paula' }
 ];
 const EST = Object.fromEntries(ESTADOS.map(e => [e.id, e]));
-const TIPOS = { reel: 'Reel', carrusel: 'Carrusel', video_ia: 'Video IA', video_cliente: 'Video del cliente', post: 'Post', youtube: 'YouTube', banner: 'Banner tienda', ml: 'Arte Mercado Libre', otro: 'Otro' };
+const TIPOS = { reel: 'Reel', carrusel: 'Carrusel', video_ia: 'Video IA', video_cliente: 'Video del cliente', post: 'Post', youtube: 'YouTube', banner: 'Banner tienda', ml: 'Arte Mercado Libre', historia: 'Historia (diseño)', otro: 'Otro' };
 const AREAS = { redes: 'Redes', ml: 'Mercado Libre', tienda: 'Tienda / web', otro: 'Otro' };
 const REDES = { ig: 'Instagram', tt: 'TikTok', yt: 'YouTube', fb: 'Facebook' };
 const RESP = { paula: 'Paula', victoria: 'Victoria', daniela: 'Daniela', pedro: 'Pedro', editor: 'Editor/a', creador: 'Creador/a', cliente: 'Cliente' };
@@ -778,16 +786,30 @@ function buildPad() {
   document.addEventListener('keydown', e => { if ($('#login').style.display === 'none') return; if (/^\d$/.test(e.key)) pinKey(e.key); if (e.key === 'Backspace') { pinBuf = pinBuf.slice(0, -1); paintDots(); } if (e.key === 'Enter' && pinBuf.length >= 4) checkPin(); });
 }
 function paintDots(err) { $$('#dots i').forEach((d, i) => { d.className = err ? 'e' : (i < pinBuf.length ? 'f' : ''); }); $('#pinMas').style.display = pinBuf.length >= 4 ? '' : 'none'; }
-function pinKey(k) { if (pinBuf.length >= 8) return; pinBuf += k; paintDots(); if (pinBuf.length === 4) setTimeout(() => { if (pinBuf.length === 4) checkPin(true); }, 1200); }
+// Ingreso rápido: al 4º dígito ya se verifica. Si hay un PIN más largo que empieza igual, el servidor avisa y se espera el resto.
+let pinLargos = [], pinEspera = 0;
+function pinKey(k) { despertar(); if (pinBuf.length >= 8) return; pinBuf += k; paintDots(); clearTimeout(pinEspera); if (pinBuf.length === 4 || pinLargos.includes(pinBuf.length)) checkPin(true); }
+// Despierta al servidor mientras la persona escribe el PIN (el primer pedido del día tarda más)
+let despierto = 0;
+function despertar() { if (Date.now() - despierto < 60000 || SCRIPT_URL.startsWith('__')) return; despierto = Date.now(); fetch(SCRIPT_URL + '?action=ping').catch(() => {}); }
+const copiasLocales = () => { try { return Object.keys(localStorage).filter(k => k.indexOf('pp_data_') === 0).map(k => k.slice(8)); } catch (e) { return []; } };
 let verificando = false;
 async function checkPin(auto) {
   if (verificando) return; verificando = true; const pin = pinBuf; $('#perr').textContent = 'Verificando…';
   try {
-    const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'login', pin, dev: devId(), auto: auto === true ? 1 : 0, desde: S.rango.desde, hasta: S.rango.hasta }) }); const j = await r.json();
+    const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'login', pin, dev: devId(), auto: auto === true ? 1 : 0, desde: S.rango.desde, hasta: S.rango.hasta, tengo: copiasLocales() }) }); const j = await r.json();
+    if (!j.ok && j.code === 'mas') {
+      pinLargos = Array.isArray(j.largos) ? j.largos.map(Number) : []; verificando = false;
+      if (pinBuf !== pin) { if (pinBuf.length >= 4 && (pinLargos.includes(pinBuf.length) || pinBuf.length > Math.max(4, ...pinLargos))) checkPin(true); else $('#perr').textContent = 'Seguí con tu PIN'; return; }
+      $('#perr').textContent = j.exacto ? 'Si tu PIN es más largo, seguí escribiendo' : 'Seguí con tu PIN';
+      if (j.exacto) pinEspera = setTimeout(() => { if (pinBuf === pin) checkPin(); }, 1400);
+      return;
+    }
     if (!j.ok) { const er = new Error(j.error || 'PIN incorrecto'); er.largo = j.code === 'pedro'; throw er; }
+    pinLargos = [];
     localStorage.setItem('pp_tok', JSON.stringify({ token: j.token, rol: j.rol, cliente_id: j.cliente_id, nombre: j.nombre }));
     $('#perr').textContent = ''; entrar(j);
-  } catch (e) { if (auto === true && /incorrecto/i.test(e.message)) { $('#perr').textContent = 'Si tu PIN tiene más dígitos, seguí y tocá Entrar'; verificando = false; return; } paintDots(true); $('#perr').textContent = e.message; setTimeout(() => { pinBuf = ''; paintDots(); $('#perr').textContent = ''; }, e.largo ? 7000 : 1200); }
+  } catch (e) { pinLargos = []; paintDots(true); $('#perr').textContent = e.message; setTimeout(() => { pinBuf = ''; paintDots(); $('#perr').textContent = ''; }, e.largo ? 7000 : 1200); }
   verificando = false;
 }
 async function entrar(ses) {
@@ -861,31 +883,43 @@ const ICON = {
   control: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   costos: '<circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5h3.5a1.75 1.75 0 0 1 0 3.5H10a1.75 1.75 0 0 0 0 3.5h4.5"/>',
   videos: '<rect x="3" y="5" width="14" height="14" rx="3"/><path d="m17 10 4-2v8l-4-2"/>',
+  guia: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7M8 11h7M8 15h4"/>',
+  proyectos: '<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>',
   mitablero: '<rect x="3" y="3" width="18" height="18" rx="3"/><rect x="6.5" y="6.5" width="4.5" height="10" rx="1"/><rect x="13" y="6.5" width="4.5" height="6" rx="1"/>',
   ajustes: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>'
 };
 const VIEWS_ROL = {
   paula:    ['hoy', 'tareas', 'calendario', 'propuesta', 'tablero', 'mitablero', '|', 'clientes', 'resultados', '|', 'facturas', '~semana'],
-  victoria: ['hoy', 'tareas', 'calendario', 'propuesta', 'tablero', '|', 'clientes', '~semana'],
-  daniela:  ['hoy', 'tareas', 'bandeja', 'calendario', '|', 'clientes', '~tablero'],
+  victoria: ['hoy', 'tareas', 'calendario', 'propuesta', 'tablero', 'proyectos', '|', 'clientes', '|', 'facturas', '~semana'],
+  daniela:  ['hoy', 'tareas', 'bandeja', 'proyectos', 'calendario', '|', 'clientes', '|', 'facturas', '~tablero'],
   pedro:    ['hoy', 'calendario', 'propuesta', 'tablero', 'historias', '|', 'clientes', 'resultados', 'tareas', 'control', '|', 'facturas', 'costos', 'ajustes', '~semana', '~mitablero'],
-  editor:   ['hoy', 'videos'],
+  editor:   ['hoy', 'guia', 'videos', 'tareas', '|', 'facturas'],
   cliente:  ['aprobar', 'propuesta', 'plan', 'resultados']
 };
 const NAVC = { propuesta: 'Propuesta' };
-const VN = { propuesta: 'Propuesta del mes', mitablero: 'Mi tablero', videos: 'Mis videos', hoy: 'Hoy', semana: 'Semana', tablero: 'Contenido', calendario: 'Calendario', historias: 'Historias', clientes: 'Clientes', resultados: 'Resultados', tareas: 'Tareas', facturas: 'Cobros', bandeja: 'Mi bandeja', aprobar: 'Para aprobar', plan: 'Plan del mes', control: 'Equipo', costos: 'Tarifas', ajustes: 'Ajustes' };
+const VN = { guia: 'Guía de edición', proyectos: 'Proyectos de diseño', propuesta: 'Propuesta del mes', mitablero: 'Mi tablero', videos: 'Mis videos', hoy: 'Hoy', semana: 'Semana', tablero: 'Contenido', calendario: 'Calendario', historias: 'Historias', clientes: 'Clientes', resultados: 'Resultados', tareas: 'Tareas', facturas: 'Cobros', bandeja: 'Mi bandeja', aprobar: 'Para aprobar', plan: 'Plan del mes', control: 'Equipo', costos: 'Tarifas', ajustes: 'Ajustes' };
+const VSUB_R = {
+  facturas: { victoria: 'Lo que cobrás cada mes y el comprobante de cada pago. No hace falta factura.', editor: 'Lo que cobrás cada mes y el comprobante de cada pago. No hace falta factura.', daniela: 'Tu factura de cada mes, con los adicionales que te encargaron, y el comprobante de pago.' },
+  hoy: { editor: 'Tus cuentas, lo que tenés para editar y en qué paso está cada video.' },
+  proyectos: { victoria: 'Historias, posteos o piezas extra que le pedís a Daniela para las cuentas, y en qué paso está cada una.' },
+  tareas: { editor: 'Lo que te pidieron Paula o Pedro y lo que anotes vos.' }
+};
 const VSUB_CLI = { propuesta: 'Lo que preparamos para el mes. Aprueba cada pieza o pídenos un cambio.' };
-const VSUB = { propuesta: 'El documento del mes: Victoria lo arma, Paula lo revisa y lo manda, el cliente aprueba en su panel.', mitablero: 'Tu tablero personal, igual que en Trello: arrastrá tarjetas y listas.', hoy: 'Tus tareas de hoy.', calendario: 'Qué sale cada día. Arrastrá una pieza para cambiarle la fecha.', tablero: 'Cada pieza e historia del mes, en el paso en que está: quién la tiene y qué falta.', historias: 'Las historias de cada día.', clientes: 'Fichas, reglas y accesos de cada cuenta.', resultados: 'Cómo le fue a lo publicado.', tareas: 'Pendientes con fecha. Lo vencido queda arriba hasta que lo marques hecho o lo pases a otro día.', facturas: 'Lo que cobrás por cuenta, tu factura del mes y los pagos de Pedro.', control: 'Cómo viene cada persona y dónde se traba el trabajo.', costos: 'Tarifas internas.', ajustes: 'Equipo, editores, accesos, mails y Metricool.', semana: 'La semana completa, día por día.', bandeja: 'Las piezas que tenés para diseñar.', videos: 'Todos tus videos: para editar, en revisión y publicados.', aprobar: '', plan: '' };
+const VSUB = { guia: 'Tus videos del mes, en el orden en que salen. Editá de arriba hacia abajo.', videos: 'Todos tus videos por cuenta y mes, con el paso en que está cada uno.', proyectos: 'Diseños aparte del plan: adicionales de las cuentas y proyectos puntuales.', propuesta: 'El documento del mes: Victoria lo arma, Paula lo revisa y lo manda, el cliente aprueba en su panel.', mitablero: 'Tu tablero personal, igual que en Trello: arrastrá tarjetas y listas.', hoy: 'Tus tareas de hoy.', calendario: 'Qué sale cada día. Arrastrá una pieza para cambiarle la fecha.', tablero: 'Cada pieza e historia del mes, en el paso en que está: quién la tiene y qué falta.', historias: 'Las historias de cada día.', clientes: 'Fichas, reglas y accesos de cada cuenta.', resultados: 'Cómo le fue a lo publicado.', tareas: 'Pendientes con fecha. Lo vencido queda arriba hasta que lo marques hecho o lo pases a otro día.', facturas: 'Lo que cobrás por cuenta, tu factura del mes y los pagos de Pedro.', control: 'Cómo viene cada persona y dónde se traba el trabajo.', costos: 'Tarifas internas.', ajustes: 'Equipo, editores, accesos, mails y Metricool.', semana: 'La semana completa, día por día.', bandeja: 'Las piezas que tenés para diseñar.', aprobar: '', plan: '' };
 function vistasRol() { return (VIEWS_ROL[S.rol] || []).filter(v => v !== '|').map(v => v.replace('~', '')); }
 // En el teléfono entran 4 accesos + "Más" (el resto queda en una hoja, sin tener que deslizar el menú)
-const NAV_MOB = ['hoy', 'tareas', 'calendario', 'tablero', 'aprobar', 'propuesta', 'plan', 'videos', 'bandeja'];
-function navExtras() { const vs = (VIEWS_ROL[S.rol] || []).filter(v => v !== '|' && !v.startsWith('~')); if (vs.length <= 5) return []; const prim = NAV_MOB.filter(v => vs.includes(v)).slice(0, 4); return vs.filter(v => !prim.includes(v)); }
+const NAV_MOB = ['hoy', 'tareas', 'calendario', 'tablero', 'aprobar', 'propuesta', 'plan', 'guia', 'videos', 'bandeja', 'proyectos'];
+const NAV_MOB_R = { daniela: ['hoy', 'bandeja', 'proyectos', 'tareas'] };
+const VN_R = { proyectos: { victoria: 'Pedidos a Daniela' } };
+const NAVC_R = { proyectos: { victoria: 'Pedidos a Dani', daniela: 'Proyectos' } };
+function vn(v) { return (NAVC_R[v] || {})[S.rol] || NAVC[v] || VN[v]; }
+function navExtras() { const vs = (VIEWS_ROL[S.rol] || []).filter(v => v !== '|' && !v.startsWith('~')); if (vs.length <= 5) return []; const prim = (NAV_MOB_R[S.rol] || NAV_MOB).filter(v => vs.includes(v)).slice(0, 4); return vs.filter(v => !prim.includes(v)); }
 function buildNav() {
   const n = $('#nav'); n.innerHTML = ''; const ex = navExtras();
-  (VIEWS_ROL[S.rol] || []).forEach(v => { if (v.startsWith('~')) return; if (v === '|') { n.insertAdjacentHTML('beforeend', '<hr>'); return; } n.insertAdjacentHTML('beforeend', `<a href="#${v}" data-v="${v}" class="${ex.includes(v) ? 'xm' : ''}"><svg viewBox="0 0 24 24">${ICON[v]}</svg>${NAVC[v] || VN[v]}<span class="badge" id="bd-${v}"></span></a>`); });
+  (VIEWS_ROL[S.rol] || []).forEach(v => { if (v.startsWith('~')) return; if (v === '|') { n.insertAdjacentHTML('beforeend', '<hr>'); return; } n.insertAdjacentHTML('beforeend', `<a href="#${v}" data-v="${v}" class="${ex.includes(v) ? 'xm' : ''}"><svg viewBox="0 0 24 24">${ICON[v]}</svg>${h(vn(v))}<span class="badge" id="bd-${v}"></span></a>`); });
   if (ex.length) n.insertAdjacentHTML('beforeend', `<a href="javascript:void 0" class="mas" onclick="navMas();return false"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>Más<span class="badge" id="bd-mas"></span></a>`);
 }
-function navMas() { const it = navExtras().map(v => { const b = ($('#bd-' + v) || {}).textContent || ''; return { label: (NAVC[v] || VN[v]) + (b ? ` · ${b}` : ''), on: S.view === v, fn: () => { location.hash = '#' + v; } }; }); if (instrUrl()) it.push({ label: 'Instructivo de la app (PDF)', fn: abrirInstructivo }); hoja('Más', it); }
+function navMas() { const it = navExtras().map(v => { const b = ($('#bd-' + v) || {}).textContent || ''; return { label: vn(v) + (b ? ` · ${b}` : ''), on: S.view === v, fn: () => { location.hash = '#' + v; } }; }); if (instrUrl()) it.push({ label: 'Instructivo de la app (PDF)', fn: abrirInstructivo }); hoja('Más', it); }
 function badges() {
   const t = hoy(); const set = (id, v) => { const e = $('#bd-' + id); if (e) e.textContent = v || ''; };
   set('tablero', S.data.piezas.filter(p => esSel(p.cliente_id) && p.fecha_publica && p.fecha_publica < t && !['publicado', 'medido'].includes(p.estado)).length);
@@ -967,12 +1001,12 @@ function render() {
 }
 function renderTop() {
   const t = $('#top');
-  const conCliente = !['cliente', 'editor'].includes(S.rol) && !['facturas', 'costos', 'ajustes', 'clientes', 'bandeja'].includes(S.view);
-  const conMes = ['tablero', 'calendario', 'historias', 'resultados', 'plan', 'control', 'bandeja', 'propuesta'].includes(S.view);
-  const sub = (S.rol === 'cliente' && VSUB_CLI[S.view]) || VSUB[S.view];
+  const conCliente = !['cliente', 'editor'].includes(S.rol) && !['facturas', 'costos', 'ajustes', 'clientes', 'bandeja', 'proyectos'].includes(S.view);
+  const conMes = ['tablero', 'calendario', 'historias', 'resultados', 'plan', 'control', 'bandeja', 'propuesta', 'guia'].includes(S.view);
+  const sub = (S.rol === 'cliente' && VSUB_CLI[S.view]) || (VSUB_R[S.view] || {})[S.rol] || VSUB[S.view];
   const ini = ['cliente', 'editor'].includes(S.rol) ? (S.nombre || 'C').slice(0, 2).toUpperCase() : S.rol.slice(0, 2).toUpperCase();
   t.innerHTML = `
-    <div class="tt"><h1>${h(VN[S.view] || '')}</h1>${sub ? `<small>${h(sub)}</small>` : ''}</div>
+    <div class="tt"><h1>${h((VN_R[S.view] || {})[S.rol] || VN[S.view] || '')}</h1>${sub ? `<small>${h(sub)}</small>` : ''}</div>
     ${conCliente ? `<div class="seg" id="segCli">${grupoCli() === 'todos' ? `<button class="${S.cliente === 'all' ? 'on' : ''}" onclick="setCli('all')">Todos</button>` : ''}${clientesActivos().map(c => `<button data-c="1" style="--cc:${h(c.color)}" class="${S.cliente === c.id ? 'on' : ''}" onclick="setCli('${h(c.id)}')">${h(c.nombre.split(' ').pop())}</button>`).join('')}</div>` : ''}
     ${conMes ? `<div class="period"><button onclick="setMes(-1)">‹</button><b>${h(nombreMes(S.mes, true))}</b><button onclick="setMes(1)">›</button></div>` : ''}
     ${!['cliente', 'editor'].includes(S.rol) ? `<button class="btn sm pc-only" onclick="buscar()">Buscar <span class="kbd">Ctrl K</span></button>` : ''}
@@ -1006,7 +1040,7 @@ function abrirNoti(id) { const n = S.data.notificaciones.find(x => x.id === id);
 // ─── modal ────────────────────────────────────────────────────────────────
 function modal(html, opts = {}) {
   const ov = document.createElement('div'); ov.className = 'ov';
-  ov.innerHTML = `<div class="md ${opts.sm ? 'sm' : ''}" role="dialog">${html}</div>`;
+  ov.innerHTML = `<div class="md ${opts.sm ? 'sm' : opts.lg ? 'xl' : ''}" role="dialog">${html}</div>`;
   // Si hay algo escrito sin guardar, tocar afuera o Escape pregunta antes de cerrar (en el teléfono es fácil tocar afuera sin querer)
   ov.addEventListener('input', () => { ov._dirty = true; }, true); ov.addEventListener('change', () => { ov._dirty = true; }, true);
   const fuera = () => { if (ov._dirty && ov.querySelector('.ft .btn.pri') && document.body.contains(ov)) { confirmar('Tenés cambios sin guardar. ¿Cerrar igual?', () => cerrar(ov)); return; } cerrar(ov); };
@@ -1068,6 +1102,7 @@ setTimeout(function init() {
   try { const s = JSON.parse(localStorage.getItem('pp_tok') || 'null');
     // Pedro trabaja desde el Panel Contentive: acá ya no entra.
     if (s && s.rol === 'pedro') { localStorage.removeItem('pp_tok'); Object.keys(localStorage).filter(k => /^pp_data_pedro/.test(k)).forEach(k => localStorage.removeItem(k)); $('#perr').textContent = 'Este panel es del equipo. Lo tuyo está en el Panel Contentive.'; return; }
+    if (!(s && s.token)) despertar();
     if (s && s.token) entrar(s).catch(e => { console.error(e); $('#view').innerHTML = '<div class="banner">No pude abrir el panel: ' + h(e.message) + '. Recargá la página.</div>'; }); } catch (e) {}
 }, 0);
 window.S = S; window.VFN = VFN; window.setTab = t => { tabCli = t; };
@@ -1261,7 +1296,7 @@ function piezasMes() { return piezasSel().filter(p => (p.mes || (p.fecha_publica
 function atrasada(p) { return p.fecha_publica && p.fecha_publica < hoy() && !['publicado', 'medido'].includes(p.estado); }
 function esperando(p) { if (!['cliente', 'revision_pedro', 'revision_paula'].includes(p.estado)) return 0; const hs = histArr(p); const ult = hs.length ? hs[hs.length - 1].ts.slice(0, 10) : (p.updated || '').slice(0, 10); return ult ? diasEntre(ult, hoy()) : 0; }
 function enMiCancha(p) { const r = (EST[p.estado] || {}).resp; if (S.rol === 'daniela') return p.responsable === 'daniela' && !['revision_paula', 'revision_pedro', 'cliente', 'aprobado', 'programado', 'publicado', 'medido'].includes(p.estado); if (S.rol === 'paula') return ['paula'].includes(r) || p.responsable === 'paula'; return r === S.rol || p.responsable === S.rol; }
-function bandejaDaniela() { return S.data.piezas.filter(p => (p.responsable === 'daniela' || (['carrusel', 'post', 'banner', 'ml'].includes(p.tipo) && ['produccion', 'edicion'].includes(p.estado))) && !['revision_paula', 'revision_pedro', 'cliente', 'aprobado', 'programado', 'publicado', 'medido'].includes(p.estado)); }
+function bandejaDaniela() { return S.data.piezas.filter(p => (p.responsable === 'daniela' || (['carrusel', 'post', 'banner', 'ml', 'historia'].includes(p.tipo) && ['produccion', 'edicion'].includes(p.estado))) && !['revision_paula', 'revision_pedro', 'cliente', 'aprobado', 'programado', 'publicado', 'medido'].includes(p.estado)); }
 
 // ─── HOY (v3: acciones agrupadas, para cualquiera) ────────────────────────
 const FIN = ['publicado', 'medido'];
@@ -1275,7 +1310,7 @@ function plural(n, uno, varios) { return n + ' ' + (n === 1 ? uno : (varios || u
 function idsJs(arr) { return "['" + arr.map(p => p.id || p).join("','") + "']"; }
 function chipsCli(arr) {
   const g = {}; arr.forEach(p => { g[p.cliente_id] = (g[p.cliente_id] || 0) + 1; });
-  return Object.entries(g).map(([c, n]) => `<span class="cc" style="--cc:${h(cliColor(c))}" title="${n} de ${h(cliN(c))}">${h(cliN(c).split(' ').slice(-1)[0])} · ${n}</span>`).join('');
+  return Object.entries(g).map(([c, n]) => `<span class="cc" style="--cc:${h(c ? cliColor(c) : '#B9A5FF')}" title="${n} de ${h(cliNP(c))}">${h(c ? cliN(c).split(' ').slice(-1)[0] : 'Aparte')} · ${n}</span>`).join('');
 }
 function cuentasDeRol(rol) { if (!['paula', 'victoria', 'daniela'].includes(rol)) return null; return cuentasRol(rol); }
 function piezasDe(rol) { const ok = rol !== S.rol ? cuentasDeRol(rol) : null; return piezasSel().filter(p => !ok || ok.includes(p.cliente_id)); }
@@ -1458,6 +1493,7 @@ VFN.hoy = function () {
     </div><div class="col">
     ${esp.length ? `<section class="blk"><h3 class="bt">⏳ Esperando a otros <small>no depende de vos</small></h3><div class="acs">${esp.map(filaEspera).join('')}</div></section>` : ''}
     ${S.rol !== 'daniela' ? semana7() : ''}
+    ${S.rol === 'victoria' ? pedidosDaniela() : ''}
     ${avisosHoy()}
     </div></div>
   </div>`;
@@ -1620,31 +1656,104 @@ function autoTachar() {
 
 // ─── EDITORES ─────────────────────────────────────────────────────────────
 function misVideos() { return S.data.piezas.filter(p => p.editor === S.cliente_id); }
+// ─── EDITORAS ───────────────────────────────────────────────────────────────
+// Paso de cada video visto por quien edita: por grabar → para editar (o con cambios) → en revisión → editado
+const ED_EST = { grabar: ['Por grabar', 'mute'], editar: ['Para editar', 'acc'], cambios: ['Con cambios', 'bad'], revision: ['En revisión', 'lilac'], listo: ['Editado ✓', 'good'] };
+const ED_RES = ['cambios', 'editar', 'grabar', 'revision', 'listo'];
+function edEst(p) { const e = p.estado || 'idea'; if (['idea', 'crear', 'produccion'].includes(e)) return 'grabar'; if (e === 'edicion') return p.cambios_abiertos === '1' ? 'cambios' : 'editar'; if (['revision_paula', 'revision_pedro', 'cliente'].includes(e)) return 'revision'; return 'listo'; }
+function edHecho(p) { return ['revision', 'listo'].includes(edEst(p)); }
+function edLbl(k, n) { const l = ED_EST[k][0].replace(' ✓', '').toLowerCase(); return n === 1 ? l : l.replace('editado', 'editados'); }
+// Quién graba, agrupado como lo cuenta Pedro: Martina, Familia (incluye parejas), Graba Pedro, UGC…
+function grupoCreador(p) {
+  if (p.tipo === 'video_ia') return 'Videos con IA';
+  const c = String(p.creador || '').trim(), l = c.toLowerCase();
+  if (!c) return 'Sin asignar';
+  if (/^martina/.test(l)) return 'Martina';
+  if (/graba pedro|^pedro/.test(l)) return 'Graba Pedro';
+  if (/\bugc\b/.test(l)) return 'UGC';
+  if (/^cliente/.test(l)) return 'Cliente';
+  if (/famil|pareja|pap[aá]|mam[aá]|hij[oa]|integrante|adult/.test(l)) return 'Familia';
+  return c.length > 26 ? c.slice(0, 26) + '…' : c;
+}
+const GR_CONOCIDOS = ['Martina', 'Familia', 'Graba Pedro', 'UGC', 'Cliente', 'Videos con IA', 'Sin asignar'];
+// Agrupa por quién graba; los rótulos sueltos que no son un grupo conocido van juntos en "Otros"
+function gruposCreador(vs) { const gr = {}; vs.forEach(p => { const g = grupoCreador(p); (gr[g] = gr[g] || []).push(p); }); const raros = Object.keys(gr).filter(g => !GR_CONOCIDOS.includes(g) && gr[g].length === 1);
+  if (raros.length > 1) { gr.Otros = (gr.Otros || []).concat(...raros.map(g => gr[g])); raros.forEach(g => delete gr[g]); } return Object.entries(gr).sort((a, b) => b[1].length - a[1].length); }
+function ordenGuia(p) { const n = String(numTit(p)[0] || '').replace(/\D/g, ''); return mesDe(p) + '|' + (n ? n.padStart(4, '0') : 'zzzz') + '|' + (p.titulo || ''); }
+function cuentasEditor(arr) { const g = {}; (arr || misVideos()).forEach(p => { const k = p.cliente_id + '|' + mesDe(p); (g[k] = g[k] || []).push(p); }); return Object.entries(g).map(([k, vs]) => ({ cid: k.split('|')[0], mes: k.split('|')[1], vs: sortBy(vs, ordenGuia) })); }
+function barraEd(vs) { return `<div class="edbar">${['listo', 'revision', 'cambios', 'editar', 'grabar'].map(k => { const c = vs.filter(p => edEst(p) === k).length; return c ? `<i class="e-${k}" style="flex:${c}" title="${h(ED_EST[k][0])}: ${c}"></i>` : ''; }).join('')}</div>`; }
+function resumenEd(vs) { const e = vs.filter(edHecho).length, f = vs.length - e; return e ? (f ? `${e} editado${e > 1 ? 's' : ''} · faltan ${f}` : 'todos editados ✓') : `faltan ${f}`; }
+function cuentaCard(x) {
+  const c = cli(x.cid);
+  const hechos = x.vs.filter(edHecho).length; const res = ED_RES.map(k => [k, x.vs.filter(p => edEst(p) === k).length]).filter(([, n]) => n);
+  return `<div class="card edc"><div class="edh"><span class="cdot" style="--cc:${h(c.color || '#9AA3B2')}"></span><div class="t"><b>${h(c.nombre)}</b><small>${h(nombreMes(x.mes))} · ${plural(x.vs.length, 'video')}</small></div><span class="edn"><b class="num">${hechos}</b><small>de ${x.vs.length} editados</small></span></div>
+    ${barraEd(x.vs)}
+    <div class="edg">${gruposCreador(x.vs).map(([g, vs]) => `<div class="edr"><span>${h(g)}</span><b class="num">${vs.length}</b><small>${h(resumenEd(vs))}</small></div>`).join('')}</div>
+    <div class="chips" style="margin-top:10px">${res.map(([k, n]) => `<span class="pill ${ED_EST[k][1]}">${n} ${h(edLbl(k, n))}</span>`).join('')}<button class="btn xs sp" onclick="irGuia('${h(x.cid)}','${h(x.mes)}')">Guía de edición →</button></div></div>`;
+}
 function hoyEditor() {
-  const v = misVideos(); const cambios = v.filter(p => p.estado === 'edicion' && p.cambios_abiertos === '1');
-  const para = sortBy(v.filter(p => p.estado === 'edicion' && p.cambios_abiertos !== '1'), p => p.entrega || p.fecha_publica || '9');
-  const rev = v.filter(p => ['revision_paula', 'revision_pedro'].includes(p.estado)); const mes = mesActual();
-  const entregados = v.filter(p => (p.entregado || '').startsWith(mes));
-  const prox = [...cambios, ...para].find(p => p.entrega || p.fecha_publica); const n = para.length + cambios.length;
+  const v = misVideos(); const ord = arr => sortBy(arr, ordenGuia); const mA = mesActual();
+  const cambios = ord(v.filter(p => edEst(p) === 'cambios')), para = ord(v.filter(p => edEst(p) === 'editar')), rev = ord(v.filter(p => edEst(p) === 'revision')), grabar = ord(v.filter(p => edEst(p) === 'grabar'));
+  const cuentas = sortBy(cuentasEditor().filter(x => x.mes >= mesSig(mA, -1) && (x.mes >= mA || x.vs.some(p => !edHecho(p)))), x => x.mes + cliN(x.cid));
+  const entregados = v.filter(p => (p.entregado || '').startsWith(mA)).length; const n = para.length + cambios.length;
+  const prox = [...cambios, ...para][0];
   const hora = new Date().getHours(); const saludo = hora < 13 ? 'Buen día' : hora < 20 ? 'Buenas tardes' : 'Buenas noches';
+  const txt = n ? `Tenés ${plural(n, 'video')} para editar${prox ? ` · seguí por el ${numTit(prox)[0] || '"' + prox.titulo + '"'} de ${cliN(prox.cliente_id)}` : ''}.` : grabar.length ? `No tenés nada para editar ahora: ${plural(grabar.length, 'video se está grabando', 'videos se están grabando')}. Cuando llegue el material te avisamos.` : 'No tenés videos pendientes. 🙌';
   return `<div class="hoy">
-    <div class="hi"><h2>${saludo}, <em>${h(S.nombre)}</em></h2><p>${n ? `Tenés ${plural(n, 'video')} para editar${prox ? ' · el próximo es para el ' + h(fmtF(prox.entrega || prox.fecha_publica, { weekday: 'long', day: 'numeric', month: 'long' })) : ''}.` : 'No tenés videos pendientes. 🙌'}</p></div>
+    <div class="hi"><h2>${saludo}, <em>${h(S.nombre)}</em></h2><p>${h(txt)}</p></div>
+    ${cuentas.length ? `<section class="blk"><h3 class="bt">📊 Tus cuentas</h3><div class="grid g2 edcs">${cuentas.map(cuentaCard).join('')}</div></section>` : ''}
+    <div class="cols"><div class="col">
     ${cambios.length ? `<section class="blk"><h3 class="bt">🔁 Te pidieron cambios</h3><div class="acs">${cambios.map((p, i) => filaVideo(p, i, true)).join('')}</div></section>` : ''}
-    <section class="blk"><h3 class="bt">🎬 Para editar</h3><div class="acs">${para.map((p, i) => filaVideo(p, i + cambios.length)).join('') || '<div class="empty">Nada para editar por ahora.</div>'}</div></section>
-    ${rev.length ? `<section class="blk"><h3 class="bt">👀 En revisión <small>ya los entregaste</small></h3><div class="acs">${rev.map(p => filaEspera({ ic: '✓', t: p.titulo, d: chipsCli([p]) + '<span>lo está revisando Pedro</span>' })).join('')}</div></section>` : ''}
-    <section class="blk"><h3 class="bt">✅ Entregados este mes: ${entregados.length}</h3></section>
-    <div class="banner info">Cómo funciona: tocá <b>Guion</b> para ver qué tiene que decir y mostrar el video, <b>Material</b> para bajar lo grabado y <b>Subir edición</b> cuando esté listo. Pedro y Paula reciben el aviso solos, no hace falta avisar por WhatsApp.</div>
+    <section class="blk"><h3 class="bt">🎬 Para editar <small>en este orden</small></h3><div class="acs">${para.map((p, i) => filaVideo(p, i + cambios.length)).join('') || '<div class="empty">Nada para editar por ahora.</div>'}</div></section>
+    </div><div class="col">
+    ${rev.length ? `<section class="blk"><h3 class="bt">👀 En revisión <small>ya los entregaste</small></h3><div class="acs">${rev.slice(0, 8).map(p => filaEspera({ ic: '✓', t: p.titulo, d: chipsCli([p]) + `<span>${p.estado === 'cliente' ? 'lo está viendo el cliente' : p.estado === 'revision_paula' ? 'lo está revisando Paula' : 'lo está revisando Pedro'}</span>` })).join('')}${rev.length > 8 ? `<div class="empty" style="padding:6px"><a href="#videos">Ver los ${rev.length}</a></div>` : ''}</div></section>` : ''}
+    ${grabar.length ? `<section class="blk"><h3 class="bt">🎥 Se están grabando <small>${grabar.length}</small></h3><div class="acs">${grabar.slice(0, 6).map(p => { const cr = S.data.archivos.filter(a => a.pieza_id === p.id && a.tipo === 'crudo').length; return filaEspera({ ic: '…', t: p.titulo, d: chipsCli([p]) + `<span>${h(grupoCreador(p))}${cr ? ' · ya hay material' : ''}</span>` }); }).join('')}${grabar.length > 6 ? `<div class="empty" style="padding:6px"><a href="#videos" onclick="edFiltro='grabar'">Ver los ${grabar.length}</a></div>` : ''}</div></section>` : ''}
+    <section class="blk"><h3 class="bt">✅ Entregados este mes: ${entregados}</h3></section>
+    </div></div>
+    <div class="banner info">Cómo funciona: la <b>Guía de edición</b> tiene todos tus videos del mes en el orden en que salen. Tocá <b>Guion</b> para ver qué dice y qué muestra cada video, <b>Material</b> para bajar lo grabado y <b>Subir edición</b> cuando esté listo. Pedro y Paula reciben el aviso solos.</div>
   </div>`;
 }
 function filaVideo(p, i, cambios) {
-  const crudo = S.data.archivos.filter(a => a.pieza_id === p.id && a.tipo === 'crudo').length;
+  const crudo = S.data.archivos.filter(a => a.pieza_id === p.id && a.tipo === 'crudo').length; const [n] = numTit(p);
   const cuando = p.entrega ? 'Entrega ' + fmtF(p.entrega) : p.fecha_publica ? 'Sale el ' + fmtF(p.fecha_publica) : '';
-  return `<div class="ac ${cambios ? 'urg' : ''}"><span class="n">${i + 1}</span><div class="t"><b>${h(p.titulo)}</b><small>${chipsCli([p])}${cuando ? `<span>${h(cuando)}</span>` : ''}${cambios ? `<span class="warn">${h(ultimoCambio(p))}</span>` : ''}</small></div><div class="bt"><button class="btn sm" onclick="verGuion('${p.id}')">Guion</button><button class="btn sm" onclick="verMaterial('${p.id}')">Material${crudo ? ' (' + crudo + ')' : ''}</button><button class="btn sm pri" onclick="subirEdicion('${p.id}')">${cambios ? 'Subir corrección' : 'Subir edición'}</button></div></div>`;
+  return `<div class="ac ${cambios ? 'urg' : ''}"><span class="n">${h(n || String(i + 1))}</span><div class="t"><b>${h(numTit(p)[1] || p.titulo)}</b><small>${chipsCli([p])}<span>${h(grupoCreador(p))}</span>${cuando ? `<span>${h(cuando)}</span>` : ''}${cambios ? `<span class="warn">${h(ultimoCambio(p))}</span>` : ''}</small></div><div class="bt"><button class="btn sm" onclick="verGuion('${p.id}')">Guion</button><button class="btn sm" onclick="verMaterial('${p.id}')">Material${crudo ? ' (' + crudo + ')' : ''}</button><button class="btn sm pri" onclick="subirEdicion('${p.id}')">${cambios ? 'Subir corrección' : 'Subir edición'}</button></div></div>`;
 }
+let edFiltro = 'todos';
 VFN.videos = function () {
-  const v = misVideos(); const grupos = [['Para editar', v.filter(p => p.estado === 'edicion')], ['En revisión', v.filter(p => ['revision_paula', 'revision_pedro', 'cliente'].includes(p.estado))], ['Aprobados', v.filter(p => ['aprobado', 'programado'].includes(p.estado))], ['Publicados', v.filter(p => FIN.includes(p.estado))]];
-  return `<div class="grid g2">${grupos.map(([n, arr]) => `<div class="card"><h3>${n} <span class="pill mute sp">${arr.length}</span></h3><div class="list">${sortBy(arr, p => p.entrega || p.fecha_publica || '9').map(p => `<div class="row click" onclick="verGuion('${p.id}')"><span class="cdot" style="--cc:${h(cliColor(p.cliente_id))}"></span><div class="t"><b>${h(p.titulo)}</b><small>${h(cliN(p.cliente_id))}${p.entrega ? ' · entrega ' + h(fmtF(p.entrega)) : ''}${p.fecha_publica ? ' · sale ' + h(fmtF(p.fecha_publica)) : ''}</small></div>${p.estado === 'edicion' ? `<div class="bt"><button class="btn xs pri" onclick="event.stopPropagation();subirEdicion('${p.id}')">Subir</button></div>` : ''}</div>`).join('') || '<div class="empty">Nada.</div>'}</div></div>`).join('')}</div>`;
+  const v = misVideos(); const FL = { todos: 'Todos', editar: 'Para editar', cambios: 'Con cambios', grabar: 'Por grabar', revision: 'En revisión', listo: 'Editados' };
+  const cuenta = k => k === 'todos' ? v.length : v.filter(p => edEst(p) === k).length;
+  const xs = edFiltro === 'todos' ? v : v.filter(p => edEst(p) === edFiltro);
+  const gs = sortBy(cuentasEditor(xs), x => x.mes + '|' + cliN(x.cid), true);
+  const fila = p => { const k = edEst(p); const [n, t] = numTit(p); const cr = S.data.archivos.filter(a => a.pieza_id === p.id && a.tipo === 'crudo').length; const cuando = p.entrega ? 'entrega ' + fmtF(p.entrega) : p.fecha_publica ? 'sale ' + fmtF(p.fecha_publica) : '';
+    return `<div class="row click" onclick="verGuion('${p.id}')"><span class="d edd">${h(n || '·')}</span><div class="t"><b>${h(t || p.titulo)}</b><small>${h(grupoCreador(p))}${cuando ? ' · ' + h(cuando) : ''}${cr ? ' · material: ' + cr : ''}</small></div><span class="pill ${ED_EST[k][1]}">${h(ED_EST[k][0])}</span>${['editar', 'cambios'].includes(k) ? `<div class="bt"><button class="btn xs pri" onclick="event.stopPropagation();subirEdicion('${p.id}')">Subir</button></div>` : ''}</div>`; };
+  return `<div class="chips">${Object.entries(FL).filter(([k]) => k === 'todos' || cuenta(k)).map(([k, l]) => `<button class="btn sm ${edFiltro === k ? 'pri' : 'ghost'}" onclick="edFiltro='${k}';render()">${l} <b style="margin-left:4px">${cuenta(k)}</b></button>`).join('')}</div>
+    ${gs.map(g => `<div class="card" style="margin-top:14px"><h3><span class="cdot" style="--cc:${h(cliColor(g.cid))}"></span>${h(cliN(g.cid))} · ${h(nombreMes(g.mes))} <span class="pill mute sp">${g.vs.length}</span><button class="btn xs" onclick="irGuia('${h(g.cid)}','${h(g.mes)}')">Guía</button></h3>${barraEd(g.vs)}<div class="list" style="margin-top:8px">${g.vs.map(fila).join('')}</div></div>`).join('') || '<div class="card" style="margin-top:14px"><div class="empty">Nada en este filtro.</div></div>'}`;
 };
+let guiaCli = '';
+function irGuia(cid, mes) {
+  guiaCli = cid;
+  if (mes && mes !== S.mes) { S.mes = mes; try { localStorage.setItem('pp_mes', mes); } catch (e) {} if (S.rango && (mes < S.rango.desde || mes > S.rango.hasta)) cargarMesesExtra(mes < S.rango.desde ? mes : S.rango.desde, mes > S.rango.hasta ? mes : S.rango.hasta); }
+  if (location.hash === '#guia') render(); else location.hash = '#guia';
+}
+VFN.guia = function () {
+  const v = misVideos(); const cids = [...new Set(v.map(p => p.cliente_id))].sort((a, b) => cliN(a).localeCompare(cliN(b)));
+  if (!cids.length) return '<div class="card"><div class="empty">Todavía no tenés videos asignados. Cuando Paula te pase una cuenta, aparecen acá.</div></div>';
+  if (!cids.includes(guiaCli)) guiaCli = cids.find(c => v.some(p => p.cliente_id === c && mesDe(p) === S.mes && ['editar', 'cambios'].includes(edEst(p)))) || cids.find(c => v.some(p => p.cliente_id === c && mesDe(p) === S.mes && !edHecho(p))) || cids.find(c => v.some(p => p.cliente_id === c && mesDe(p) === S.mes)) || cids[0];
+  const c = cli(guiaCli); const pz = sortBy(v.filter(p => p.cliente_id === guiaCli && mesDe(p) === S.mes), ordenGuia);
+  const otros = [...new Set(v.filter(p => p.cliente_id === guiaCli).map(mesDe))].filter(m => m !== S.mes).sort();
+  const tabs = `<div class="seg" style="margin-bottom:12px">${cids.map(id => `<button data-c="1" style="--cc:${h(cliColor(id))}" class="${id === guiaCli ? 'on' : ''}" onclick="guiaCli='${h(id)}';render()">${h(cliN(id))}</button>`).join('')}</div>`;
+  if (!pz.length) return tabs + `<div class="card"><div class="empty">No tenés videos de ${h(c.nombre)} en ${h(nombreMes(S.mes))}.${otros.length ? ' Hay en ' + otros.map(m => `<a href="javascript:void 0" onclick="irGuia('${h(guiaCli)}','${m}')">${h(nombreMes(m))}</a>`).join(' · ') + '.' : ''}</div></div>`;
+  const prox = pz.find(p => edEst(p) === 'cambios') || pz.find(p => edEst(p) === 'editar');
+  return tabs + `<div class="banner info pp-now">${prox ? `<b>Seguí por el ${h(numTit(prox)[0] || '')}</b> · ${h(numTit(prox)[1] || prox.titulo)}. ` : 'Todavía no hay videos de este mes listos para editar. '}Editá de arriba hacia abajo: es el orden en que salen.</div>${docGuia(c, S.mes, pz)}`;
+};
+function docGuia(c, mes, pz) {
+  const res = ED_RES.map(k => [k, pz.filter(p => edEst(p) === k).length]).filter(([, n]) => n).map(([k, n]) => `<span>${n} ${h(edLbl(k, n))}</span>`).join('');
+  return `<div class="paper"><div class="pp-l">CONTENTIVE STUDIO</div><h1>Guía de edición</h1><div class="pp-m">${h(c.nombre)} · ${h(nombreMes(mes))} · ${plural(pz.length, 'video')}</div><div class="pp-bar"></div>
+    <div class="pp-rs">${res}</div><div class="pp-rs">${gruposCreador(pz).map(([g, xs]) => `<span>${h(g)}: ${xs.length}</span>`).join('')}</div>
+    ${c.tono || c.no_decir ? `<div class="pp-camp"><b>Reglas de ${h(c.nombre)}</b><div style="white-space:pre-wrap">${h([c.tono, c.no_decir].filter(Boolean).join('\n\n'))}</div></div>` : ''}
+    <section>${pz.map(p => artProp(p, 'editor')).join('')}</section>
+    <div class="pp-ft">Guía de edición · equipo de Contentive · ${h(nombreMes(mes))}</div></div>`;
+}
 function verGuion(id) {
   const p = S.data.piezas.find(x => x.id === id); if (!p) return; const c = cli(p.cliente_id);
   const archs = S.data.archivos.filter(a => a.pieza_id === id && a.tipo === 'guion');
@@ -2032,7 +2141,7 @@ VFN.tablero = function () {
   }).join('')}</div>`;
 };
 // ─── CONTENIDO POR ETAPAS (una debajo de la otra, cada una con su responsable) ───
-const DISENO = ['carrusel', 'post', 'banner', 'ml'];
+const DISENO = ['carrusel', 'post', 'banner', 'ml', 'historia'];
 const ETAPAS = [
   { k: 'idea', n: 'Ideas anotadas', est: ['idea'], quien: '', d: 'Ideas sueltas que anota cualquiera del equipo. Victoria elige cuáles se hacen y les escribe el guion.' },
   { k: 'guion', n: 'Victoria escribe el guion', est: ['crear'], quien: 'Victoria', d: 'Arma el guion, la tapa y el texto de la publicación. Cuando termina, pasa a grabación o diseño.' },
@@ -2233,7 +2342,8 @@ function editarPieza(id, pre) {
     <div class="fr">${F('Día que sale', I('fecha_publica', p.fecha_publica, 'date'))}${F('Hora', I('hora', p.hora, 'time'))}${F('Redes', CKS('redes', REDES, p.redes))}</div>
     <details class="dt" ${abreGuion ? 'open' : ''}><summary>Guion y texto</summary>
       ${p.guion ? `<div class="tbdesc" style="max-height:340px;overflow:auto;margin-bottom:8px">${tbMd(p.guion)}</div>` : ''}
-      <details class="dt" ${p.guion ? '' : 'open'}><summary>${p.guion ? 'Editar el guion' : 'Escribir el guion'}</summary><div class="fr one">${F('Guion (qué se dice y qué se muestra; lo ven los creadores y el editor)', T('guion', p.guion, 8))}</div></details>
+      ${es('victoria', 'paula', 'pedro') && !soloLectura ? `<div class="chips" style="margin:4px 0 8px"><button class="btn sm pri" type="button" data-armar>✍️ Armar por bloques</button><span class="mute" style="font-size:12.5px">Tapa, idea, escenas y copy, con la vista previa de la propuesta al lado</span></div>` : ''}
+      <details class="dt" ${p.guion ? '' : 'open'}><summary>${p.guion ? 'Editar el guion como texto' : 'Escribir el guion como texto'}</summary><div class="fr one">${F('Guion (qué se dice y qué se muestra; lo ven los creadores y el editor)', T('guion', p.guion, 8))}</div></details>
       <div class="fr one">${F('Copy (el texto que se publica)', T('copy', p.copy, 5))}</div>
       <div class="fr one">${F('Hashtags', T('hashtags', p.hashtags, 2))}</div>
     </details>
@@ -2255,6 +2365,7 @@ function editarPieza(id, pre) {
     <div class="ft"><div class="l">${id ? `${es('paula', 'pedro') ? '<button class="btn sm ghost danger" data-del>Borrar</button>' : ''}${es('paula', 'pedro', 'victoria') ? '<button class="btn sm" data-dup>Duplicar</button><button class="btn sm" data-copy>Copiar copy</button>' : ''}${es('paula', 'pedro') && ['revision_pedro', 'revision_paula'].includes(p.estado) ? '<button class="btn sm" data-rev>Revisar</button>' : ''}${soloLectura ? '' : '<button class="btn sm" data-mover>Cambiar paso…</button>'}` : ''}</div>${soloLectura ? `<button class="btn" data-sub>Subir diseño</button><button class="btn pri" data-ok>${quedan ? 'Siguiente' : 'Cerrar'}</button>` : `<button class="btn ghost" data-x>Cancelar</button><button class="btn pri" data-ok>${quedan ? 'Guardar y seguir' : 'Guardar'}</button>`}</div>`);
   $$('[data-x]', ov).forEach(b => b.onclick = () => { S._cola = null; cerrar(ov); });
   if (soloLectura) $$('input,select,textarea', ov).forEach(e => { if (!e.hasAttribute('data-upa')) e.disabled = true; });
+  const bArm = ov.querySelector('[data-armar]'); if (bArm) bArm.onclick = () => armarGuion(ov);
   const siguiente = () => { if (S._cola && S._cola.length) { const nx = S._cola.shift(); setTimeout(() => editarPieza(nx), 60); } else S._cola = null; };
   ov.querySelector('[data-ok]').onclick = () => {
     if (soloLectura) { cerrar(ov); siguiente(); return; }
@@ -2716,12 +2827,12 @@ let tarTodas = false;
 VFN.tareas = function () {
   const t = hoy(); const fin = sumD(t, 7);
   // las mismas que en Hoy (tuyas); Paula puede ver además las del resto del equipo
-  const ts = S.rol === 'pedro' || (S.rol === 'paula' && tarTodas) ? S.data.tareas.filter(x => esSel(x.cliente_id) || !x.cliente_id) : tareasDe(S.rol);
+  const ts = S.rol === 'editor' ? S.data.tareas : S.rol === 'pedro' || (S.rol === 'paula' && tarTodas) ? S.data.tareas.filter(x => esSel(x.cliente_id) || !x.cliente_id) : tareasDe(S.rol);
   const pend = ts.filter(x => x.hecho !== '1');
   const grupos = [['Vencidas', pend.filter(x => x.vence && x.vence < t)], ['Hoy', pend.filter(x => x.vence === t)], ['Esta semana', pend.filter(x => x.vence > t && x.vence <= fin)], ['Después', pend.filter(x => !x.vence || x.vence > fin)]];
   const hechas = sortBy(ts.filter(x => x.hecho === '1'), x => x.hecho_el || '', true).slice(0, 15);
   // lo mismo que aparece en Hoy y sale del contenido (no son tareas cargadas a mano)
-  const auto = S.rol === 'pedro' ? [] : accionesDe(S.rol).filter(a => a.src !== 'tareas');
+  const auto = ['pedro', 'editor'].includes(S.rol) ? [] : accionesDe(S.rol).filter(a => a.src !== 'tareas');
   const autoHtml = auto.length ? `<div class="card" style="margin:14px 0"><h3>Del contenido <span class="pill mute sp">${auto.length}</span><small class="mute" style="font-weight:400;font-size:12.5px;margin-left:6px">se arman solas con lo que hay en Contenido · ✓ si ya está</small></h3><div class="acs">${auto.map(filaAccion).join('')}</div></div>` : '';
   return `<div class="chips"><button class="btn pri sm" onclick="nuevaTarea()">+ Tarea</button>${es('paula', 'pedro') ? '<button class="btn sm" onclick="tareasDelCiclo()">Generar tareas del ciclo mensual</button>' : ''}${S.rol === 'paula' ? `<button class="btn sm ${tarTodas ? 'pri' : 'ghost'}" onclick="tarTodas=!tarTodas;render()">${tarTodas ? 'Viendo las de todo el equipo' : 'Ver también las del equipo'}</button>` : ''}<span class="mute pc-only" style="margin-left:auto;font-size:13px">Lo vencido queda arriba hasta que lo resuelvas.</span></div>
   ${autoHtml}<div class="grid g2">${grupos.map(([n, arr]) => `<div class="card"><h3>${n} <span class="pill ${n === 'Vencidas' && arr.length ? 'bad' : 'mute'} sp">${arr.length}</span></h3><div class="list">${sortBy(arr, x => (x.vence || '9') + (x.hora || '') + (x.prioridad === 'alta' ? 0 : 1)).map(rowTarea).join('') || '<div class="empty">Nada.</div>'}</div></div>`).join('')}</div>
@@ -2768,26 +2879,51 @@ function tareasDelCiclo() {
 // ─── FACTURAS ─────────────────────────────────────────────────────────────
 // ─── COBROS (lo que cobra cada una por cuenta, su factura del mes y los pagos) ───
 // Los montos por cuenta los manda Pedro desde su Panel Contentive (config pago_<rol>; el servidor solo se los muestra a esa persona)
-function pagoDe(per) { let p = {}; try { p = JSON.parse(cfg('pago_' + S.rol, '{}')) || {}; } catch (e) {} const base = (p.meses && p.meses[per]) || p.cuentas || {}; return { moneda: p.moneda || 'ARS', items: Object.entries(base).filter(([, m]) => Number(m) > 0).map(([cid, m]) => ({ cliente_id: cid, nombre: cliN(cid), monto: Number(m) })) }; }
+const FACTURAN = ['paula', 'daniela'];
+function pagoCfg() { let p = {}; try { p = JSON.parse(cfg(S.rol === 'editor' ? 'pago_editor_' + S.cliente_id : 'pago_' + S.rol, '{}')) || {}; } catch (e) {} return p; }
+function pagoDe(per) { const p = pagoCfg(); const base = (p.meses && p.meses[per]) || p.cuentas || {}; const ex = ((p.extras || {})[per] || []).filter(x => Number(x.monto) > 0).map(x => ({ concepto: x.concepto || 'Adicional', monto: Math.round(Number(x.monto)), cliente_id: x.cliente_id || '', pieza_id: x.pieza_id || '' }));
+  return { moneda: p.moneda || 'ARS', items: Object.entries(base).filter(([, m]) => Number(m) > 0).map(([cid, m]) => ({ cliente_id: cid, nombre: cliN(cid), monto: Number(m) })), extras: ex }; }
 function detalleFac(f) { try { return JSON.parse(f.detalle || '{}') || {}; } catch (e) { return {}; } }
 function estadoFac(f) { return !f ? '<span class="pill warn">Falta cargar la factura</span>' : f.estado === 'pagada' ? `<span class="pill good">Pagada${f.fecha_pago ? ' el ' + h(fmtF(f.fecha_pago, { day: 'numeric', month: 'short' })) : ''} ✓</span>` : '<span class="pill">Enviada · esperando el pago</span>'; }
 VFN.facturas = function () {
+  if (!FACTURAN.includes(S.rol)) return cobrosSinFactura();
   const fs = sortBy(S.data.facturas, f => f.periodo || '', true); const y = String(new Date().getFullYear());
   const mA = mesActual(); const facA = fs.find(f => f.periodo === mA); const pg = pagoDe(mA); const totCuentas = pg.items.reduce((a, x) => a + x.monto, 0);
   const cobrado = fs.filter(f => f.estado === 'pagada' && (f.periodo || '').startsWith(y)).reduce((a, f) => a + Number(f.monto || 0), 0);
   const porCobrar = fs.filter(f => f.estado !== 'pagada').reduce((a, f) => a + Number(f.monto || 0), 0);
-  const dA = facA ? detalleFac(facA) : {}; const extrasA = dA.extras || [];
+  const dA = facA ? detalleFac(facA) : {}; const extrasA = facA ? (dA.extras || []) : pg.extras;
   const mes = `<div class="card cob">
     <div class="cobh"><div><div class="clb">${h(nombreMes(mA))}</div><h3>Lo que cobrás este mes</h3></div>${estadoFac(facA)}</div>
-    ${pg.items.length ? `<div class="cobl">${pg.items.map(x => `<div class="cobr"><span class="cdot" style="--cc:${cliColor(x.cliente_id)}"></span><span>${h(x.nombre)}</span><b class="num">${money(x.monto)}</b></div>`).join('')}${extrasA.map(x => `<div class="cobr ext"><span class="cdot" style="--cc:var(--lilac)"></span><span>Extra · ${h(x.concepto)}</span><b class="num">${money(x.monto)}</b></div>`).join('')}<div class="cobr tot"><span></span><span>Total${extrasA.length ? ' con extras' : ''}</span><b class="num">${money(facA ? facA.monto : totCuentas)}</b></div></div>` : '<div class="empty" style="padding:14px 0">Pedro todavía no cargó tus montos por cuenta. Cuando los cargue, aparecen acá solos.</div>'}
-    <div class="chips" style="margin-top:12px">${!facA && S.rol === 'paula' ? `<button class="btn pri sm" onclick="nuevaFactura('${mA}')">Cargar factura de ${h(nombreMes(mA).split(' ')[0].toLowerCase())}</button>` : ''}${facA && facA.archivo_url ? `<a class="btn sm" href="${h(facA.archivo_url)}" target="_blank" rel="noopener">Ver tu factura ↗</a>` : ''}${facA && facA.comprobante_url ? `<a class="btn sm" href="${h(facA.comprobante_url)}" target="_blank" rel="noopener">Ver comprobante de pago ↗</a>` : ''}${facA && facA.estado !== 'pagada' ? '<span class="mute" style="font-size:13px">Cuando Pedro te pague, acá aparece el comprobante y te llega el aviso.</span>' : ''}</div>
+    ${pg.items.length ? `<div class="cobl">${pg.items.map(x => `<div class="cobr"><span class="cdot" style="--cc:${cliColor(x.cliente_id)}"></span><span>${h(x.nombre)}</span><b class="num">${money(x.monto)}</b></div>`).join('')}${extrasA.map(x => `<div class="cobr ext"><span class="cdot" style="--cc:var(--lilac)"></span><span>Extra · ${h(x.concepto)}</span><b class="num">${money(x.monto)}</b></div>`).join('')}<div class="cobr tot"><span></span><span>Total${extrasA.length ? ' con extras' : ''}</span><b class="num">${money(facA ? facA.monto : totCuentas + extrasA.reduce((a, x) => a + Number(x.monto || 0), 0))}</b></div></div>` : '<div class="empty" style="padding:14px 0">Pedro todavía no cargó tus montos por cuenta. Cuando los cargue, aparecen acá solos.</div>'}
+    <div class="chips" style="margin-top:12px">${!facA && FACTURAN.includes(S.rol) ? `<button class="btn pri sm" onclick="nuevaFactura('${mA}')">Cargar factura de ${h(nombreMes(mA).split(' ')[0].toLowerCase())}</button>` : ''}${facA && facA.archivo_url ? `<a class="btn sm" href="${h(facA.archivo_url)}" target="_blank" rel="noopener">Ver tu factura ↗</a>` : ''}${facA && facA.comprobante_url ? `<a class="btn sm" href="${h(facA.comprobante_url)}" target="_blank" rel="noopener">Ver comprobante de pago ↗</a>` : ''}${facA && facA.estado !== 'pagada' ? '<span class="mute" style="font-size:13px">Cuando Pedro te pague, acá aparece el comprobante y te llega el aviso.</span>' : ''}</div>
   </div>`;
-  return `<div class="chips">${S.rol === 'paula' ? '<button class="btn sm" onclick="nuevaFactura()">+ Cargar factura de otro mes</button>' : ''}<a class="btn sm" href="https://drive.google.com/drive/folders/${cfg('drive_facturas')}" target="_blank" rel="noopener">Carpeta de facturas ↗</a></div>
+  return `<div class="chips">${FACTURAN.includes(S.rol) ? '<button class="btn sm" onclick="nuevaFactura()">+ Cargar factura de otro mes</button>' : ''}${S.rol === 'paula' && cfg('drive_facturas') ? `<a class="btn sm" href="https://drive.google.com/drive/folders/${h(cfg('drive_facturas'))}" target="_blank" rel="noopener">Carpeta de facturas ↗</a>` : ''}</div>
   <div class="grid g3" style="margin-top:14px"><div style="grid-column:span 2">${mes}</div><div class="cobk" style="display:flex;flex-direction:column;gap:14px"><div class="card kpi"><h3>Cobrado en ${y}</h3><div class="v num">${money(cobrado)}</div><div class="s">${plural(fs.filter(f => f.estado === 'pagada' && (f.periodo || '').startsWith(y)).length, 'factura pagada', 'facturas pagadas')}</div></div><div class="card kpi ${porCobrar ? 'hero' : ''}"><h3>Por cobrar</h3><div class="v num">${money(porCobrar)}</div><div class="s">${porCobrar ? plural(fs.filter(f => f.estado !== 'pagada').length, 'factura enviada', 'facturas enviadas') + ', sin pagar' : 'Todo cobrado'}</div></div></div></div>
   <div class="card" style="margin-top:14px"><h3>Historial</h3><div class="tw"><table><thead><tr><th>Mes</th><th>Detalle</th><th class="r">Total</th><th>Factura</th><th>Estado</th><th>Comprobante</th></tr></thead><tbody>
     ${fs.map(f => { const d = detalleFac(f); const det = [...(d.cuentas || []).map(x => (x.nombre || cliN(x.cliente_id)) + ' ' + money(x.monto)), ...(d.extras || []).map(x => 'Extra ' + x.concepto + ' ' + money(x.monto))].join(' · '); return `<tr><td><b>${h(f.periodo ? nombreMes(f.periodo) : '—')}</b></td><td><small class="mute">${h(det || f.nota_paula || '')}</small></td><td class="r num"><b>${money(f.monto)}</b> <small class="mute">${h(f.moneda || 'ARS')}</small></td><td>${f.archivo_url ? `<a href="${h(f.archivo_url)}" target="_blank" rel="noopener">Ver ↗</a>` : '<span class="mute">—</span>'}</td><td>${estadoFac(f)}</td><td>${f.comprobante_url ? `<a href="${h(f.comprobante_url)}" target="_blank" rel="noopener">Ver ↗</a>` : '<span class="mute">—</span>'}</td></tr>`; }).join('') || '<tr><td colspan="6" class="empty">Todavía no cargaste ninguna factura.</td></tr>'}
   </tbody></table></div></div>`;
 };
+function cobrosSinFactura() {
+  const fs = sortBy(S.data.facturas, f => f.periodo || '', true); const y = String(new Date().getFullYear()); const mA = mesActual();
+  const det = f => detalleFac(f); const tot = pg => pg.items.reduce((a, x) => a + x.monto, 0) + pg.extras.reduce((a, x) => a + x.monto, 0);
+  const estado = (f, per) => f ? (f.estado === 'pagada' ? `<span class="pill good">Pagado${f.fecha_pago ? ' el ' + h(fmtF(f.fecha_pago, { day: 'numeric', month: 'short' })) : ''} ✓</span>` : `<span class="pill warn">Pago parcial${f.fecha_pago ? ' · ' + h(fmtF(f.fecha_pago, { day: 'numeric', month: 'short' })) : ''}</span>`) : per < mA ? '<span class="pill warn">Pendiente de pago</span>' : '<span class="pill mute">En curso</span>';
+  const tarjeta = (per, titulo) => {
+    const f = fs.find(x => x.periodo === per); const pg = pagoDe(per); const d = f ? det(f) : null;
+    const items = d && (d.cuentas || []).length ? d.cuentas.map(x => ({ cliente_id: x.cliente_id, nombre: x.nombre || cliN(x.cliente_id), monto: Number(x.monto) || 0 })) : pg.items;
+    const ex = d && (d.extras || []).length ? d.extras : pg.extras; const total = f ? Number(f.monto) || 0 : tot(pg);
+    return `<div class="card cob"><div class="cobh"><div><div class="clb">${h(nombreMes(per))}</div><h3>${h(titulo)}</h3></div>${estado(f, per)}</div>
+      ${items.length || ex.length ? `<div class="cobl">${items.map(x => `<div class="cobr"><span class="cdot" style="--cc:${cliColor(x.cliente_id)}"></span><span>${h(x.nombre)}</span><b class="num">${money(x.monto)}</b></div>`).join('')}${ex.map(x => `<div class="cobr ext"><span class="cdot" style="--cc:var(--lilac)"></span><span>Adicional · ${h(x.concepto)}</span><b class="num">${money(x.monto)}</b></div>`).join('')}<div class="cobr tot"><span></span><span>${f && f.estado === 'pagada' ? 'Te pagaron' : 'Total del mes'}</span><b class="num">${money(total)}</b></div></div>` : '<div class="empty" style="padding:14px 0">Pedro todavía no cargó tus montos. Cuando los cargue, aparecen acá solos.</div>'}
+      <div class="chips" style="margin-top:12px">${f && f.comprobante_url ? `<a class="btn sm pri" href="${h(f.comprobante_url)}" target="_blank" rel="noopener">Ver comprobante de pago ↗</a>` : `<span class="mute" style="font-size:13px">${f ? 'Pedro registró el pago sin comprobante adjunto.' : 'Cuando Pedro te pague, acá aparece el comprobante y te llega el aviso.'}</span>`}</div></div>`;
+  };
+  const mP = mesSig(mA, -1); const fP = fs.find(f => f.periodo === mP); const pgP = pagoDe(mP);
+  const cobrado = fs.filter(f => (f.periodo || '').startsWith(y)).reduce((a, f) => a + Number(f.monto || 0), 0);
+  return `<div class="banner info" style="margin-bottom:14px">No tenés que hacer factura: Pedro registra el pago y te deja el comprobante acá. Te llega un aviso cada vez que te paga.</div>
+  <div class="grid g3"><div style="grid-column:span 2;display:flex;flex-direction:column;gap:14px">${tarjeta(mA, 'Lo que cobrás este mes')}${!fP && (pgP.items.length || pgP.extras.length) ? tarjeta(mP, 'Mes anterior') : ''}</div>
+  <div class="cobk" style="display:flex;flex-direction:column;gap:14px"><div class="card kpi"><h3>Cobrado en ${y}</h3><div class="v num">${money(cobrado)}</div><div class="s">${plural(fs.filter(f => (f.periodo || '').startsWith(y)).length, 'pago', 'pagos')}</div></div><div class="card kpi hero"><h3>Este mes</h3><div class="v num">${money(tot(pagoDe(mA)))}</div><div class="s">${plural(pagoDe(mA).items.length, 'cuenta')}${pagoDe(mA).extras.length ? ' + ' + plural(pagoDe(mA).extras.length, 'adicional', 'adicionales') : ''}</div></div></div></div>
+  <div class="card" style="margin-top:14px"><h3>Historial de pagos</h3><div class="tw"><table><thead><tr><th>Mes</th><th>Detalle</th><th class="r">Total</th><th>Estado</th><th>Comprobante</th></tr></thead><tbody>
+    ${fs.map(f => { const d = det(f); const dt = [...(d.cuentas || []).map(x => (x.nombre || cliN(x.cliente_id)) + ' ' + money(x.monto)), ...(d.extras || []).map(x => 'Adicional ' + x.concepto + ' ' + money(x.monto))].join(' · '); return `<tr><td><b>${h(f.periodo ? nombreMes(f.periodo) : '—')}</b></td><td><small class="mute">${h(dt)}</small></td><td class="r num"><b>${money(f.monto)}</b> <small class="mute">${h(f.moneda || 'ARS')}</small></td><td>${estado(f, f.periodo)}</td><td>${f.comprobante_url ? `<a href="${h(f.comprobante_url)}" target="_blank" rel="noopener">Ver ↗</a>` : '<span class="mute">—</span>'}</td></tr>`; }).join('') || '<tr><td colspan="5" class="empty">Todavía no hay pagos registrados.</td></tr>'}
+  </tbody></table></div></div>`;
+}
 function nuevaFactura(perIni) {
   const per0 = perIni || (S.data.facturas.find(f => f.periodo === mesActual()) ? mesSig(mesActual(), 1) : mesActual());
   const ov = modal(`<h2>Cargar factura<button class="x" data-x>×</button></h2>
@@ -2809,7 +2945,8 @@ function nuevaFactura(perIni) {
     const bi = ov.querySelector('[name=base]'); if (bi) bi.oninput = () => { cuentas = num(bi.value) ? [{ cliente_id: '', nombre: 'Cuentas del mes', monto: num(bi.value) }] : []; pinta(); };
     pinta(); };
   const addEx = () => { const r = document.createElement('div'); r.className = 'fr fcx'; r.innerHTML = `<label class="f"><span>Concepto</span><input class="in" data-c placeholder="Ej: cobertura evento Donna"></label><label class="f"><span>Monto</span><input class="in" data-m inputmode="numeric" placeholder="0"></label><button class="btn xs ghost" type="button" title="Quitar">×</button>`; r.querySelector('button').onclick = () => { r.remove(); pinta(); }; r.querySelector('[data-m]').oninput = pinta; exBox.appendChild(r); r.querySelector('[data-c]').focus(); };
-  ov.querySelector('#fcAdd').onclick = addEx; ov.querySelector('[name=periodo]').onchange = pintaCuentas; pintaCuentas();
+  ov.querySelector('#fcAdd').onclick = addEx; const preEx = per => { $$('.fcx', exBox).forEach(r => r.remove()); pagoDe(per).extras.forEach(x => { addEx(); const r = $$('.fcx', exBox).pop(); r.querySelector('[data-c]').value = x.concepto; r.querySelector('[data-m]').value = x.monto; }); };
+  ov.querySelector('[name=periodo]').onchange = () => { pintaCuentas(); preEx(fv(ov, 'periodo')); }; pintaCuentas(); preEx(per0); pinta(); ov.querySelector('[name=fecha_emision]').focus();
   ov.querySelector('[data-ok]').onclick = async () => {
     const btn = ov.querySelector('[data-ok]'); const file = ov.querySelector('[name=file]').files[0];
     const extras = $$('.fcx', exBox).map(r => ({ concepto: r.querySelector('[data-c]').value.trim(), monto: num(r.querySelector('[data-m]').value) })).filter(x => x.monto > 0);
@@ -2819,7 +2956,7 @@ function nuevaFactura(perIni) {
     const nota = fv(ov, 'nota_paula') + (extras.length ? (fv(ov, 'nota_paula') ? '\n' : '') + 'Extras: ' + extras.map(x => x.concepto + ' ' + money(x.monto)).join(', ') : '');
     const row = { id: uid('f'), periodo: per, monto: String(tot), moneda: pagoDe(per).moneda, fecha_emision: fv(ov, 'fecha_emision'), nota_paula: nota, estado: 'enviada', detalle: JSON.stringify({ cuentas: cuentas.map(x => ({ cliente_id: x.cliente_id, nombre: x.nombre, monto: x.monto })), extras }) };
     btn.disabled = true; btn.textContent = 'Subiendo…';
-    try { const j = await api.post({ action: 'factura', row, name: `Factura Paula ${row.periodo}.${file.name.split('.').pop()}`, mime: file.type, base64: await leerArchivo(file) }); row.archivo_url = j.file ? j.file.url : ''; row.avisado = j.avisado; S.data.facturas.push(row); toast('Factura enviada. Pedro ya tiene el aviso ✓'); cerrar(ov); render(); }
+    try { const j = await api.post({ action: 'factura', row, name: `Factura ${S.nombre || NOMBRES[S.rol]} ${row.periodo}.${file.name.split('.').pop()}`, mime: file.type, base64: await leerArchivo(file) }); row.archivo_url = j.file ? j.file.url : ''; row.avisado = j.avisado; S.data.facturas.push(row); toast('Factura enviada. Pedro ya tiene el aviso ✓'); cerrar(ov); render(); }
     catch (e) { toast('No se pudo subir: ' + e.message, 'err'); btn.disabled = false; btn.textContent = 'Enviar a Pedro'; }
   };
 }
@@ -2848,20 +2985,148 @@ function editarFactura(id) {
 VFN.bandeja = function () {
   const mias = sortBy(bandejaDaniela(), p => p.fecha_publica || '9');
   const entregadas = sortBy(S.data.piezas.filter(p => S.data.archivos.some(a => a.pieza_id === p.id && a.por === 'daniela')), p => p.updated || '', true).slice(0, 15);
-  return `<div class="hh">Hola, <em>Daniela</em>. Tenés <em>${mias.length}</em> piezas para diseñar.</div>
+  const nAd = mias.filter(p => p.adicional || !p.cliente_id).length;
+  return `<div class="hh">Hola, <em>Daniela</em>. Tenés <em>${mias.length}</em> piezas para diseñar${nAd ? `, <em>${nAd}</em> son adicionales o proyectos aparte (están también en <a href="#proyectos">Proyectos de diseño</a>)` : ''}.</div>
   <div class="banner info">Cómo funciona: abrís la pieza, leés el brief y las reglas del cliente, y cuando el diseño está listo tocás <b>Subir archivo → Diseño</b>. Lo de redes pasa a revisión de Paula; lo de Mercado Libre o tienda pasa directo a Pedro. No hace falta que avises por WhatsApp: el aviso sale solo.</div>
-  <div class="grid g21"><div class="card"><h3>Para diseñar <span class="pill acc sp">${mias.length}</span></h3><div class="list">${mias.map(p => `<div class="row click" onclick="editarPieza('${p.id}')"><span class="d" style="background:${cliColor(p.cliente_id)}22"><small>${h(fmtF(p.fecha_publica, { weekday: 'short' }) || '—')}</small>${p.fecha_publica ? p.fecha_publica.slice(8) + '/' + p.fecha_publica.slice(5, 7) : 'sin fecha'}</span><div class="t"><b>${h(p.titulo)}</b><small>${h(cliN(p.cliente_id))} · ${h(TIPOS[p.tipo] || '')} · ${h(AREAS[p.area || 'redes'])}${p.notas ? ' · ' + h(p.notas.slice(0, 60)) : ''}</small></div><div class="bt"><button class="btn xs pri" onclick="event.stopPropagation();editarPieza('${p.id}')">Abrir</button></div></div>`).join('') || '<div class="empty">Nada pendiente. 🙌</div>'}</div></div>
+  <div class="grid g21"><div class="card"><h3>Para diseñar <span class="pill acc sp">${mias.length}</span></h3><div class="list">${mias.map(p => `<div class="row click" onclick="editarPieza('${p.id}')"><span class="d" style="background:${cliColor(p.cliente_id)}22"><small>${h(fmtF(p.fecha_publica, { weekday: 'short' }) || '—')}</small>${p.fecha_publica ? p.fecha_publica.slice(8) + '/' + p.fecha_publica.slice(5, 7) : 'sin fecha'}</span><div class="t"><b>${h(p.titulo)}${p.adicional || !p.cliente_id ? ` <span class="pill lilac">${p.cliente_id ? 'Adicional' : 'Proyecto aparte'}</span>` : ''}</b><small>${h(cliNP(p.cliente_id))} · ${h(TIPOS[p.tipo] || '')} · ${h(AREAS[p.area || 'redes'])}${p.adicional ? ' · lo pidió ' + h(ADIC_POR[p.adicional] || 'Pedro') : ''}${p.entrega ? ' · para el ' + h(fmtF(p.entrega)) : ''}${p.notas ? ' · ' + h(p.notas.slice(0, 60)) : ''}</small></div><div class="bt"><button class="btn xs pri" onclick="event.stopPropagation();editarPieza('${p.id}')">Abrir</button></div></div>`).join('') || '<div class="empty">Nada pendiente. 🙌</div>'}</div></div>
   <div><div class="card"><h3>Reglas rápidas por cliente</h3>${clientesActivos().map(c => `<p style="margin:0 0 10px;font-size:13.5px"><b><span class="cdot" style="--cc:${h(c.color)}"></span>${h(c.nombre)}</b><br><span class="mute">${h(c.no_decir || 'Sin reglas cargadas')}${c.canva ? ` · <a href="${h(c.canva)}" target="_blank">Canva</a>` : ''}${c.drive ? ` · <a href="${h(c.drive)}" target="_blank">Drive</a>` : ''}</span></p>`).join('')}</div>
   <div class="card" style="margin-top:14px"><h3>Entregadas</h3><div class="list">${entregadas.map(p => `<div class="row click" onclick="editarPieza('${p.id}')"><div class="t"><b>${h(p.titulo)}</b><small>${h(cliN(p.cliente_id))} · ${h((EST[p.estado] || {}).n)}</small></div></div>`).join('') || '<div class="empty">Todavía nada.</div>'}</div></div></div></div>`;
 };
+
+// ─── PROYECTOS DE DISEÑO Y ADICIONALES ─────────────────────────────────────
+// Adicional = diseño fuera del plan del mes, pedido por Pedro (desde su panel) o por Victoria. Sin cuenta = proyecto aparte.
+const ADIC_POR = { pedro: 'Pedro', victoria: 'Victoria', paula: 'Paula' };
+const DIS_FIN = ['aprobado', 'programado', 'publicado', 'medido'];
+function cliNP(id) { return id ? cliN(id) : 'Proyecto aparte'; }
+function extraDe(pid) { const p = pagoCfg(); for (const arr of Object.values(p.extras || {})) { const x = (arr || []).find(e => e.pieza_id === pid); if (x) return Number(x.monto) || 0; } return 0; }
+function estDis(p) { const e = p.estado; if (DIS_FIN.includes(e)) return ['Aprobado ✓', 'good']; if (e === 'cliente') return ['Con el cliente', 'lilac']; if (['revision_paula', 'revision_pedro'].includes(e)) return [e === 'revision_paula' ? 'Revisa Paula' : 'Revisa Pedro', 'lilac']; if (p.cambios_abiertos === '1') return ['Con cambios', 'bad']; return ['Para diseñar', 'acc']; }
+function filaDis(p) {
+  const [t, c] = estDis(p); const m = S.rol === 'daniela' ? extraDe(p.id) : 0; const f = p.entrega || p.fecha_publica || '';
+  return `<div class="row click" onclick="editarPieza('${p.id}')"><span class="d" style="background:${cliColor(p.cliente_id)}22"><small>${h(f ? fmtF(f, { weekday: 'short' }) : '')}</small>${f ? f.slice(8) + '/' + f.slice(5, 7) : 'sin fecha'}</span><div class="t"><b>${h(p.titulo)}</b><small>${h(TIPOS[p.tipo] || '')} · ${h(AREAS[p.area || 'redes'])}${p.adicional ? ' · lo pidió ' + h(ADIC_POR[p.adicional] || 'Pedro') : ''}${p.notas ? ' · ' + h(p.notas.slice(0, 70)) : ''}</small></div>${m ? `<span class="num mute" style="font-size:13px;margin-right:6px">${money(m)}</span>` : ''}<span class="pill ${c}">${h(t)}</span></div>`;
+}
+VFN.proyectos = function () {
+  const vic = S.rol === 'victoria';
+  const xs = S.data.piezas.filter(p => vic ? p.adicional && p.cliente_id : p.adicional || (!p.cliente_id && (p.responsable === 'daniela' || DISENO.includes(p.tipo))));
+  const abiertos = xs.filter(p => !DIS_FIN.includes(p.estado)); const hechos = sortBy(xs.filter(p => DIS_FIN.includes(p.estado)), p => p.updated || '', true).slice(0, 20);
+  const aparte = sortBy(abiertos.filter(p => !p.cliente_id), p => p.entrega || '9'); const porCli = {}; abiertos.filter(p => p.cliente_id).forEach(p => (porCli[p.cliente_id] = porCli[p.cliente_id] || []).push(p));
+  const nCli = Object.values(porCli).reduce((a, x) => a + x.length, 0);
+  const cuentas = Object.entries(porCli).sort((a, b) => cliN(a[0]).localeCompare(cliN(b[0]))).map(([cid, arr]) => `<div class="clb" style="margin:12px 0 4px"><span class="cdot" style="--cc:${h(cliColor(cid))}"></span>${h(cliN(cid))} <span class="mute" style="text-transform:none;letter-spacing:0;font-weight:500">· ${arr.length}</span></div><div class="list">${sortBy(arr, p => p.entrega || p.fecha_publica || '9').map(filaDis).join('')}</div>`).join('');
+  const info = vic ? 'Cuando necesitás una historia, un posteo o una pieza extra para una cuenta, pedíselo a Daniela desde acá: le llega el aviso con tu brief y, cuando lo sube, te avisamos a vos y a Paula.'
+    : 'Acá van los diseños que no son del plan del mes: los <b>adicionales</b> para una cuenta (historias, posteos extra, artes de Mercado Libre) y los <b>proyectos aparte</b>. Se suben igual que cualquier pieza: abrís, leés el brief y tocás <b>Subir diseño</b>. Si Pedro le puso un monto, se suma solo a tu factura del mes como adicional.';
+  return `${es('victoria', 'paula') ? '<div class="chips"><button class="btn pri sm" onclick="pedirDiseno()">+ Pedir diseño a Daniela</button></div>' : ''}
+    <div class="banner info" style="margin-bottom:14px">${info}</div>
+    <div class="grid ${vic ? '' : 'g2'}">${vic ? '' : `<div class="card"><h3>Proyectos aparte <span class="pill mute sp">${aparte.length}</span></h3><div class="list">${aparte.map(filaDis).join('') || '<div class="empty">No hay proyectos aparte abiertos.</div>'}</div></div>`}
+    <div class="card"><h3>${vic ? 'Lo que le pediste a Daniela' : 'Adicionales por cuenta'} <span class="pill mute sp">${nCli}</span></h3>${cuentas || `<div class="empty">${vic ? 'No hay pedidos abiertos.' : 'No hay adicionales abiertos.'}</div>`}</div></div>
+    <div class="card" style="margin-top:14px"><h3>Terminados</h3><div class="list">${hechos.map(filaDis).join('') || '<div class="empty">Todavía nada.</div>'}</div></div>`;
+};
+function pedidosDaniela() {
+  const xs = sortBy(S.data.piezas.filter(p => p.adicional === 'victoria' && !DIS_FIN.includes(p.estado)), p => p.entrega || '9');
+  return `<section class="blk"><h3 class="bt">🎨 Pedidos a Daniela <small>${xs.length ? xs.length + ' abiertos' : 'historias o posteos extra'}</small><button class="btn xs sp" onclick="pedirDiseno()">+ Pedir</button></h3>${xs.length ? `<div class="list">${xs.slice(0, 6).map(filaDis).join('')}</div>${xs.length > 6 ? '<div class="empty" style="padding:6px"><a href="#proyectos">Ver todos</a></div>' : ''}` : '<div class="empty" style="padding:8px 0">Si necesitás una historia o un posteo extra para una cuenta, pedíselo desde acá.</div>'}</section>`;
+}
+function pedirDiseno(pre) {
+  pre = pre || {}; const cid0 = pre.cliente_id || (S.cliente && S.cliente !== 'all' ? S.cliente : (clientesActivos()[0] || {}).id);
+  const TP = { historia: 'Historia', post: 'Posteo', carrusel: 'Carrusel', banner: 'Banner', otro: 'Otra pieza' };
+  const ov = modal(`<h2>Pedir diseño a Daniela<button class="x" data-x>×</button></h2><p class="mute" style="margin:-4px 0 12px;font-size:13.5px">Le llega el aviso con tu brief. Cuando lo sube, pasa a revisión de Paula y te avisamos.</p>
+    <div class="fr">${F('Cuenta', SEL('cliente_id', selCliOpts(), cid0))}${F('Qué es', SEL('tipo', TP, pre.tipo || 'historia'))}</div>
+    <div class="fr one">${F('Título', I('titulo', pre.titulo || '', 'text', 'autofocus placeholder="Ej: Historia promo fin de semana"'))}</div>
+    <div class="fr">${F('Para cuándo lo necesitás', I('entrega', pre.entrega || sumD(hoy(), 2), 'date'))}${F('Sale el (si ya sabés)', I('fecha_publica', pre.fecha_publica || '', 'date'))}</div>
+    <div class="fr one">${F('Brief: qué tiene que decir y mostrar', T('notas', pre.notas || '', 5))}</div>
+    <div class="fr one">${F('Referencia o material (link, opcional)', I('ref', '', 'url', 'placeholder="https://"'))}</div>
+    <div class="ft"><button class="btn ghost" data-x>Cancelar</button><button class="btn pri" data-ok>Pedírselo a Daniela</button></div>`, { sm: true });
+  $$('[data-x]', ov).forEach(b => b.onclick = () => cerrar(ov));
+  ov.querySelector('[data-ok]').onclick = () => {
+    const titulo = fv(ov, 'titulo'), notas = fv(ov, 'notas'), ref = fv(ov, 'ref'), ent = fv(ov, 'entrega'), fp = fv(ov, 'fecha_publica');
+    if (!titulo) return toast('Poné un título', 'err'); if (!notas) return toast('Escribí el brief: qué tiene que decir y mostrar', 'err');
+    const row = { cliente_id: fv(ov, 'cliente_id'), mes: (fp || ent || hoy()).slice(0, 7), titulo, tipo: fv(ov, 'tipo'), area: 'redes', redes: 'ig', estado: 'produccion', responsable: 'daniela', adicional: S.rol, entrega: ent, fecha_publica: fp, notas: notas + (ref ? '\nReferencia: ' + ref : '') };
+    save('piezas', row, true); cerrar(ov); render(); toast('Listo ✓ Le llegó a Daniela');
+  };
+}
+
+// ─── GUION POR BLOQUES ─────────────────────────────────────────────────────
+// Victoria escribe por partes (tapa, idea, ficha, escenas, placas, copy) y ve al lado cómo queda en la propuesta.
+// Se guarda en el mismo formato de texto de siempre: no cambia lo que escribe, solo lo ordena.
+const GB_CAMPOS = [['idea', 'IDEA', 'Idea', 'En una línea: de qué se trata'], ['deque', 'DE QUÉ VA', 'De qué va', 'El tema y lo que tiene que quedar claro'], ['tapa', 'TAPA', 'Tapa', 'El texto grande de la portada'], ['quien', 'QUIÉN', 'Quién', 'Quién aparece'], ['donde', 'DÓNDE', 'Dónde', 'Lugar'], ['producto', 'PRODUCTO', 'Producto', ''], ['utileria', 'UTILERÍA', 'Utilería', ''], ['duracion', 'DURACIÓN', 'Duración', 'Ej: 30 a 45 s'], ['ref', 'REFERENCIA', 'Referencia', 'Link de un video de referencia']];
+const GB_ALIAS = { 'TEXTO DE PORTADA': 'tapa', PERSONAJES: 'quien', PROTAGONISTA: 'quien', PROTAGONISTAS: 'quien', PERSONAS: 'quien', LUGAR: 'donde', PRODUCTOS: 'producto', 'PRODUCTOS TECNOTIPS': 'producto', 'LINK REFERENCIA': 'ref', 'LINK DE REFERENCIA': 'ref' };
+const GB_TIPO = { di: 'Dice', ac: 'Acción / toma', ts: 'Texto en pantalla', nt: 'Nota' };
+function gbLeerTexto(txt) {
+  const g = partirGuion(txt); const B = { c: {}, otros: [], placas: [], escenas: [], libre: g.libre.join('\n') };
+  const porK = Object.fromEntries(GB_CAMPOS.map(([k, L]) => [L, k]));
+  g.campos.forEach(([K, v]) => { const k = porK[K] || GB_ALIAS[K]; if (k && !(k in B.c)) B.c[k] = v; else if (/^PLACA \d+/.test(K)) B.placas.push(v); else B.otros.push([K, v]); });
+  g.escenas.forEach(e => B.escenas.push({ tit: e.tit || '', items: e.items.map(([lab, t]) => { const k = tipoItem(lab); return k === 'ts' ? { k: 'ts', t } : k === 'ac' ? { k: 'ac', t, lab: lab || '' } : k === 'nt' || k === 'ojo' ? { k: 'nt', t, lab } : { k: 'di', q: /^DI[AÁ]LOGO$/i.test(lab) ? '' : lab, t }; }) }));
+  return B;
+}
+function gbTexto(B) {
+  const L = []; const v = x => String(x || '').trim();
+  if (v(B.libre)) L.push(v(B.libre), '');
+  GB_CAMPOS.forEach(([k, K]) => { if (v(B.c[k])) L.push(K + ': ' + v(B.c[k])); });
+  B.otros.forEach(([K, x]) => { if (v(x)) L.push(K + ': ' + v(x)); });
+  B.placas.forEach((x, i) => { if (v(x)) L.push('PLACA ' + (i + 1) + ': ' + v(x)); });
+  const es = B.escenas.filter(e => e.items.some(it => v(it.t)));
+  if (es.length) { L.push('', 'GUION:'); es.forEach((e, i) => { L.push('ESCENA ' + (i + 1) + (v(e.tit) ? ' – ' + v(e.tit) : '')); e.items.filter(it => v(it.t)).forEach(it => {
+    const lab = it.k === 'ts' ? 'TEXTO EN PANTALLA' : it.k === 'ac' ? (it.lab && esRotulo(it.lab) && tipoItem(it.lab) === 'ac' ? it.lab.toUpperCase() : 'ACCIÓN') : it.k === 'nt' ? (it.lab && esRotulo(it.lab) && ['nt', 'ojo'].includes(tipoItem(it.lab)) ? it.lab.toUpperCase() : 'NOTA') : (v(it.q) ? v(it.q).toUpperCase() : 'DIÁLOGO');
+    L.push(lab + ': ' + v(it.t)); }); L.push(''); }); }
+  return L.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+function armarGuion(ovP) {
+  const tipo = fv(ovP, 'tipo') || 'reel'; const txt = ovP.querySelector('[name=guion]').value; const B = gbLeerTexto(txt);
+  if (!txt.trim()) { if (['carrusel', 'post'].includes(tipo)) B.placas = ['', '', '', '']; else B.escenas = ['Gancho', 'Desarrollo', 'Cierre'].map(t => ({ tit: t, items: [{ k: 'di', q: '', t: '' }] })); }
+  const ov = modal(`<h2>Armar el guion por bloques <span class="pill mute">${h(fv(ovP, 'titulo') || TIPOS[tipo] || '')}</span><button class="x" data-x>×</button></h2>
+    <p class="mute" style="margin:-4px 0 12px;font-size:13.5px">Completá lo que necesites; lo vacío no aparece. A la derecha ves cómo queda en la propuesta. Tu texto no se cambia: solo se ordena.</p>
+    <div class="gb"><div class="gbf">
+      <div class="gbc">${GB_CAMPOS.map(([k, , l, ph]) => `<label class="f"><span>${h(l)}</span><textarea class="in" rows="1" data-c="${k}" placeholder="${h(ph)}">${h(B.c[k] || '')}</textarea></label>`).join('')}</div>
+      ${B.otros.length ? `<div class="gbs"><div class="clb">Otros datos del guion</div>${B.otros.map(([K, x], i) => `<label class="f"><span>${h(K.charAt(0) + K.slice(1).toLowerCase())}</span><textarea class="in" rows="2" data-o="${i}">${h(x)}</textarea></label>`).join('')}</div>` : ''}
+      <div class="gbs"><div class="clb">Escenas <span class="mute" style="text-transform:none;letter-spacing:0;font-weight:500">· lo que se dice y lo que se ve, en orden</span></div><div id="gbEs"></div><button class="btn xs" type="button" data-adde>+ Escena</button></div>
+      <div class="gbs"><div class="clb">Placas <span class="mute" style="text-transform:none;letter-spacing:0;font-weight:500">· para carruseles</span></div><div id="gbPl"></div><button class="btn xs" type="button" data-addp>+ Placa</button></div>
+      <label class="f"><span>Notas sueltas (van arriba del guion)</span><textarea class="in" rows="2" data-libre>${h(B.libre)}</textarea></label>
+      <label class="f"><span>Copy (el texto que se publica)</span><textarea class="in" rows="4" data-copy>${h(ovP.querySelector('[name=copy]').value)}</textarea></label>
+      <label class="f"><span>Hashtags</span><input class="in" data-ht value="${h(ovP.querySelector('[name=hashtags]').value)}"></label>
+    </div><div class="gbp"><div id="gbPrev"></div></div></div>
+    <div class="ft"><button class="btn ghost" data-x>Cancelar</button><button class="btn pri" data-ok>Usar este guion</button></div>`, { lg: true });
+  $$('[data-x]', ov).forEach(b => b.onclick = () => cerrar(ov));
+  const leer = () => {
+    $$('[data-c]', ov).forEach(e => { B.c[e.dataset.c] = e.value; }); $$('[data-o]', ov).forEach(e => { B.otros[+e.dataset.o][1] = e.value; });
+    B.libre = ov.querySelector('[data-libre]').value; B.placas = $$('[data-pl]', ov).map(e => e.value);
+    B.escenas = $$('.gbe', ov).map(eb => ({ tit: eb.querySelector('[data-et]').value, items: $$('.gbi', eb).map(r => { const k = r.querySelector('[data-k]').value; const q = r.querySelector('[data-q]'); return { k, q: q ? q.value : '', t: r.querySelector('[data-t]').value, lab: r.dataset.lab || '' }; }) }));
+  };
+  const item = it => `<div class="gbi ${it.k === 'di' ? '' : 'sinq'}" data-lab="${h(it.lab || '')}"><select class="in" data-k>${Object.entries(GB_TIPO).map(([k, l]) => `<option value="${k}" ${k === it.k ? 'selected' : ''}>${l}</option>`).join('')}</select>${it.k === 'di' ? `<input class="in" data-q placeholder="Quién" value="${h(it.q || '')}">` : ''}<textarea class="in" rows="1" data-t placeholder="${it.k === 'di' ? 'Lo que dice, tal cual' : it.k === 'ts' ? 'El texto que aparece' : it.k === 'ac' ? 'Qué se ve o cómo se graba' : 'Indicación'}">${h(it.t || '')}</textarea><button class="btn xs ghost" type="button" data-qi title="Quitar línea">×</button></div>`;
+  const pintar = () => {
+    ov.querySelector('#gbEs').innerHTML = B.escenas.map((e, i) => `<div class="gbe" data-i="${i}"><div class="gbh"><b>${i + 1}</b><input class="in" data-et placeholder="Título de la escena (opcional)" value="${h(e.tit)}"><button class="btn xs ghost" type="button" data-up title="Subir">↑</button><button class="btn xs ghost" type="button" data-dn title="Bajar">↓</button><button class="btn xs ghost" type="button" data-qe title="Quitar escena">×</button></div>${e.items.map(item).join('')}<button class="btn xs ghost" type="button" data-addi>+ Línea</button></div>`).join('') || '<div class="empty" style="padding:6px 0">Sin escenas.</div>';
+    ov.querySelector('#gbPl').innerHTML = B.placas.map((x, i) => `<div class="gbi sinq" style="grid-template-columns:70px minmax(0,1fr) auto"><span class="mute" style="padding-top:9px">Placa ${i + 1}</span><textarea class="in" rows="2" data-pl>${h(x)}</textarea><button class="btn xs ghost" type="button" data-qp="${i}">×</button></div>`).join('') || '<div class="empty" style="padding:6px 0">Sin placas.</div>';
+    prev();
+  };
+  const prev = () => { const p = { id: 'gbprev', titulo: fv(ovP, 'titulo') || 'Vista previa', tipo, redes: '', guion: gbTexto(B), copy: ov.querySelector('[data-copy]').value, hashtags: ov.querySelector('[data-ht]').value };
+    ov.querySelector('#gbPrev').innerHTML = `<div class="paper">${artProp(p, 'print')}</div>`; };
+  let tPrev = 0, tocado = false;
+  ov.addEventListener('input', () => { tocado = true; clearTimeout(tPrev); tPrev = setTimeout(() => { leer(); prev(); }, 180); });
+  ov.addEventListener('change', e => { tocado = true; if (e.target.matches('[data-k]')) { leer(); pintar(); } });
+  ov.addEventListener('click', e => {
+    const t = e.target; const eb = t.closest('.gbe'); const i = eb ? +eb.dataset.i : -1; if (t.matches('[data-adde],[data-addp],[data-qp],[data-addi],[data-qe],[data-up],[data-dn],[data-qi]')) tocado = true;
+    if (t.matches('[data-adde]')) { leer(); B.escenas.push({ tit: '', items: [{ k: 'di', q: '', t: '' }] }); pintar(); }
+    else if (t.matches('[data-addp]')) { leer(); B.placas.push(''); pintar(); }
+    else if (t.matches('[data-qp]')) { leer(); B.placas.splice(+t.dataset.qp, 1); pintar(); }
+    else if (t.matches('[data-addi]')) { leer(); B.escenas[i].items.push({ k: 'di', q: '', t: '' }); pintar(); }
+    else if (t.matches('[data-qe]')) { leer(); B.escenas.splice(i, 1); pintar(); }
+    else if (t.matches('[data-up]') && i > 0) { leer(); B.escenas.splice(i - 1, 0, B.escenas.splice(i, 1)[0]); pintar(); }
+    else if (t.matches('[data-dn]') && i < B.escenas.length - 1) { leer(); B.escenas.splice(i + 1, 0, B.escenas.splice(i, 1)[0]); pintar(); }
+    else if (t.matches('[data-qi]')) { leer(); const r = t.closest('.gbi'); const j = $$('.gbi', eb).indexOf(r); B.escenas[i].items.splice(j, 1); pintar(); }
+  });
+  ov.querySelector('[data-ok]').onclick = () => {
+    if (!tocado) { cerrar(ov); return; } // sin cambios: el guion queda tal cual estaba
+    leer(); const nuevo = gbTexto(B);
+    ovP.querySelector('[name=guion]').value = nuevo; ovP.querySelector('[name=copy]').value = ov.querySelector('[data-copy]').value; ovP.querySelector('[name=hashtags]').value = ov.querySelector('[data-ht]').value;
+    ovP._dirty = true; const d = ovP.querySelector('[name=guion]').closest('details'); if (d) d.open = true;
+    cerrar(ov); toast('Guion armado ✓ Tocá Guardar en la pieza');
+  };
+  pintar();
+}
 
 // ─── PROPUESTA DEL MES ─────────────────────────────────────────────────────
 // Victoria la arma → Paula la revisa y la manda → el cliente aprueba o pide cambios en su panel.
 // El cliente ve todo menos las fechas (eso va en el plan final que manda Pedro).
 const PLAN_EST = { borrador: 'Borrador de Victoria', paula: 'Con Paula', cliente: 'Con el cliente', cambios: 'Pidió cambios', ok: 'Aprobada' };
 const PLAN_EST_CLI = { cliente: 'Para revisar', cambios: 'Pediste un cambio', ok: 'Aprobada ✓' };
-const TIPOS_SG = { reel: 'reel', carrusel: 'carrusel', video_ia: 'video con IA', video_cliente: 'video del cliente', post: 'post', youtube: 'video de YouTube', banner: 'banner de tienda', ml: 'arte de Mercado Libre', otro: 'otra pieza' };
-const TIPOS_PL = { reel: 'reels', carrusel: 'carruseles', video_ia: 'videos con IA', video_cliente: 'videos del cliente', post: 'posts', youtube: 'videos de YouTube', banner: 'banners de tienda', ml: 'artes de Mercado Libre', otro: 'otras piezas' };
+const TIPOS_SG = { historia: 'historia', reel: 'reel', carrusel: 'carrusel', video_ia: 'video con IA', video_cliente: 'video del cliente', post: 'post', youtube: 'video de YouTube', banner: 'banner de tienda', ml: 'arte de Mercado Libre', otro: 'otra pieza' };
+const TIPOS_PL = { historia: 'historias', reel: 'reels', carrusel: 'carruseles', video_ia: 'videos con IA', video_cliente: 'videos del cliente', post: 'posts', youtube: 'videos de YouTube', banner: 'banners de tienda', ml: 'artes de Mercado Libre', otro: 'otras piezas' };
 const HTIPO = { diseno: 'Diseño', grabada: 'Grabada', repost: 'Repost', encuesta: 'Encuesta' };
 const PROP_GR = [
   ['vid', 'Reels y videos', p => ['reel', 'video_ia', 'youtube'].includes(p.tipo)],
@@ -2874,7 +3139,7 @@ function escrita(p) { return !!String(p.guion || p.copy || '').trim(); }
 function mesCorto(m) { return nombreMes(m).split(' ')[0].toLowerCase(); }
 function numTit(p) { const m = String(p.titulo || '').match(/^\s*([A-Za-z]?\d{1,3})\s*·\s*(.+)$/); return m ? [m[1], m[2]] : ['', p.titulo || '']; }
 // Los videos que manda el cliente varían cada mes: no entran en la propuesta ni en el plan que entregamos
-function piezasProp(cid, mes) { return sortBy(S.data.piezas.filter(p => p.cliente_id === cid && mesDe(p) === mes && p.tipo !== 'video_cliente' && (S.rol !== 'cliente' || p.plan_estado)), p => p.titulo || ''); }
+function piezasProp(cid, mes) { return sortBy(S.data.piezas.filter(p => p.cliente_id === cid && mesDe(p) === mes && p.tipo !== 'video_cliente' && !p.adicional && (S.rol !== 'cliente' || p.plan_estado)), p => p.titulo || ''); }
 function histProp(cid, mes) { return sortBy(S.data.historias.filter(x => x.cliente_id === cid && (x.fecha || '').startsWith(mes)), x => (x.fecha || '') + (x.hora || '')); }
 function propPendCli() { return S.data.piezas.filter(p => p.plan_estado === 'cliente'); }
 function ajustarMesProp() { // el cliente entra directo al mes que tiene para revisar
@@ -2944,13 +3209,14 @@ function escenaHtml(e) {
   }).join('')}</div></li>`;
 }
 function artProp(p, modo) {
-  const [n, t] = numTit(p); const st = planEst(p); const int = modo === 'interno', cl = modo === 'cliente';
-  const stTxt = cl ? (PLAN_EST_CLI[st] || '') : modo === 'print' ? '' : PLAN_EST[st];
+  const [n, t] = numTit(p); const st = planEst(p); const int = modo === 'interno', cl = modo === 'cliente', ed = modo === 'editor', ek = ed ? edEst(p) : '';
+  const stTxt = ed ? ED_EST[ek][0] : cl ? (PLAN_EST_CLI[st] || '') : modo === 'print' ? '' : PLAN_EST[st];
   const g = partirGuion(p.guion); const C = {}; g.campos.forEach(([k, v]) => { if (!(k in C)) C[k] = v; });
   const idea = C.IDEA && C.IDEA.length <= 22 && !/\s{2,}|:/.test(C.IDEA) ? C.IDEA : '';
-  const meta = [TIPOS[p.tipo] || '', idea, redesArr(p.redes).map(r => REDES[r]).join(', ')].filter(Boolean).join(' · ') + (int && p.creador ? ' · Graba: ' + p.creador : '') + (int && p.fecha_publica ? ' · sale ' + fmtF(p.fecha_publica) : '');
+  const meta = [TIPOS[p.tipo] || '', idea, redesArr(p.redes).map(r => REDES[r]).join(', ')].filter(Boolean).join(' · ') + ((int || ed) && p.creador ? ' · Graba: ' + p.creador : '') + (ed && p.entrega ? ' · entrega ' + fmtF(p.entrega) : '') + ((int || ed) && p.fecha_publica ? ' · sale ' + fmtF(p.fecha_publica) : '');
   let cam = '';
-  if (p.plan_comentario && modo !== 'print') {
+  if (ed && ek === 'cambios') cam = 'Te pidieron cambios: ' + ultimoCambio(p);
+  else if (!ed && p.plan_comentario && modo !== 'print') {
     if (st === 'cambios') cam = (cl ? 'Nos pediste: ' : `${cliN(p.cliente_id)} pidió: `) + p.plan_comentario;
     else if (['paula', 'cliente'].includes(st)) cam = (cl ? 'Corregimos lo que nos pediste: ' : 'Corregida. Había pedido: ') + p.plan_comentario;
   }
@@ -2964,19 +3230,20 @@ function artProp(p, modo) {
   const rotGuion = p.tipo === 'video_cliente' ? 'Indicaciones' : 'Guion';
   let acts = '';
   if (cl) acts = st === 'cliente' ? `<div class="pp-acts"><button class="pp-btn pri" onclick="aprobarProp(['${p.id}'])">Aprobar ✓</button><button class="pp-btn" onclick="cambioProp('${p.id}')">Pedir un cambio</button></div>` : st === 'cambios' ? '<div class="pp-acts"><span class="pp-note">La estamos corrigiendo. Te avisamos cuando esté lista para revisar otra vez.</span></div>' : '';
+  if (ed) { const cr = S.data.archivos.filter(a => a.pieza_id === p.id && a.tipo === 'crudo').length; acts = `<div class="pp-acts"><button class="pp-btn" onclick="verMaterial('${p.id}')">Material${cr ? ' (' + cr + ')' : ''}</button>${['editar', 'cambios'].includes(ek) ? `<button class="pp-btn pri" onclick="subirEdicion('${p.id}')">${ek === 'cambios' ? 'Subir corrección' : 'Subir edición'}</button>` : ek === 'grabar' ? `<span class="pp-note">${cr ? 'Ya hay material. Cuando pase a edición te llega el aviso.' : 'Todavía se está grabando.'}</span>` : ''}</div>`; }
   if (int) acts = `<div class="pp-acts"><button class="pp-btn" onclick="editarPieza('${p.id}')">Editar</button>${st === 'cambios' ? `<button class="pp-btn pri" onclick="corregidoProp('${p.id}')">Ya la corregí</button>` : ''}</div>`;
   const vacio = !g.campos.length && !g.escenas.length && !libre && !cp;
-  return `<article class="pp-pz st-${st}" id="pp-${h(p.id)}"><div class="pp-ph">${n ? `<span class="pp-n">${h(n)}</span>` : ''}<h3>${h(t)}</h3>${stTxt ? `<span class="pp-st s-${st}">${h(stTxt)}</span>` : ''}</div>
-    <div class="pp-meta">${h(meta)}</div>${cam ? `<div class="pp-cam ${st === 'cambios' ? '' : 'ok'}">${h(cam)}</div>` : ''}
+  return `<article class="pp-pz st-${ed ? (ek === 'cambios' ? 'cambios' : 'ed') : st}" id="pp-${h(p.id)}"><div class="pp-ph">${n ? `<span class="pp-n">${h(n)}</span>` : ''}<h3>${h(t)}</h3>${stTxt ? `<span class="pp-st s-${ed ? 'ed-' + ek : st}">${h(stTxt)}</span>` : ''}</div>
+    <div class="pp-meta">${h(meta)}</div>${cam ? `<div class="pp-cam ${ed || st === 'cambios' ? '' : 'ok'}">${h(cam)}</div>` : ''}
     ${tapa ? `<div class="pp-tapa"><em>Tapa</em><strong>${h(tapa)}</strong></div>` : ''}
     ${resumen ? `<div class="pp-res">${resumen}</div>` : ''}
     ${C.IDEA && !idea ? `<div class="pp-b"><b>Idea</b><div class="pp-tx">${tbMd(C.IDEA)}</div></div>` : ''}
     ${ficha ? `<dl class="pp-fi">${ficha}</dl>` : ''}
     ${libre ? `<div class="pp-b"><div class="pp-tx">${tbMd(libre)}</div></div>` : ''}
     ${placas.length ? `<div class="pp-b"><b>Placas</b><ol class="pp-pl">${placas.map(([k, v]) => `<li><em>${h(k.charAt(0) + k.slice(1).toLowerCase())}</em>${tbMd(v)}</li>`).join('')}</ol></div>` : ''}
-    ${g.escenas.length ? `<div class="pp-b pp-gu"><b>${rotGuion} · ${plural(g.escenas.length, 'escena')}</b><ol class="pp-esc">${g.escenas.map(escenaHtml).join('')}</ol></div>` : p.tipo !== 'video_cliente' && !DISENO.includes(p.tipo) && (g.campos.length || libre) ? `<div class="pp-b pp-gu"><b>Guion</b><div class="pp-tx pp-mute">${int ? 'Sin guion escena por escena todavía: solo está la idea.' : 'El guion escena por escena está en preparación.'}</div></div>` : ''}
+    ${g.escenas.length ? `<div class="pp-b pp-gu"><b>${rotGuion} · ${plural(g.escenas.length, 'escena')}</b><ol class="pp-esc">${g.escenas.map(escenaHtml).join('')}</ol></div>` : p.tipo !== 'video_cliente' && !DISENO.includes(p.tipo) && (g.campos.length || libre) ? `<div class="pp-b pp-gu"><b>Guion</b><div class="pp-tx pp-mute">${int || ed ? 'Sin guion escena por escena todavía: solo está la idea.' : 'El guion escena por escena está en preparación.'}</div></div>` : ''}
     ${cp ? `<div class="pp-b"><b>Descripción del post</b><div class="pp-cp">${tbMd(cp)}${ht && !cp.includes(ht.split(/\s+/)[0]) ? '<br><br>' + tbTxt(ht) : ''}</div></div>` : ht ? `<div class="pp-b"><b>Hashtags</b><div class="pp-cp">${tbTxt(ht)}</div></div>` : ''}
-    ${vacio ? `<div class="pp-b"><div class="pp-tx pp-mute">${p.tipo === 'video_cliente' ? (int ? 'Lo manda el cliente ya editado.' : 'Este video nos lo envías ya editado.') : (int ? 'Todavía sin guion.' : 'El guion de esta pieza está en preparación.')}</div></div>` : ''}${acts}</article>`;
+    ${vacio ? `<div class="pp-b"><div class="pp-tx pp-mute">${p.tipo === 'video_cliente' ? (int || ed ? 'Lo manda el cliente ya editado.' : 'Este video nos lo envías ya editado.') : (int || ed ? 'Todavía sin guion.' : 'El guion de esta pieza está en preparación.')}</div></div>` : ''}${acts}</article>`;
 }
 function docPropuesta(c, mes, pz, hs, modo) { // modo: interno | cliente | print
   const int = modo === 'interno';
@@ -3014,6 +3281,7 @@ VFN.propuesta = function () {
   if (es('victoria', 'pedro') && listos.length) b.push(`<button class="btn ${es('victoria') ? 'pri' : ''} sm" onclick="pasarPaula('${c.id}','${mes}')">Pasar a Paula (${listos.length})</button>`);
   if (es('paula', 'pedro') && aMandar.length) b.push(`<button class="btn pri sm" onclick="mandarCliente('${c.id}','${mes}')">Mandar al cliente (${aMandar.length})</button>`);
   b.push(`<button class="btn sm" onclick="editarPieza(null,{mes:'${mes}',estado:'crear'})">+ Pieza</button>`);
+  if (es('victoria', 'paula')) b.push(`<button class="btn sm" onclick="pedirDiseno({cliente_id:'${c.id}'})">Pedir diseño a Daniela</button>`);
   if (pz.length) b.push(`<button class="btn sm" id="btn-pdf" onclick="descargarProp('${c.id}','${mes}')">Descargar PDF</button>`);
   if (creadoresDe(c.id).length) b.push(`<button class="btn sm" onclick="linksCreadores('${c.id}')">Links de creadores</button>`); // sin creadores (ej. Donna, lo graba Pedro) no aparece
   if (es('paula', 'pedro') && clx.length) b.push(`<button class="btn sm ghost" onclick="aprobadoPorFuera('${c.id}','${mes}')">Lo aprobó por fuera</button>`);
@@ -3227,6 +3495,7 @@ const PAPER_CSS = `.paper{background:#fff;color:#17181D;border-radius:20px;paddi
 .paper .pp-ph h3{font-size:17.5px;font-weight:600;margin:0;flex:1;line-height:1.3}
 .paper .pp-st{font-size:12px;font-weight:700;border-radius:999px;padding:4px 11px;white-space:nowrap;flex:none}
 .paper .s-borrador{background:#EFEFEC;color:#5D616A}.paper .s-paula{background:#ECE7FF;color:#5136C9}.paper .s-cliente{background:#FFF1C7;color:#7E5E00}.paper .s-cambios{background:#FFE3DF;color:#B02A1F}.paper .s-ok{background:#DDF4E3;color:#1B7238}
+.paper .s-ed-grabar{background:#EFEFEC;color:#5D616A}.paper .s-ed-editar{background:#FFF1C7;color:#7E5E00}.paper .s-ed-cambios{background:#FFE3DF;color:#B02A1F}.paper .s-ed-revision{background:#ECE7FF;color:#5136C9}.paper .s-ed-listo{background:#DDF4E3;color:#1B7238}
 .paper .pp-meta{font-size:13px;color:#727680;margin:6px 0 2px}
 .paper .pp-cam{margin:12px 0 0;padding:10px 14px;border-radius:10px;background:#FFEDEA;border-left:3px solid #E0483B;font-size:14px;color:#5A1F19}
 .paper .pp-cam.ok{background:#EEF7F0;border-left-color:#2E9B52;color:#1E4D2C}
