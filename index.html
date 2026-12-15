@@ -67,6 +67,15 @@ main{display:flex;flex-direction:column;min-width:0;height:100%;overflow:hidden}
 .top{display:flex;align-items:center;gap:10px;padding:14px 22px 6px;flex-wrap:wrap}
 .top h1{margin-right:auto}
 .who{display:inline-flex;align-items:center;gap:8px;background:var(--panel);border-radius:99px;padding:5px 12px 5px 6px;font-size:13px;font-weight:600}
+.who{cursor:pointer}
+.who:hover{background:var(--panel-2,rgba(255,255,255,.12))}
+.ayuda{display:flex;flex-direction:column;align-items:center;gap:5px;padding:9px 2px 8px;margin-top:auto;border-radius:18px;color:var(--mute);text-decoration:none;font-weight:600;font-size:10.5px;cursor:pointer}
+.ayuda svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.ayuda:hover{color:var(--ink);background:rgba(255,255,255,.08)}
+.ayuda:not([style*="none"])+.sync{margin-top:0}
+.instr-ic{width:54px;height:54px;border-radius:16px;background:rgba(245,166,35,.14);display:grid;place-items:center;margin:2px 0 12px}
+.instr-ic svg{width:28px;height:28px;fill:none;stroke:var(--accent);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#nuevaVer{position:fixed;right:24px;bottom:calc(24px + env(safe-area-inset-bottom));z-index:90;display:flex;align-items:center;gap:12px;max-width:min(560px,92vw);box-shadow:0 10px 40px rgba(0,0,0,.5)}
 .who i{width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-style:normal;font-weight:800;font-size:12px}
 .btn{background:var(--panel2);border:1px solid transparent;border-radius:99px;padding:9px 16px;font-weight:600;white-space:nowrap;transition:background .2s,transform .1s;display:inline-flex;align-items:center;gap:7px}
 .btn:hover{background:rgba(255,255,255,.16)}
@@ -313,7 +322,8 @@ details.tk p{white-space:pre-line;margin:8px 0 0}
 @media (max-width:720px){
   #app{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;margin:8px;gap:8px;height:calc(100% - 16px)}
   .side{order:2;flex-direction:row;padding:6px;border-radius:24px;overflow-x:auto;overflow-y:hidden;gap:2px}
-  .logo,.sync{display:none}
+  .logo,.sync,.ayuda{display:none!important}
+  #nuevaVer{left:50%;right:auto;bottom:auto;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);width:max-content}
   .nav{flex-direction:row;flex:1;gap:0;min-width:max-content}
   .nav hr{display:none}
   .nav a{min-width:62px;padding:8px 2px 6px;font-size:9.5px;border-radius:14px}
@@ -542,6 +552,7 @@ details.dt[open]>summary::before{content:'▾  '}
   <aside class="side">
     <div class="logo"><img src="logo.png" alt="Contentive"></div>
     <nav class="nav" id="nav"></nav>
+    <a class="ayuda" id="ayudaLnk" href="javascript:void 0" onclick="abrirInstructivo();return false" style="display:none" title="Cómo se usa la app"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/><path d="M9 8h7M9 11h5"/></svg>Instructivo</a>
     <div class="sync"><span class="dot" id="syncDot"></span><span id="syncTxt">—</span></div>
   </aside>
   <main>
@@ -790,6 +801,8 @@ async function entrar(ses) {
   if (es('pedro', 'paula')) fetch('https://dolarapi.com/v1/dolares/oficial').then(r => r.json()).then(j => { S.fx = j.venta; }).catch(() => {});
   if (!ses.data) { const ch = await cargarTodo(true); if (!listo) { route(); flush(); } else if (ch && !cola.length && !$('.ov')) render(); }
   try { iniciarRelay(); } catch (e) { console.warn(e); }
+  setTimeout(() => { try { avisoInstructivo(); } catch (e) { console.warn(e); } }, 1800);
+  try { vigilarVersion(); } catch (e) {}
   ultimoFull = Date.now();
   setInterval(chequearCambios, 12000);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') chequearCambios(); });
@@ -872,7 +885,7 @@ function buildNav() {
   (VIEWS_ROL[S.rol] || []).forEach(v => { if (v.startsWith('~')) return; if (v === '|') { n.insertAdjacentHTML('beforeend', '<hr>'); return; } n.insertAdjacentHTML('beforeend', `<a href="#${v}" data-v="${v}" class="${ex.includes(v) ? 'xm' : ''}"><svg viewBox="0 0 24 24">${ICON[v]}</svg>${NAVC[v] || VN[v]}<span class="badge" id="bd-${v}"></span></a>`); });
   if (ex.length) n.insertAdjacentHTML('beforeend', `<a href="javascript:void 0" class="mas" onclick="navMas();return false"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>Más<span class="badge" id="bd-mas"></span></a>`);
 }
-function navMas() { hoja('Más', navExtras().map(v => { const b = ($('#bd-' + v) || {}).textContent || ''; return { label: (NAVC[v] || VN[v]) + (b ? ` · ${b}` : ''), on: S.view === v, fn: () => { location.hash = '#' + v; } }; })); }
+function navMas() { const it = navExtras().map(v => { const b = ($('#bd-' + v) || {}).textContent || ''; return { label: (NAVC[v] || VN[v]) + (b ? ` · ${b}` : ''), on: S.view === v, fn: () => { location.hash = '#' + v; } }; }); if (instrUrl()) it.push({ label: 'Instructivo de la app (PDF)', fn: abrirInstructivo }); hoja('Más', it); }
 function badges() {
   const t = hoy(); const set = (id, v) => { const e = $('#bd-' + id); if (e) e.textContent = v || ''; };
   set('tablero', S.data.piezas.filter(p => esSel(p.cliente_id) && p.fecha_publica && p.fecha_publica < t && !['publicado', 'medido'].includes(p.estado)).length);
@@ -897,9 +910,56 @@ function route() {
 }
 window.addEventListener('hashchange', route);
 const VFN = {};
+// ─── instructivo de la app ────────────────────────────────────────────────
+// El link del PDF vive en config (instructivo_<rol>): se cambia sin tocar código. Si cambia el link, el aviso vuelve a aparecer.
+function instrUrl() { const u = cfg('instructivo_' + S.rol, ''); return /^https?:\/\//.test(u) ? u : ''; }
+function abrirInstructivo() {
+  const u = instrUrl(); if (!u) return toast('Todavía no hay instructivo para tu usuario', 'warn');
+  try { localStorage.setItem('pp_instr', u); } catch (e) {}
+  const w = window.open(u, '_blank', 'noopener'); if (!w) location.href = u;
+}
+function avisoInstructivo() {
+  const u = instrUrl(); if (!u || $('.ov')) return;
+  let visto = '', tarde = ''; try { visto = localStorage.getItem('pp_instr') || ''; tarde = localStorage.getItem('pp_instr_tarde') || ''; } catch (e) {}
+  if (visto === u || tarde === hoy() + '|' + u) return;
+  const ov = modal(`<div class="instr-ic"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/><path d="M9 8h7M9 11h5"/></svg></div>
+    <h2 style="margin-top:0">Tu instructivo de la app<button class="x" data-x>×</button></h2>
+    <p style="margin:0 0 10px;font-size:15px;line-height:1.55">${h((S.nombre || '').split(' ')[0] || 'Hola')}, armamos una guía con capturas de cada pantalla: qué hace cada botón, en qué orden se trabaja y por qué cada cosa está donde está.</p>
+    <p class="mute" style="margin:0 0 6px;font-size:13.5px;line-height:1.5">No hace falta leerla de una: tenela a mano para cuando surja una duda. La volvés a abrir cuando quieras tocando tu nombre, arriba a la derecha.</p>
+    <div class="ft"><button class="btn ghost" data-tarde>Ahora no</button><button class="btn pri" data-abrir>Abrir el instructivo (PDF)</button></div>`, { sm: true });
+  const fin = () => cerrar(ov);
+  ov.querySelector('[data-x]').onclick = () => { marcarTarde(u); fin(); };
+  ov.querySelector('[data-tarde]').onclick = () => { marcarTarde(u); fin(); toast('Lo tenés siempre en tu nombre, arriba a la derecha'); };
+  ov.querySelector('[data-abrir]').onclick = () => { fin(); abrirInstructivo(); };
+}
+function marcarTarde(u) { try { localStorage.setItem('pp_instr_tarde', hoy() + '|' + u); } catch (e) {} }
+// Menú de la cuenta (tocar tu nombre): instructivo y cerrar sesión. Antes un toque cerraba la sesión sin preguntar.
+function menuCuenta() {
+  const it = [];
+  if (instrUrl()) it.push({ label: 'Ver el instructivo de la app (PDF)', fn: abrirInstructivo });
+  it.push({ label: 'Cerrar sesión', fn: () => confirmar('¿Cerrar la sesión? Para volver a entrar te va a pedir tu PIN.', salir) });
+  hoja(S.nombre || NOMBRES[S.rol] || 'Tu cuenta', it);
+}
+// Versión nueva publicada: si la pestaña quedó abierta con la versión vieja, avisa para actualizar
+let verApp = '';
+async function firmaApp() { try { const r = await fetch(location.pathname + '?v=' + Date.now(), { method: 'HEAD', cache: 'no-store' }); return r.ok ? (r.headers.get('etag') || r.headers.get('last-modified') || '') : ''; } catch (e) { return ''; } }
+async function vigilarVersion() {
+  if (vigilarVersion.on || !/^https?:/.test(location.protocol)) return; vigilarVersion.on = 1;
+  verApp = await firmaApp();
+  setInterval(chequearVersion, 300000);
+}
+async function chequearVersion() {
+  if (document.visibilityState !== 'visible' || !verApp || $('#nuevaVer')) return;
+  const f = await firmaApp(); if (!f || f === verApp) return;
+  const b = document.createElement('div'); b.id = 'nuevaVer'; b.className = 'banner info';
+  b.innerHTML = '<span>Hay una versión nueva de la app.</span><button class="btn xs pri">Actualizar</button>';
+  b.querySelector('button').onclick = () => { if (cola.length) flush(); setTimeout(() => location.reload(), cola.length ? 1500 : 0); };
+  document.body.appendChild(b);
+}
 function render() {
   if (!S.token) return;
   cliPorVista(); renderTop(); try { badges(); } catch (e) { console.error(e); }
+  const ay = $('#ayudaLnk'); if (ay) ay.style.display = instrUrl() ? '' : 'none';
   const v = $('#view'); const fn = VFN[S.view]; const clave = S.view + '/' + (S.param || '') + '/' + S.mes + '/' + S.cliente; const misma = render._k === clave; render._k = clave;
   const st = misma ? v.scrollTop : 0; const bd = misma && $('.board', v) ? $('.board', v).scrollLeft : 0;
   try { v.innerHTML = fn ? fn() : '<div class="empty">Vista no disponible</div>'; if (window['after_' + S.view]) window['after_' + S.view](); v.scrollTop = st; if (bd && $('.board', v)) $('.board', v).scrollLeft = bd; }
@@ -918,7 +978,7 @@ function renderTop() {
     ${!['cliente', 'editor'].includes(S.rol) ? `<button class="btn sm pc-only" onclick="buscar()">Buscar <span class="kbd">Ctrl K</span></button>` : ''}
     ${es('paula', 'pedro', 'victoria') ? `<button class="btn sm tb-st" onclick="statusSemanal()">Status</button>` : ''}
     <button class="btn sm tb-bell" onclick="verNotis()" title="Avisos" style="position:relative">🔔<span class="badge" id="bellN" style="position:absolute;top:-4px;right:-4px"></span></button>
-    <span class="who" title="Salir" onclick="salir()"><i>${ini}</i>${h(S.nombre || NOMBRES[S.rol])}${DEPT[S.rol] ? `<small class="pc-only" style="opacity:.65;margin-left:6px">· ${DEPT[S.rol]}</small>` : ''}</span>`;
+    <span class="who" title="Tu cuenta" onclick="menuCuenta()"><i>${ini}</i>${h(S.nombre || NOMBRES[S.rol])}${DEPT[S.rol] ? `<small class="pc-only" style="opacity:.65;margin-left:6px">· ${DEPT[S.rol]}</small>` : ''}</span>`;
 }
 // Vistas de contenido: siempre un cliente a la vez (sin "Todos"). Hoy, Tareas y Equipo pueden ver todo junto.
 const VISTAS_UN_CLI = ['tablero', 'calendario', 'historias', 'resultados', 'semana', 'mitablero', 'propuesta'];
