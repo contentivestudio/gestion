@@ -1006,7 +1006,8 @@ function avisoInstructivo() {
   let visto = '', tarde = ''; try { visto = localStorage.getItem('pp_instr') || ''; tarde = localStorage.getItem('pp_instr_tarde') || ''; } catch (e) {}
   if (visto === u || tarde === hoy() + '|' + u) return;
   // Si ya había visto uno anterior, es una actualización: se dice qué cambió (config instructivo_novedades_<rol>)
-  const nuevo = !!visto; const nov = cfg('instructivo_novedades_' + (S.rol === 'editor' ? 'editor_' + S.cliente_id : S.rol === 'asistente' ? 'asistente_' + S.cliente_id : S.rol), '');
+  // Solo se presenta como actualización si hay un texto de novedades para esa persona; si no, como primera vez
+  const nov = cfg('instructivo_novedades_' + (S.rol === 'editor' ? 'editor_' + S.cliente_id : S.rol === 'asistente' ? 'asistente_' + S.cliente_id : S.rol), ''); const nuevo = !!visto && !!nov;
   const ov = modal(`<div class="instr-ic"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/><path d="M9 8h7M9 11h5"/></svg></div>
     <h2 style="margin-top:0">${nuevo ? 'Se actualizó tu instructivo' : 'Tu instructivo de la app'}<button class="x" data-x>×</button></h2>
     ${nuevo ? `<p style="margin:0 0 10px;font-size:15px;line-height:1.55">${h((S.nombre || '').split(' ')[0] || 'Hola')}, sumamos a la guía lo que cambió en la app.${nov ? '' : ' Las capturas y los pasos ya están al día.'}</p>${nov ? `<div class="banner info" style="margin:0 0 10px;font-size:14px;line-height:1.5"><b>Lo nuevo:</b> ${h(nov)}</div>` : ''}`
@@ -3161,6 +3162,8 @@ function plazoDia() { return Math.min(28, Math.max(1, Number(cfg('plazo_diseno_d
 // Los diseños de un mes se entregan la última semana del mes anterior (config plazo_diseno_dia, hoy el 24): así el plan va al cliente y vuelve el feedback a tiempo
 function plazoMes(m) { const [y, mm] = m.split('-').map(Number); return fechaISO(new Date(y, mm - 2, plazoDia())); }
 function tapaTexto(p) { try { const C = {}; partirGuion(p.guion || '').campos.forEach(([k, v]) => { if (!(k in C)) C[k] = v; }); return String(C.TAPA || C['TEXTO DE PORTADA'] || '').trim(); } catch (e) { return ''; } }
+// Marcas cuyas tapas de reels diseña Daniela (config tapas_diseno). En TecnoTips la tapa es un frame del video, sin diseño.
+function tapasDe(cid) { const v = String(cfg('tapas_diseno', '') || '').trim(); return !v || v.split(',').map(x => x.trim()).includes(cid); }
 function archPor() { const o = {}; S.data.archivos.forEach(a => { (o[a.pieza_id] = o[a.pieza_id] || []).push(a); }); return o; }
 function dzCat(p) { if (DZ_TAPA_T.includes(p.tipo)) return 'tapa'; if (p.proyecto || (p.area && p.area !== 'redes') || !p.cliente_id) return 'proy'; if (p.adicional) return 'extra'; return ['carrusel', 'post'].includes(p.tipo) ? 'carrusel' : 'extra'; }
 function dzIt(k, r, mes, cat, arch) {
@@ -3189,6 +3192,7 @@ function dzItems() {
     if (cat !== 'tapa' && !DISENO.includes(p.tipo)) return;
     const mes = p.mes || (p.fecha_publica || p.entrega || '').slice(0, 7); if (!mes) return;
     // tapas: de los reels que todavía no se aprobaron ni salieron (lo ya aprobado sin tapa no se pide para atrás)
+    if (cat === 'tapa' && !p.apoyo && !tapasDe(p.cliente_id)) return;
     if (cat === 'tapa' && !p.portada_url && (['aprobado', 'programado', 'publicado', 'medido'].includes(p.estado) || (p.fecha_publica && p.fecha_publica < hoy()))) return;
     out.push(dzIt(cat === 'tapa' ? 't' : 'p', p, mes, cat, arch));
   });
@@ -3322,7 +3326,8 @@ function verDis(k, id, cola) {
   if (k === 'h') brief = r.copy ? dzBrief(r.copy) : '<div class="empty" style="margin-bottom:10px">Esta historia no tiene brief cargado. Pedíselo a Victoria.</div>';
   else if (k === 't') { const t = tapaTexto(r); brief = `<div class="clb" style="margin:0 0 6px">Texto de la tapa</div><div class="dz-tapa">${h(t || numTit(r)[1] || r.titulo)}</div>${t ? '' : '<p class="mute" style="margin:-4px 0 10px;font-size:13px">El guion no trae texto de TAPA: usá el título del reel o consultale a Victoria.</p>'}${r.guion ? `<details class="dt" style="margin-bottom:10px"><summary>Ver el guion del reel</summary><div class="tbdesc dz-brief">${tbMd(r.guion)}</div></details>` : ''}`; }
   else { const g = String(r.guion || '').trim(), n = String(r.notas || '').trim(); brief = g || n ? `${i.cat === 'proy' ? `<div class="tbdesc dz-brief">${tbMd(g || n)}</div>` : dzBrief(g || n)}${g && n && !/^Etiquetas:/i.test(n) ? `<p class="mute" style="font-size:13px;margin:-2px 0 10px"><b>Notas:</b> ${h(n)}</p>` : ''}` : '<div class="empty" style="margin-bottom:10px">No tiene brief. Pedíselo a quien lo encargó.</div>'; }
-  const reglas = c.no_decir && ap ? `<div class="banner" style="font-size:13px;margin-bottom:10px"><b>Reglas de ${h(c.nombre)}:</b> ${h(c.no_decir)}</div>` : '';
+  const est = ap ? ((marcasCfg()[i.cid] || {}).estilo || '') : '';
+  const reglas = ap && (c.no_decir || est) ? `<div class="banner" style="font-size:13px;margin-bottom:10px;line-height:1.5">${est ? `<b>Estilo de ${h(c.nombre)}:</b> ${h(est)}` : ''}${est && c.no_decir ? '<br>' : ''}${c.no_decir ? `<b>Reglas de ${h(c.nombre)}:</b> ${h(c.no_decir)}` : ''}</div>` : '';
   const tipoArch = k === 't' ? 'portada' : 'diseno'; const multi = k !== 't';
   const lista = i.est === 'ok' && !ap;
   const apz = apoyos(); const apHtml = dan && apz.length && i.cat !== 'proy' && !dzHecho(i) && i.apE !== 'revisar' ? (r.apoyo ? `<span class="pill usd">Con ${h(apoyoN(r.apoyo))}</span><button class="btn sm ghost" data-apsac>Sacárselo</button>` : `<button class="btn sm" data-appas>Pasar a ${h(apz[0].nombre)}</button>`) : '';
