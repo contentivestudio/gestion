@@ -288,6 +288,7 @@ textarea.in{min-height:90px;resize:vertical;line-height:1.4}
 .dz-prog{display:flex;flex-direction:column;gap:6px;min-width:170px;font-size:13px;color:var(--mute)}.dz-prog b{color:var(--ink);font:700 18px var(--display)}.dz-bar{height:8px;border-radius:99px;background:rgba(255,255,255,.09);overflow:hidden;min-width:90px;flex:none}.dz-bar i{display:block;height:100%;background:var(--good);border-radius:99px}.row .dz-bar{width:110px}
 .dz-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px;align-items:start}.dz-card h3{display:flex;align-items:center;gap:8px;margin-bottom:8px}.dz-card h3 .n{margin-left:auto;font:600 13px var(--sans);color:var(--mute)}.dz-card>.list,.dz-scroll{max-height:470px;overflow:auto;padding-right:2px}
 .dz-acts{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 10px}.dz-pills{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;flex:none;max-width:46%}.row.dz-off{opacity:.55}.dz-card .row .t b,.dz-proy .row .t b,.dz-urg .row .t b,.dz-marca .row .t b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.25}
+.dz-ctx{display:flex;flex-direction:column;gap:3px;margin:0 0 12px;font-size:13.5px;color:var(--mute)}.dz-ctx b{color:var(--ink);font-weight:600}.dz-placas{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}.dz-placa{border:1px solid var(--line);border-radius:14px;padding:10px 12px 11px;background:rgba(255,255,255,.04)}.dz-placa.pl{border-left:3px solid var(--accent)}.dz-pl-h{display:flex;align-items:center;gap:8px;margin-bottom:3px}.dz-pl-h b{font:700 11.5px var(--sans);text-transform:uppercase;letter-spacing:.07em;color:var(--accent)}.dz-placa:not(.pl) .dz-pl-h b{color:var(--mute)}.dz-pl-h .btn{margin-left:auto}.dz-pl-t{font-size:15px;line-height:1.5;word-break:break-word}.dz-mas{margin:0 0 10px}
 .dz-tapa{padding:16px 18px;border-radius:16px;background:rgba(255,199,5,.1);border-left:4px solid var(--accent);font:600 21px/1.25 var(--display);margin:0 0 10px}.dz-brief{max-height:42vh;overflow:auto;margin-bottom:10px}
 .dz-ck{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.05);cursor:pointer}.dz-ck .t{display:flex;flex-direction:column;min-width:0;flex:1}.dz-ck .t small{color:var(--mute);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dz-ck .d{min-width:46px;text-align:center;font:600 12.5px var(--display);border-radius:10px;padding:5px 4px;line-height:1.1}.dz-ck .d small{display:block;font-size:10px;color:var(--mute)}.dz-cks{max-height:50vh;overflow:auto;margin:8px 0}
 .dz-proy{margin-bottom:14px}.dz-ph{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.dz-ph .t{flex:1;min-width:200px;display:flex;flex-direction:column}.dz-ph .t b{font:600 18px var(--display)}.dz-ph .t small{color:var(--mute);font-size:13px}
@@ -3269,18 +3270,53 @@ function dzElegirMes(m) { dzMes = m; render(); }
 function dzEmpezar(cola) { if (!cola.length) return; const [k, id] = cola[0].split(':'); verDis(k, id, cola.slice(1)); }
 function dzAbrir(k, id) { if (!dzDe(k, id)) return toast('No lo encuentro: quizás ya no está a tu cargo', 'warn'); verDis(k, id, []); }
 
+// Brief de diseño: arriba solo lo que va en la pieza (placas, texto de cada historia, stickers, botón, fotos); el copy, los hashtags y las notas de producción quedan plegados
+function dzNorm(x) { return String(x || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim(); }
+function dzClase(lab) {
+  const l = dzNorm(lab);
+  if (/^placa\s*#?\s*\d+/.test(l) || /^\d+\s*(ra|da|ta|er|era|°|º)?\.?\s*historia/.test(l)) return 'placa';
+  if (/^(sticker|boton|fotos?\b|foto\b|fotos? \/|recursos|tapa\b|texto de portada|texto en pantalla|txt de la imagen|texto de la imagen|ubicacion|link videos|video\b)/.test(l)) return 'dis';
+  if (/^(idea|formato|objetivo|origen|link referencia|link de referencia)/.test(l)) return 'ctx';
+  if (/^(copy|caption|descripcion|hashtags?|produccion|validacion|notas?\b|referencia|ref\b|desarrollo|cta\b|observaciones|pilar|etiquetas)/.test(l)) return 'oculto';
+  return '';
+}
+function dzPartes(txt) {
+  const out = []; let cur = null;
+  String(txt || '').replace(/\r/g, '').split('\n').forEach(raw => {
+    const ln = raw.replace(/\*\*/g, '').trimEnd(); const solo = ln.trim();
+    if (/^[A-ZÁÉÍÓÚÑ /]{4,40}$/.test(solo) && dzClase(solo)) { cur = { lab: solo, cls: dzClase(solo), txt: [] }; out.push(cur); return; } // encabezado suelto: DESARROLLO, TXT DE LA IMAGEN…
+    const m = ln.match(/^\s*([^:]{2,48}?)\s*:\s*(.*)$/); const cl = m ? dzClase(m[1]) : '';
+    if (m && cl) { cur = { lab: m[1].trim(), cls: cl, txt: m[2] ? [m[2]] : [] }; out.push(cur); return; }
+    if (/^\s*#[\wÁÉÍÓÚáéíóúñÑ]/.test(ln) && (!cur || cur.cls !== 'oculto')) { cur = { lab: 'Hashtags', cls: 'oculto', txt: [ln.trim()] }; out.push(cur); return; }
+    if (!cur) { cur = { lab: '', cls: 'pre', txt: [] }; out.push(cur); }
+    cur.txt.push(ln);
+  });
+  return out.map(x => Object.assign(x, { txt: x.txt.join('\n').replace(/\n{3,}/g, '\n\n').trim() }));
+}
+function dzLab(l) { l = String(l || '').trim(); if (l === l.toUpperCase()) l = l.charAt(0) + l.slice(1).toLowerCase(); return l.replace(/^txt\b/i, 'Texto').replace(/^Placa\s*#\s*/i, 'Placa '); }
+function dzBrief(txt) {
+  const ps = dzPartes(txt);
+  if (!ps.some(x => (x.cls === 'placa' || x.cls === 'dis') && x.txt)) return `<div class="tbdesc dz-brief">${tbMd(txt)}</div>`;
+  const ctx = ps.filter(x => x.cls === 'ctx' && x.txt), dis = ps.filter(x => ['placa', 'dis'].includes(x.cls) && x.txt), ocul = ps.filter(x => (x.cls === 'oculto' || (x.cls === 'pre' && x.txt.includes('\n'))) && x.txt);
+  const lk = t => h(t).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>').replace(/\n/g, '<br>');
+  const tit = ocul.some(x => /^copy|^caption|^descrip/.test(dzNorm(x.lab))) ? 'Copy del posteo, hashtags y notas (no van en el diseño)' : 'Más del guion (no va en el diseño)';
+  return `${ctx.length ? `<div class="dz-ctx">${ctx.map(x => `<span><b>${h(dzLab(x.lab))}:</b> ${lk(x.txt)}</span>`).join('')}</div>` : ''}
+    <div class="clb" style="margin:0 0 6px">Lo que va en el diseño</div><div class="dz-placas">${dis.map(x => `<div class="dz-placa ${x.cls === 'placa' ? 'pl' : ''}"><div class="dz-pl-h"><b>${h(dzLab(x.lab))}</b><button class="btn xs ghost" type="button" data-copiar>Copiar</button></div><div class="dz-pl-t">${lk(x.txt)}</div></div>`).join('')}</div>
+    ${ocul.length ? `<details class="dt dz-mas"><summary>${h(tit)}</summary><div class="tbdesc">${ocul.map(x => (x.lab ? `<b>${h(dzLab(x.lab))}:</b> ` : '') + lk(x.txt)).join('<br><br>')}</div></details>` : ''}`;
+}
 // Ficha de cada diseño: brief, cambios, archivos, subir, apoyo y seguir con el próximo
 function verDis(k, id, cola) {
   const i = dzDe(k, id); if (!i) return; cola = (cola || []).filter(x => x !== k + ':' + id); const r = i.r; const c = cli(i.cid); const ap = S.rol === 'asistente'; const dan = S.rol === 'daniela';
   const tipoN = k === 'h' ? 'Historia' : k === 't' ? 'Tapa de reel' : (TIPOS[r.tipo] || 'Pieza'); const proy = i.cat === 'proy' ? proyectosCfg().find(x => x.id === r.proyecto) : null;
-  const linea = [i.fecha ? (k === 'p' && i.cat === 'proy' ? 'Entrega: ' : 'Sale el ') + fmtF(i.fecha, { weekday: 'long', day: 'numeric', month: 'long' }) + (r.hora ? ' · ' + r.hora : '') : '', k === 'h' ? r.notas : '', k === 'h' && r.sticker ? 'Sticker: ' + r.sticker : '', proy ? 'Proyecto: ' + proy.nombre : ''].filter(Boolean).join(' · ');
+  const cp = k === 'h' ? String(r.copy || '') : ''; // lo que ya dice el brief no se repite arriba
+  const linea = [i.fecha ? (k === 'p' && i.cat === 'proy' ? 'Entrega: ' : 'Sale el ') + fmtF(i.fecha, { weekday: 'long', day: 'numeric', month: 'long' }) + (r.hora ? ' · ' + r.hora : '') : '', k === 'h' && !/formato/i.test(cp) ? r.notas : '', k === 'h' && r.sticker && !/sticker/i.test(cp) ? 'Sticker: ' + r.sticker : '', proy ? 'Proyecto: ' + proy.nombre : ''].filter(Boolean).join(' · ');
   const camb = k !== 'h' && r.cambios_abiertos === '1' && !ap ? `<div class="banner" style="font-size:13.5px;margin-bottom:10px"><b>Te pidieron cambios:</b> ${h(ultimoCambio(r))}</div>` : '';
   const notaAp = ap && r.apoyo_nota && i.apE === 'asignado' ? `<div class="banner" style="font-size:13.5px;margin-bottom:10px"><b>Daniela te pidió:</b> ${h(String(r.apoyo_nota).trim().split('\n').pop())}</div>` : '';
   const revAp = dan && i.apE === 'revisar' ? `<div class="banner info" style="font-size:13.5px;margin-bottom:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:200px"><b>${h(apoyoN(r.apoyo))} subió su versión.</b> Mirala abajo: si está bien, sigue su camino; si no, pedile el cambio.</span><button class="btn sm" data-apc>Pedir un cambio</button><button class="btn sm pri" data-apok>Está bien, que siga</button></div>` : '';
   let brief = '';
-  if (k === 'h') brief = r.copy ? `<div class="tbdesc dz-brief">${tbMd(r.copy)}</div>` : '<div class="empty" style="margin-bottom:10px">Esta historia no tiene brief cargado. Pedíselo a Victoria.</div>';
+  if (k === 'h') brief = r.copy ? dzBrief(r.copy) : '<div class="empty" style="margin-bottom:10px">Esta historia no tiene brief cargado. Pedíselo a Victoria.</div>';
   else if (k === 't') { const t = tapaTexto(r); brief = `<div class="clb" style="margin:0 0 6px">Texto de la tapa</div><div class="dz-tapa">${h(t || numTit(r)[1] || r.titulo)}</div>${t ? '' : '<p class="mute" style="margin:-4px 0 10px;font-size:13px">El guion no trae texto de TAPA: usá el título del reel o consultale a Victoria.</p>'}${r.guion ? `<details class="dt" style="margin-bottom:10px"><summary>Ver el guion del reel</summary><div class="tbdesc dz-brief">${tbMd(r.guion)}</div></details>` : ''}`; }
-  else { const g = String(r.guion || '').trim(), n = String(r.notas || '').trim(); brief = g || n ? `<div class="tbdesc dz-brief">${tbMd(g || n)}</div>${g && n && !/^Etiquetas:/i.test(n) ? `<p class="mute" style="font-size:13px;margin:-2px 0 10px"><b>Notas:</b> ${h(n)}</p>` : ''}` : '<div class="empty" style="margin-bottom:10px">No tiene brief. Pedíselo a quien lo encargó.</div>'; }
+  else { const g = String(r.guion || '').trim(), n = String(r.notas || '').trim(); brief = g || n ? `${i.cat === 'proy' ? `<div class="tbdesc dz-brief">${tbMd(g || n)}</div>` : dzBrief(g || n)}${g && n && !/^Etiquetas:/i.test(n) ? `<p class="mute" style="font-size:13px;margin:-2px 0 10px"><b>Notas:</b> ${h(n)}</p>` : ''}` : '<div class="empty" style="margin-bottom:10px">No tiene brief. Pedíselo a quien lo encargó.</div>'; }
   const reglas = c.no_decir && ap ? `<div class="banner" style="font-size:13px;margin-bottom:10px"><b>Reglas de ${h(c.nombre)}:</b> ${h(c.no_decir)}</div>` : '';
   const tipoArch = k === 't' ? 'portada' : 'diseno'; const multi = k !== 't';
   const lista = i.est === 'ok' && !ap;
@@ -3293,6 +3329,7 @@ function verDis(k, id, cola) {
     <div class="ft"><div class="l">${links}${apHtml}</div><button class="btn ${cola.length ? 'ghost' : 'pri'}" data-x>${cola.length ? 'Terminar' : 'Cerrar'}</button>${cola.length ? '<button class="btn pri" data-sig>Siguiente ›</button>' : ''}</div>`);
   const md = ov.querySelector('.md'); md.style.width = 'min(780px,100%)';
   const re = () => { cerrar(ov); render(); verDis(k, id, cola); };
+  $$('[data-copiar]', ov).forEach(b => b.onclick = () => { const t = b.closest('.dz-placa').querySelector('.dz-pl-t').innerText; try { navigator.clipboard.writeText(t).then(() => toast('Texto copiado'), () => toast('No se pudo copiar', 'warn')); } catch (e) { toast('No se pudo copiar', 'warn'); } });
   $$('[data-x]', ov).forEach(b => b.onclick = () => { cerrar(ov); render(); });
   const sig = ov.querySelector('[data-sig]'); if (sig) sig.onclick = () => { cerrar(ov); render(); dzEmpezar(cola); };
   const bp = ov.querySelector('[data-appas]'); if (bp) bp.onclick = async () => { bp.disabled = true; if (await dzApoyo(k, [id], apz[0].id)) re(); else bp.disabled = false; };
