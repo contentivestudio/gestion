@@ -235,12 +235,12 @@ function historiaHtml(txt) {
 }
 function carpetaDe(cid, mes) { return ((D.carpetas_mes || {})[cid] || {})[mes] || null; }
 function tarjeta(p, hecho, esHist) {
-  const [n, t] = numTit(p.titulo); const cp = carpetaDe(p.cliente_id, p.mes); const url = cp && (esHist ? cp.historias : cp.reels);
+  const [n, t] = numTit(p.titulo); const cp = carpetaDe(p.cliente_id, p.mes); const url = (!esHist && p.carpeta) || (cp && (esHist ? cp.historias : cp.reels));
   const conf = confirmando[p.id];
   let acts = '';
   if (esHist) acts = url ? `<div class="acts"><a class="btn" href="${h(url)}" target="_blank" rel="noopener">Subir a Historias ↗</a></div>` : '';
-  else if (hecho) acts = `<div class="acts">${url ? `<a class="btn" href="${h(url)}" target="_blank" rel="noopener">Subir el material ↗</a>` : ''}${p.deshacer ? (conf === 'des' ? `<button class="btn" onclick="deshacer('${h(p.id)}')">Sí, todavía no lo grabé</button><button class="btn" onclick="delete confirmando['${h(p.id)}'];pintar()">No, está bien</button>` : `<button class="btn link" onclick="confirmando['${h(p.id)}']='des';pintar()">Me equivoqué, no lo grabé</button>`) : ''}</div>`;
-  else acts = `<div class="acts">${conf ? `<button class="btn ok" onclick="grabado('${h(p.id)}')">Sí, ya lo grabé ✓</button><button class="btn" onclick="delete confirmando['${h(p.id)}'];pintar()">Todavía no</button>` : `<button class="btn pri" onclick="confirmando['${h(p.id)}']=1;pintar()">Ya lo grabé ✓</button>`}${url ? `<a class="btn" href="${h(url)}" target="_blank" rel="noopener">Subir el material ↗</a>` : ''}</div>`;
+  else if (hecho) acts = `<div class="acts">${url ? `<a class="btn" href="${h(url)}" target="_blank" rel="noopener">${p.carpeta ? 'Subir el material de este video ↗' : 'Subir el material ↗'}</a>` : ''}${p.deshacer ? (conf === 'des' ? `<button class="btn" onclick="deshacer('${h(p.id)}')">Sí, todavía no lo grabé</button><button class="btn" onclick="delete confirmando['${h(p.id)}'];pintar()">No, está bien</button>` : `<button class="btn link" onclick="confirmando['${h(p.id)}']='des';pintar()">Me equivoqué, no lo grabé</button>`) : ''}</div>`;
+  else acts = `<div class="acts">${conf ? `<button class="btn ok" onclick="grabado('${h(p.id)}')">Sí, ya lo grabé ✓</button><button class="btn" onclick="delete confirmando['${h(p.id)}'];pintar()">Todavía no</button>` : `<button class="btn pri" onclick="confirmando['${h(p.id)}']=1;pintar()">Ya lo grabé ✓</button>`}${url ? `<a class="btn" href="${h(url)}" target="_blank" rel="noopener">${p.carpeta ? 'Subir el material de este video ↗' : 'Subir el material ↗'}</a>` : ''}</div>`;
   return `<div class="g ${hecho ? 'hecho' : ''}" id="g-${h(p.id)}"><div class="top">${n ? `<span class="num">${h(n)}</span>` : ''}<h3>${h(t)}</h3></div>
     <div class="meta">${esHist ? 'Historia' : 'Reel'}${p.fecha ? ' · sale ' + h(fecha(p.fecha)) : ''}${hecho ? ' · ya grabado' : ''}</div>
     ${p.guion ? `<details><summary>Ver guion</summary><div class="gu">${esHist ? historiaHtml(p.guion) : guionHtml(p.guion)}</div></details>` : '<div class="meta">El guion todavía no está cargado.</div>'}${acts}</div>`;
@@ -270,7 +270,7 @@ function pintar() {
   const total = pend.length + hs.length;
   $('#app').innerHTML = `<header><img src="logo.png" alt=""><div><small>CONTENTIVE STUDIO</small></div></header>
     <h1>Hola, ${h(D.nombre)}</h1>
-    <p class="lead">Acá están los guiones aprobados que te tocan grabar, separados por marca y por mes. Cuando terminás un reel, tocá <b>Ya lo grabé</b> y subí el material a su carpeta: los reels van en <b>Reels y posts</b> y lo de historias en <b>Historias</b>.</p>
+    <p class="lead">Acá están los guiones aprobados que te tocan grabar, separados por marca y por mes. Cuando terminás un reel, tocá <b>Ya lo grabé</b> y subí el material con el botón <b>Subir el material de este video</b>: cada video tiene su propia carpeta dentro de su mes, así no se mezcla con otros. Lo de historias va en <b>Historias</b>.</p>
     <div class="dl"><button class="btn sm" id="btn-pdf" onclick="descargarPlan()">Descargar mis guiones (PDF) ↓</button><span>Para imprimirlos o tenerlos sin abrir el link${marca ? ' · solo ' + h(marcas[marca] || '') : ''}</span></div>
     <div class="hrow"><h2>Para grabar <span class="n">${total}</span></h2>${filtro}</div>
     ${orden.length ? orden.map(G => { const cp = carpetaDe(G.cid, G.mes); return `<section class="grp"><div class="gh"><div><small>${h(G.cli)}</small><b>${h(mesTxt(G.mes))}</b></div>${cp ? `<div class="carp"><a class="btn sm" href="${h(cp.reels)}" target="_blank" rel="noopener">Reels y posts ↗</a><a class="btn sm" href="${h(cp.historias)}" target="_blank" rel="noopener">Historias ↗</a></div>` : ''}</div>

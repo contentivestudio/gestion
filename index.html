@@ -284,6 +284,8 @@ textarea.in{min-height:90px;resize:vertical;line-height:1.4}
 .edmeses{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.edmeses::-webkit-scrollbar{display:none}.edmeses button{flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:8px 14px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);cursor:pointer;text-align:left}.edmeses button b{font:600 13.5px var(--display)}.edmeses button small{color:var(--mute);font-size:12px}.edmeses button.on{background:var(--accent);border-color:var(--accent);color:#14110a}.edmeses button.on small{color:#3b3420}
 .edg2{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:0 18px}.edg2 .edr:nth-child(2){border-top:0}
 .paper .pp-rs .s-ed-grabar{background:#EFEFEC;color:#5D616A}.paper .pp-rs .s-ed-editar{background:#FFF1C7;color:#7E5E00}.paper .pp-rs .s-ed-cambios{background:#FFE3DF;color:#B02A1F}.paper .pp-rs .s-ed-revision{background:#ECE7FF;color:#5136C9}.paper .pp-rs .s-ed-listo{background:#DDF4E3;color:#1B7238}
+.paper.vg{padding:18px 20px;margin:0;max-width:none}.paper.vg .pp-pz{border:0;padding:0;margin:0;box-shadow:none}
+.carpv{display:flex;align-items:center;gap:12px;justify-content:space-between;margin-top:14px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.04)}.carpv div{display:flex;flex-direction:column;min-width:0}.carpv small{color:var(--mute);font-size:12.5px}
 .paper .pp-sec{margin-top:22px}.paper .pp-sec>h2{font:700 15px var(--display,inherit);letter-spacing:.06em;text-transform:uppercase;color:#14110a;margin:0 0 2px}.paper .pp-sub{color:#6b6f78;font-size:13px;margin:0 0 10px}.paper .pp-vacio{margin:18px 0;padding:14px 16px;border-radius:12px;background:#F6F4EF;color:#5D616A;font-size:14px}
 .paper .pp-fila{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #ECEAE4}.paper .pp-fila:first-of-type{border-top:0}.paper .pp-fila .t{flex:1;min-width:0;display:flex;flex-direction:column}.paper .pp-fila .t b{font-weight:600;color:#14110a}.paper .pp-fila .t small{color:#6b6f78;font-size:12.5px}.paper .pp-fila .pp-n{flex:none}.paper .pp-rs span{border-radius:99px}
 @media (max-width:700px){.paper .pp-fila{flex-wrap:wrap}.paper .pp-fila .t{flex-basis:calc(100% - 50px)}}
@@ -1009,7 +1011,7 @@ function render() {
 function renderTop() {
   const t = $('#top');
   const conCliente = !['cliente', 'editor'].includes(S.rol) && !['facturas', 'costos', 'ajustes', 'clientes', 'bandeja', 'proyectos'].includes(S.view);
-  const conMes = ['tablero', 'calendario', 'historias', 'resultados', 'plan', 'control', 'bandeja', 'propuesta', 'guia'].includes(S.view) || (S.rol === 'editor' && S.view === 'hoy');
+  const conMes = ['tablero', 'calendario', 'historias', 'resultados', 'plan', 'control', 'bandeja', 'propuesta', 'guia'].includes(S.view) || (S.rol === 'editor' && S.view === 'hoy' && !matchMedia('(max-width:760px)').matches);
   const sub = (S.rol === 'cliente' && VSUB_CLI[S.view]) || (VSUB_R[S.view] || {})[S.rol] || VSUB[S.view];
   const ini = ['cliente', 'editor'].includes(S.rol) ? (S.nombre || 'C').slice(0, 2).toUpperCase() : S.rol.slice(0, 2).toUpperCase();
   t.innerHTML = `
@@ -1791,10 +1793,9 @@ function verGuion(id) {
   const archs = S.data.archivos.filter(a => a.pieza_id === id && a.tipo === 'guion');
   const ov = modal(`<h2>${h(p.titulo)} <span class="pill mute">${h(c.nombre)}</span><button class="x" data-x>×</button></h2>
     ${p.cambios ? `<div class="banner" style="margin-bottom:10px"><b>Cambios pedidos:</b><div style="white-space:pre-wrap;margin-top:4px">${h(p.cambios)}</div></div>` : ''}
-    <h3 style="margin:4px 0 6px">Guion e indicaciones</h3><div class="guion">${p.guion ? h(p.guion) : 'Todavía no hay guion cargado. Escribile a Paula.'}</div>
+    ${p.guion ? `<div class="paper vg">${artProp(p, 'print')}</div>` : '<div class="guion">Todavía no hay guion cargado. Escribile a Paula.</div>'}
     ${archs.length ? `<div class="chips" style="margin-top:10px">${archs.map(a => `<a class="chip" href="${h(a.url)}" target="_blank" rel="noopener">${h(a.nombre || 'Guion')} ↗</a>`).join('')}</div>` : ''}
-    ${p.copy ? `<details class="dt"><summary>Texto que acompaña la publicación</summary><div class="guion">${h(p.copy)}</div></details>` : ''}
-    ${c.no_decir || c.tono ? `<details class="dt"><summary>Reglas de ${h(c.nombre)}</summary><div class="guion">${h([c.tono, c.no_decir].filter(Boolean).join('\n\n'))}</div></details>` : ''}
+    ${S.rol !== 'editor' && (c.no_decir || c.tono) ? `<details class="dt"><summary>Reglas de ${h(c.nombre)}</summary><div class="guion">${h([c.tono, c.no_decir].filter(Boolean).join('\n\n'))}</div></details>` : ''}
     <div class="ft"><button class="btn" data-mat>Material</button>${p.estado === 'edicion' && S.rol === 'editor' ? '<button class="btn pri" data-sub>Subir edición</button>' : '<button class="btn ghost" data-x>Cerrar</button>'}</div>`);
   $$('[data-x]', ov).forEach(b => b.onclick = () => cerrar(ov));
   ov.querySelector('[data-mat]').onclick = () => { cerrar(ov); verMaterial(id); };
@@ -1805,9 +1806,18 @@ function verMaterial(id) {
   const archs = ordenArch(S.data.archivos.filter(a => a.pieza_id === id));
   const ov = modal(`<h2>Material · ${h(p.titulo)}<button class="x" data-x>×</button></h2>
     <div class="list">${archs.map(a => `<div class="row"><span class="d">${h(TIPO_ARCHIVO[a.tipo] || a.tipo)}<small>v${h(a.version)}</small></span><div class="t"><b><a href="${h(a.url)}" target="_blank" rel="noopener">${h(a.nombre || 'Archivo')} ↗</a></b><small>${h(quien(a.por))} · ${h(hace(a.created))}${a.nota ? ' · ' + h(a.nota) : ''}</small></div></div>`).join('') || '<div class="empty">Todavía no hay material cargado en esta pieza.</div>'}</div>
-    ${c.drive ? `<p style="margin:12px 0 0"><a href="${h(c.drive)}" target="_blank" rel="noopener">Carpeta de ${h(c.nombre)} en Drive ↗</a></p>` : ''}
+    <div class="carpv"><div><b>Carpeta de este video</b><small>${h(cliN(p.cliente_id))} · ${h(nombreMes(mesDe(p)))} · ${h(p.titulo)}</small></div><button class="btn sm pri" data-carp>Abrir carpeta ↗</button></div>
     <div class="ft"><button class="btn ghost" data-x>Cerrar</button></div>`);
   $$('[data-x]', ov).forEach(b => b.onclick = () => cerrar(ov));
+  ov.querySelector('[data-carp]').onclick = () => abrirCarpetaVideo(id);
+}
+// Abre la carpeta de Drive del video (la crea si todavía no existe): siempre la del mes y año de la pieza
+async function abrirCarpetaVideo(id) {
+  const p = S.data.piezas.find(x => x.id === id); if (!p) return;
+  if (p.carpeta) { const a = document.createElement('a'); a.href = p.carpeta; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); return; }
+  const w = window.open('', '_blank'); toast('Preparando la carpeta del video…');
+  try { const j = await api.post({ action: 'carpeta_video', pieza_id: id }); if (!j.ok || !j.url) throw new Error(j.error || 'No se pudo abrir'); p.carpeta = j.url; if (w) { w.opener = null; w.location.href = j.url; } else location.href = j.url; }
+  catch (e) { if (w) w.close(); toast(e.message || 'No se pudo abrir la carpeta', 'err'); }
 }
 // Subida de archivos: hasta 20 MB de una; más pesado, en partes directo al Drive del estudio
 const PARTE = 8 * 1024 * 1024;
@@ -1834,7 +1844,7 @@ function subirEdicion(id) {
   const p = S.data.piezas.find(x => x.id === id); if (!p) return;
   const tipo = S.rol === 'daniela' ? 'diseno' : S.rol === 'editor' ? 'editado' : 'final';
   const ov = modal(`<h2>${S.rol === 'daniela' ? 'Subir diseño' : 'Subir edición'} · ${h(p.titulo)}<button class="x" data-x>×</button></h2>
-    <label class="drop"><input type="file" style="display:none" data-f ${S.rol === 'editor' ? 'accept="video/*"' : ''}><b>Tocá para elegir el archivo</b><br><small class="mute">Va directo a la carpeta del estudio. Puede pesar lo que sea.</small></label>
+    <label class="drop"><input type="file" style="display:none" data-f ${S.rol === 'editor' ? 'accept="video/*"' : ''}><b>Tocá para elegir el archivo</b><br><small class="mute">Va a la carpeta de este video, en su mes. Puede pesar lo que sea.</small></label>
     <div class="prog2" style="display:none"><i></i></div><p class="mute" data-st style="margin:8px 0 0;font-size:13px"></p>
     <details class="dt"><summary>Prefiero pegar un link de Drive</summary>${F('Link', I('url', '', 'url', 'placeholder="https://drive.google.com/…"'))}<button class="btn sm" data-lk>Guardar link</button></details>
     ${F('Nota para Pedro (opcional)', I('nota', ''))}
@@ -2382,7 +2392,7 @@ function editarPieza(id, pre) {
     <details class="dt" ${['produccion', 'edicion'].includes(p.estado) ? 'open' : ''}><summary>Quién lo hace</summary>
       <div class="fr">${F('Lo tiene ahora', SEL('responsable', RESP, p.responsable))}${F('Creador/a', I('creador', p.creador))}${F('Editor/a', SEL('editor', edOpts, p.editor || (['reel', 'video_ia', 'youtube'].includes(p.tipo || 'reel') ? editorCli(p.cliente_id) : '')))}${F('Entrega de la edición', I('entrega', p.entrega, 'date'))}</div>
     </details>
-    ${id ? `<div class="card" style="padding:12px 14px;margin:8px 0 10px"><h3>Archivos <span class="pill mute">${archs.length}</span><label class="btn xs sp">Subir archivo<input type="file" style="display:none" data-upa></label><button class="btn xs" data-link>Pegar link</button></h3>
+    ${id ? `<div class="card" style="padding:12px 14px;margin:8px 0 10px"><h3>Archivos <span class="pill mute">${archs.length}</span><button class="btn xs sp" type="button" onclick="abrirCarpetaVideo('${id}')">Carpeta ↗</button><label class="btn xs">Subir archivo<input type="file" style="display:none" data-upa></label><button class="btn xs" data-link>Pegar link</button></h3>
       ${miniArchivos(archs.filter(a => esImagen(a) || esVideo(a)))}
       <div class="files" id="files">${archs.map(a => `<div class="row"><span class="d">${h(TIPO_ARCHIVO[a.tipo] || a.tipo)}<small>v${h(a.version)}</small></span><div class="t"><b><a href="${h(a.url)}" target="_blank" rel="noopener">${h(a.nombre || a.url)}</a></b><small>${h(quien(a.por))} · ${h(hace(a.created))}${a.nota ? ' · ' + h(a.nota) : ''}</small></div></div>`).join('') || '<div class="empty" style="padding:8px">Todavía sin archivos. Subí el crudo, el editado, la portada o el diseño.</div>'}</div></div>` : ''}
     <details class="dt" ${['aprobado', 'programado'].includes(p.estado) || p.metricool ? 'open' : ''}><summary>Publicación</summary>
@@ -3267,7 +3277,7 @@ function artProp(p, modo) {
   const rotGuion = p.tipo === 'video_cliente' ? 'Indicaciones' : 'Guion';
   let acts = '';
   if (cl) acts = st === 'cliente' ? `<div class="pp-acts"><button class="pp-btn pri" onclick="aprobarProp(['${p.id}'])">Aprobar ✓</button><button class="pp-btn" onclick="cambioProp('${p.id}')">Pedir un cambio</button></div>` : st === 'cambios' ? '<div class="pp-acts"><span class="pp-note">La estamos corrigiendo. Te avisamos cuando esté lista para revisar otra vez.</span></div>' : '';
-  if (ed) { const cr = S.data.archivos.filter(a => a.pieza_id === p.id && a.tipo === 'crudo').length; acts = `<div class="pp-acts"><button class="pp-btn" onclick="verMaterial('${p.id}')">Material${cr ? ' (' + cr + ')' : ''}</button>${['editar', 'cambios'].includes(ek) ? `<button class="pp-btn pri" onclick="subirEdicion('${p.id}')">${ek === 'cambios' ? 'Subir corrección' : 'Subir edición'}</button>` : ek === 'grabar' ? `<span class="pp-note">${cr ? 'Ya hay material. Cuando pase a edición te llega el aviso.' : 'Todavía se está grabando.'}</span>` : ''}</div>`; }
+  if (ed) { const cr = S.data.archivos.filter(a => a.pieza_id === p.id && a.tipo === 'crudo').length; acts = `<div class="pp-acts"><button class="pp-btn" onclick="abrirCarpetaVideo('${p.id}')">Carpeta del video ↗</button><button class="pp-btn" onclick="verMaterial('${p.id}')">Material${cr ? ' (' + cr + ')' : ''}</button>${['editar', 'cambios'].includes(ek) ? `<button class="pp-btn pri" onclick="subirEdicion('${p.id}')">${ek === 'cambios' ? 'Subir corrección' : 'Subir edición'}</button>` : ek === 'grabar' ? `<span class="pp-note">${cr ? 'Ya hay material. Cuando pase a edición te llega el aviso.' : 'Todavía se está grabando.'}</span>` : ''}</div>`; }
   if (int) acts = `<div class="pp-acts"><button class="pp-btn" onclick="editarPieza('${p.id}')">Editar</button>${st === 'cambios' ? `<button class="pp-btn pri" onclick="corregidoProp('${p.id}')">Ya la corregí</button>` : ''}</div>`;
   const vacio = !g.campos.length && !g.escenas.length && !libre && !cp;
   return `<article class="pp-pz st-${ed ? (ek === 'cambios' ? 'cambios' : 'ed') : st}" id="pp-${h(p.id)}"><div class="pp-ph">${n ? `<span class="pp-n">${h(n)}</span>` : ''}<h3>${h(t)}</h3>${stTxt ? `<span class="pp-st s-${ed ? 'ed-' + ek : st}">${h(stTxt)}</span>` : ''}</div>
