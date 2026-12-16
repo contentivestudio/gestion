@@ -652,6 +652,19 @@ function redesArr(s) { return String(s || '').split(',').map(x => x.trim()).filt
 function redesHtml(s) { const a = redesArr(s); return a.length ? '<span class="rn">' + a.map(r => `<i class="${r}">${r.toUpperCase()}</i>`).join('') + '</span>' : ''; }
 function esSel(id) { return S.cliente === 'all' || S.cliente === id; }
 function clientesActivos() { return S.data.clientes.filter(c => c.activo !== '0' && c.activo !== 'false'); }
+// Cuentas donde Paula solo publica (config solo_publica_paula, hoy Donna): Pedro graba y se lo manda a Ari, Ari edita,
+// Pedro lo revisa y pasa directo a Paula. La propuesta la manda Victoria. A Paula le llega solo lo listo para salir.
+const PUB_EST = ['aprobado', 'programado', 'publicado', 'medido'];
+function soloPubDe(rol, conf) { const r = (conf || S.data.config || []).find(x => x.key === 'solo_publica_' + rol); return String(r ? r.value : '').split(',').map(x => x.trim()).filter(Boolean); }
+function soloPub(cid) { return !!cid && soloPubDe('paula').includes(cid); }
+function recortarPaula(d) { // lo mismo que filtra el servidor, por si quedó una copia vieja guardada en el teléfono
+  if (S.rol !== 'paula' || !d || !d.config) return d; const sp = soloPubDe('paula', d.config); if (!sp.length) return d; const f = x => x && sp.includes(x.cliente_id);
+  if (d.piezas) d.piezas = d.piezas.filter(p => !f(p) || PUB_EST.includes(p.estado));
+  if (d.historias) d.historias = d.historias.filter(x => !f(x) || ['lista', 'publicada'].includes(x.estado) || ['repost', 'encuesta'].includes(x.tipo));
+  ['campanas', 'resultados', 'tablero'].forEach(k => { if (d[k]) d[k] = d[k].filter(r => !f(r)); });
+  if (d.tareas) d.tareas = d.tareas.filter(t => !f(t) || t.origen !== 'ciclo' || t.tipo === 'publicar' || /^(fechas|programar)\|/.test(t.regla || ''));
+  return d;
+}
 function sortBy(arr, f, desc) { return [...arr].sort((a, b) => { const x = f(a), y = f(b); return (x > y ? 1 : x < y ? -1 : 0) * (desc ? -1 : 1); }); }
 function copiar(txt, msg) { navigator.clipboard.writeText(txt).then(() => toast(msg || 'Copiado ✓')).catch(() => { const t = document.createElement('textarea'); t.value = txt; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); toast(msg || 'Copiado ✓'); }); }
 function wa(numero, txt) { return 'https://wa.me/' + String(numero || '').replace(/\D/g, '') + '?text=' + encodeURIComponent(txt); }
@@ -775,7 +788,7 @@ async function cargarTodo(silencioso) {
 // Guarda una copia local para abrir al instante la próxima vez. Devuelve si cambió algo.
 function cacheKey() { return 'pp_data_' + S.rol + '_' + (S.cliente_id || ''); }
 function fixCli() { if (S.rol !== 'cliente' && S.cliente !== 'all' && (S.data.clientes || []).length && !S.data.clientes.some(c => c.id === S.cliente)) { S.cliente = 'all'; try { localStorage.setItem('pp_cli', 'all'); } catch (e) {} } }
-function ponerDatos(data) { const raw = JSON.stringify(data); const ch = raw !== S._raw; S._raw = raw; if (ch) { Object.assign(S.data, data); fixCli(); try { localStorage.setItem(cacheKey(), raw); } catch (e) {} if (S.rol) setTimeout(() => { try { autoTachar(); } catch (e) {} }, 80); } S.loaded = true; return ch; }
+function ponerDatos(data) { const raw = JSON.stringify(data); const ch = raw !== S._raw; S._raw = raw; if (ch) { Object.assign(S.data, recortarPaula(data)); fixCli(); try { localStorage.setItem(cacheKey(), raw); } catch (e) {} if (S.rol) setTimeout(() => { try { autoTachar(); } catch (e) {} }, 80); } S.loaded = true; return ch; }
 async function cargarMesesExtra(desde, hasta) { if (desde < S.rango.desde) S.rango.desde = desde; if (hasta > S.rango.hasta) S.rango.hasta = hasta; await cargarTodo(true); render(); }
 function leerArchivo(file) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(file); }); }
 async function subirArchivo(file, folder) { if (!file) return null; if (file.size > 25 * 1024 * 1024) throw new Error('Pesa más de 25 MB: subilo a Drive y pegá el link.'); const j = await api.post({ action: 'upload', folder: folder || 'archivos', name: file.name, mime: file.type, base64: await leerArchivo(file) }); return j.file; }
@@ -827,7 +840,7 @@ async function entrar(ses) {
   $('#login').style.display = 'none'; $('#app').style.display = '';
   buildNav(); let listo = false;
   if (ses.data) { ponerDatos(ses.data); listo = true; }
-  else { try { const c = localStorage.getItem(cacheKey()); if (c) { Object.assign(S.data, JSON.parse(c)); S._raw = c; fixCli(); listo = true; } } catch (e) {} }
+  else { try { const c = localStorage.getItem(cacheKey()); if (c) { Object.assign(S.data, recortarPaula(JSON.parse(c))); S._raw = c; fixCli(); listo = true; } } catch (e) {} }
   if (listo) { route(); flush(); } else { renderTop(); $('#view').innerHTML = '<div class="empty">Cargando…</div>'; }
   if (es('pedro', 'paula')) fetch('https://dolarapi.com/v1/dolares/oficial').then(r => r.json()).then(j => { S.fx = j.venta; }).catch(() => {});
   if (!ses.data) { const ch = await cargarTodo(true); if (!listo) { route(); flush(); } else if (ch && !cola.length && !$('.ov')) render(); }
@@ -1016,7 +1029,7 @@ function renderTop() {
   const ini = ['cliente', 'editor'].includes(S.rol) ? (S.nombre || 'C').slice(0, 2).toUpperCase() : S.rol.slice(0, 2).toUpperCase();
   t.innerHTML = `
     <div class="tt"><h1>${h((VN_R[S.view] || {})[S.rol] || VN[S.view] || '')}</h1>${sub ? `<small>${h(sub)}</small>` : ''}</div>
-    ${conCliente ? `<div class="seg" id="segCli">${grupoCli() === 'todos' ? `<button class="${S.cliente === 'all' ? 'on' : ''}" onclick="setCli('all')">Todos</button>` : ''}${clientesActivos().map(c => `<button data-c="1" style="--cc:${h(c.color)}" class="${S.cliente === c.id ? 'on' : ''}" onclick="setCli('${h(c.id)}')">${h(c.nombre.split(' ').pop())}</button>`).join('')}</div>` : ''}
+    ${conCliente ? `<div class="seg" id="segCli">${grupoCli() === 'todos' ? `<button class="${S.cliente === 'all' ? 'on' : ''}" onclick="setCli('all')">Todos</button>` : ''}${cliDeVista().map(c => `<button data-c="1" style="--cc:${h(c.color)}" class="${S.cliente === c.id ? 'on' : ''}" onclick="setCli('${h(c.id)}')">${h(c.nombre.split(' ').pop())}</button>`).join('')}</div>` : ''}
     ${conMes ? `<div class="period"><button onclick="setMes(-1)">‹</button><b>${h(nombreMes(S.mes, true))}</b><button onclick="setMes(1)">›</button></div>` : ''}
     ${!['cliente', 'editor'].includes(S.rol) ? `<button class="btn sm pc-only" onclick="buscar()">Buscar <span class="kbd">Ctrl K</span></button>` : ''}
     ${es('paula', 'pedro', 'victoria') ? `<button class="btn sm tb-st" onclick="statusSemanal()">Status</button>` : ''}
@@ -1026,8 +1039,10 @@ function renderTop() {
 // Vistas de contenido: siempre un cliente a la vez (sin "Todos"). Hoy, Tareas y Equipo pueden ver todo junto.
 const VISTAS_UN_CLI = ['tablero', 'calendario', 'historias', 'resultados', 'semana', 'mitablero', 'propuesta'];
 function grupoCli() { return VISTAS_UN_CLI.includes(S.view) ? 'uno' : 'todos'; }
+// Donde Paula solo publica (Donna), no le aparece esa cuenta en Propuesta, Resultados ni Mi tablero
+function cliDeVista() { const xs = clientesActivos(); return S.rol === 'paula' && ['propuesta', 'resultados', 'mitablero'].includes(S.view) ? xs.filter(c => !soloPub(c.id)) : xs; }
 function cliPorVista() {
-  if (['cliente', 'editor'].includes(S.rol)) return; const act = clientesActivos(); if (!act.length) return;
+  if (['cliente', 'editor'].includes(S.rol)) return; const act = cliDeVista(); if (!act.length) return;
   if (grupoCli() === 'uno') { let c = S.cliUno || localStorage.getItem('pp_cli1') || S.cliente; if (!act.some(x => x.id === c)) c = act[0].id; S.cliUno = c; S.cliente = c; }
   else { const c = S.cliTodos || localStorage.getItem('pp_cli') || 'all'; S.cliente = c === 'all' || act.some(x => x.id === c) ? c : 'all'; }
 }
@@ -1649,6 +1664,7 @@ function reglaDe(x) {
 function reglaCumple(r) {
   if (!r) return false; const [tipo, cid, mes] = r.split('|');
   if (tipo === 'metricool') return clientesActivos().filter(c => !cid || cid === 'todas' ? (cuentasRol('paula') || clientesActivos().map(x => x.id)).includes(c.id) : c.id === cid).every(c => c.metricool_id);
+  if (S.rol === 'paula' && soloPub(cid)) return false; // solo ve lo que ya está listo: no puede saber si falta algo
   const pz = S.data.piezas.filter(p => p.cliente_id === cid && mesDe(p) === mes && (p.area || 'redes') === 'redes'); if (!pz.length) return false;
   if (tipo === 'fechas') return pz.every(p => p.fecha_publica);
   if (tipo === 'programar') return pz.every(p => CERRADO.includes(p.estado));
@@ -2221,7 +2237,7 @@ function textoEditores() {
   const cs = clientesActivos().filter(c => esSel(c.id)); const por = {};
   cs.forEach(c => { const e = editorCli(c.id); if (e) (por[e] = por[e] || []).push(c.nombre.replace('Panadería Venezolana ', '')); });
   const t = Object.entries(por).map(([e, cl]) => editorN(e) + ' edita ' + cl.join(' y ')).join(' · ');
-  return (t ? t + '. ' : '') + 'Cuando suben el video editado, pasa a Paula.';
+  return (t ? t + '. ' : '') + 'Cuando suben el video editado, pasa a Pedro.';
 }
 function quienTexto(p) {
   switch (p.estado) {
@@ -2254,14 +2270,17 @@ function quienTiene(p) {
   }
 }
 function siguientePaso(p) {
-  const v = es('paula', 'victoria');
+  // En Donna (Paula solo publica): Victoria escribe y manda la propuesta, Pedro graba y se lo manda a Ari desde su panel,
+  // la edición de Ari y los diseños de Daniela van directo a Pedro, y Pedro lo pasa a Paula para publicar.
+  const sp = soloPub(p.cliente_id); const v = sp ? es('victoria') : es('paula', 'victoria'); const co = sp ? es('victoria') : es('paula');
+  const rev = sp ? 'revision_pedro' : 'revision_paula'; const aRev = sp ? ', a Pedro' : ', a revisar';
   switch (p.estado) {
     case 'idea': return v ? { t: 'Que la escriba Victoria', fn: `cambiarEstado('${p.id}','crear')` } : null;
     case 'crear': return v ? { t: 'Guion listo, a producir', fn: `cambiarEstado('${p.id}','produccion')` } : null;
-    case 'produccion': { if (!es('paula')) return null; const g = grupoProd(p); if (g === 'dis') return { t: 'Diseño listo, a revisar', fn: `cambiarEstado('${p.id}','revision_paula')` }; if (g === 'ia') return { t: 'Video listo, a revisar', fn: `cambiarEstado('${p.id}','revision_paula')` }; if (g === 'cli') return { t: 'Video recibido, a revisar', fn: `cambiarEstado('${p.id}','revision_paula')` }; const ed = p.editor || editorCli(p.cliente_id); return { t: 'Ya se grabó, a edición' + (ed ? ' (' + editorN(ed) + ')' : ''), fn: `cambiarEstado('${p.id}','edicion')` }; }
-    case 'edicion': { if (!es('paula')) return null; if (p.editor) return { t: 'Ya lo editó, a revisar', fn: `cambiarEstado('${p.id}','revision_paula')` }; const ed = editorCli(p.cliente_id); return ed ? { t: 'Mandárselo a ' + editorN(ed), fn: `save('piezas',{id:'${p.id}',editor:'${ed}',responsable:'editor'},true);render()` } : { t: 'Elegir quién edita', fn: `elegirEditor(['${p.id}'],()=>render())` }; }
-    case 'revision_paula': return es('paula') ? { t: 'Revisado, a Pedro', fn: `cambiarEstado('${p.id}','revision_pedro')` } : null;
-    case 'cliente': return es('paula') ? { t: 'El cliente aprobó', fn: `cambiarEstado('${p.id}','aprobado')` } : null;
+    case 'produccion': { if (!co) return null; const g = grupoProd(p); if (g === 'dis') return { t: 'Diseño listo' + aRev, fn: `cambiarEstado('${p.id}','${rev}')` }; if (g === 'ia') return { t: 'Video listo' + aRev, fn: `cambiarEstado('${p.id}','${rev}')` }; if (g === 'cli') return { t: 'Video recibido' + aRev, fn: `cambiarEstado('${p.id}','${rev}')` }; if (sp) return null; const ed = p.editor || editorCli(p.cliente_id); return { t: 'Ya se grabó, a edición' + (ed ? ' (' + editorN(ed) + ')' : ''), fn: `cambiarEstado('${p.id}','edicion')` }; }
+    case 'edicion': { if (!co || sp) return null; if (p.editor) return { t: 'Ya lo editó, a revisar', fn: `cambiarEstado('${p.id}','revision_paula')` }; const ed = editorCli(p.cliente_id); return ed ? { t: 'Mandárselo a ' + editorN(ed), fn: `save('piezas',{id:'${p.id}',editor:'${ed}',responsable:'editor'},true);render()` } : { t: 'Elegir quién edita', fn: `elegirEditor(['${p.id}'],()=>render())` }; }
+    case 'revision_paula': return sp ? (es('victoria') ? { t: 'Pasar a Pedro', fn: `cambiarEstado('${p.id}','revision_pedro')` } : null) : es('paula') ? { t: 'Revisado, a Pedro', fn: `cambiarEstado('${p.id}','revision_pedro')` } : null;
+    case 'cliente': return co ? { t: 'El cliente aprobó', fn: `cambiarEstado('${p.id}','aprobado')` } : null;
     case 'aprobado': return es('paula') ? (p.metricool === 'cola' ? null : { t: 'Programar en Metricool', fn: `mandarMetricool(['${p.id}'])` }) : null;
     case 'programado': return es('paula') ? { t: 'Ya se publicó', fn: `cambiarEstado('${p.id}','publicado')` } : null;
     default: return null;
@@ -2310,15 +2329,19 @@ function filaEtapa(p) {
 }
 function etapasHtml(pz, hs) {
   hs = hs || [];
-  const vis = S.rol === 'daniela' ? ETAPAS.filter(e => !['pub'].includes(e.k)) : ETAPAS;
+  const spV = S.cliente && S.cliente !== 'all' && soloPub(S.cliente); const spP = spV && es('paula');
+  const vis = S.rol === 'daniela' ? ETAPAS.filter(e => !['pub'].includes(e.k)) : spP ? ETAPAS.filter(e => ['prog', 'pub'].includes(e.k)) : ETAPAS;
   let n = 0;
-  return `<div class="etl">${vis.map(e => {
+  return `${spP ? `<div class="banner info" style="margin-bottom:12px">En ${h(cliN(S.cliente))} solo publicás: acá te llega lo que Pedro ya aprobó, listo para programar.</div>` : ''}<div class="etl">${vis.map(e => {
     const items = sortBy([...pz.filter(p => e.est.includes(p.estado || 'idea')), ...hs.filter(x => etapaHist(x) === e.k)], p => (p.fecha_publica || p.fecha || '9') + (p.hora || ''));
     if (e.k === 'idea' && !items.length && !es('paula', 'victoria')) return '';
+    if (spV && ['revpa', 'cli'].includes(e.k) && !items.length) return '';
     const num = e.k === 'idea' ? '💡' : NUMS[++n];
     let d = e.d;
     if (e.k === 'edit') d = textoEditores();
     if (e.k === 'cli' && S.cliente && S.cliente !== 'all') d = cliN(S.cliente) + ' lo ve en su panel y aprueba o pide cambios.';
+    if (spV && e.k === 'prod') d = 'Pedro graba y, cuando sube el material, se lo manda a ' + (editorN(editorCli(S.cliente)) || 'edición') + ' desde su panel. Los diseños los hace Daniela.';
+    if (spV && e.k === 'revpe') d = 'Pedro lo revisa y, si está bien, pasa directo a Paula para publicar.';
     const fila = x => esHist(x) ? filaHist(x) : filaEtapa(x);
     let cuerpo;
     if (e.k === 'prod') cuerpo = ['grab', 'dis', 'ia', 'cli'].map(g => { const xs = items.filter(x => grupoProd(x) === g); if (!xs.length) return ''; const quienes = g === 'grab' ? juntarQuien(xs.map(x => esHist(x) ? '' : grabaQuien(x))) : ''; return `<div class="eg">${h(GRUPO_PROD[g])}${quienes ? ' · graba ' + h(quienes) : ''} <span>${xs.length}</span></div>` + xs.map(fila).join(''); }).join('');
@@ -2901,6 +2924,10 @@ function tareasDelCiclo() {
   const m = S.mes; const [y, mm] = m.split('-').map(Number); const d = n => fechaISO(new Date(y, mm - 1, n)); const base = [];
   clientesActivos().filter(c => esSel(c.id)).forEach(c => {
     const sig = mesSig(m, 1);
+    if (soloPub(c.id)) { // acá Paula solo publica: le llega lo aprobado por Pedro y lo programa (fecha incluida). Lo demás lo llevan Victoria y Pedro
+      base.push({ texto: `${c.nombre}: programar lo que Pedro ya aprobó del mes que viene`, vence: d(27), tipo: 'publicar', cliente_id: c.id, prioridad: 'alta', regla: 'programar|' + c.id + '|' + sig });
+      return;
+    }
     base.push({ texto: `${c.nombre}: confirmar que Victoria cargó todo el contenido del mes que viene`, vence: d(7), tipo: 'revision', cliente_id: c.id, prioridad: 'alta', regla: 'cargado|' + c.id + '|' + sig });
     base.push({ texto: `${c.nombre}: enviar plan al cliente y pedir devoluciones`, vence: d(9), tipo: 'mensaje', cliente_id: c.id, a_quien: c.contacto || 'cliente', prioridad: 'alta' });
     base.push({ texto: `${c.nombre}: coordinar grabación con creadores (${c.creadores || 'creadores'})`, vence: d(11), tipo: 'mensaje', cliente_id: c.id, a_quien: c.creadores, prioridad: 'media' });
@@ -3323,24 +3350,25 @@ VFN.propuesta = function () {
   const c = cli(S.cliente); const mes = S.mes; const pz = piezasProp(c.id, mes); const hs = histProp(c.id, mes);
   const by = k => pz.filter(p => planEst(p) === k);
   const bor = by('borrador'), pa = by('paula'), clx = by('cliente'), cam = by('cambios'), ok = by('ok');
-  const listos = bor.filter(escrita); const aMandar = [...pa, ...(es('paula', 'pedro') ? listos : [])];
+  const spc = soloPub(c.id); const manda = es('paula', 'pedro') || (spc && es('victoria')); // en Donna la manda Victoria, sin pasar por Paula
+  const listos = bor.filter(escrita); const aMandar = [...pa, ...(manda ? listos : [])];
   const b = [];
-  if (es('victoria', 'pedro') && listos.length) b.push(`<button class="btn ${es('victoria') ? 'pri' : ''} sm" onclick="pasarPaula('${c.id}','${mes}')">Pasar a Paula (${listos.length})</button>`);
-  if (es('paula', 'pedro') && aMandar.length) b.push(`<button class="btn pri sm" onclick="mandarCliente('${c.id}','${mes}')">Mandar al cliente (${aMandar.length})</button>`);
+  if (!spc && es('victoria', 'pedro') && listos.length) b.push(`<button class="btn ${es('victoria') ? 'pri' : ''} sm" onclick="pasarPaula('${c.id}','${mes}')">Pasar a Paula (${listos.length})</button>`);
+  if (manda && aMandar.length) b.push(`<button class="btn pri sm" onclick="mandarCliente('${c.id}','${mes}')">Mandar al cliente (${aMandar.length})</button>`);
   b.push(`<button class="btn sm" onclick="editarPieza(null,{mes:'${mes}',estado:'crear'})">+ Pieza</button>`);
   if (es('victoria', 'paula')) b.push(`<button class="btn sm" onclick="pedirDiseno({cliente_id:'${c.id}'})">Pedir diseño a Daniela</button>`);
   if (pz.length) b.push(`<button class="btn sm" id="btn-pdf" onclick="descargarProp('${c.id}','${mes}')">Descargar PDF</button>`);
   if (creadoresDe(c.id).length) b.push(`<button class="btn sm" onclick="linksCreadores('${c.id}')">Links de creadores</button>`); // sin creadores (ej. Donna, lo graba Pedro) no aparece
-  if (es('paula', 'pedro') && clx.length) b.push(`<button class="btn sm ghost" onclick="aprobadoPorFuera('${c.id}','${mes}')">Lo aprobó por fuera</button>`);
-  const ahora = cam.length ? `${c.nombre} pidió cambios en ${plural(cam.length, 'pieza')}. Victoria la corrige, toca "Ya la corregí" y Paula la vuelve a mandar.`
-    : pa.length ? 'Victoria se la pasó a Paula: la revisa, corrige lo que haga falta y la manda al cliente.'
+  if (manda && clx.length) b.push(`<button class="btn sm ghost" onclick="aprobadoPorFuera('${c.id}','${mes}')">Lo aprobó por fuera</button>`);
+  const ahora = cam.length ? `${c.nombre} pidió cambios en ${plural(cam.length, 'pieza')}. Victoria la corrige, toca "Ya la corregí" y ${spc ? 'la vuelve a mandar' : 'Paula la vuelve a mandar'}.`
+    : pa.length ? (spc ? 'Lista para mandar al cliente.' : 'Victoria se la pasó a Paula: la revisa, corrige lo que haga falta y la manda al cliente.')
     : clx.length ? `Está con ${c.nombre}: la ve en su panel, sin fechas, y aprueba pieza por pieza o todo junto.`
-    : listos.length ? 'Victoria la está armando. Cuando esté completa, la pasa a Paula.'
+    : listos.length ? (spc ? 'Victoria la está armando. Cuando esté completa, la manda al cliente.' : 'Victoria la está armando. Cuando esté completa, la pasa a Paula.')
     : pz.length && ok.length === pz.length ? 'Todo aprobado: pasa a diseño y producción. Los guiones les llegan solos a los creadores.'
     : bor.length ? 'Hay ideas anotadas, todavía sin guion.' : '';
   const paso = (n, lbl, cls) => `<div class="${n && cls ? cls : ''}"><b>${n}</b>${lbl}</div>`;
   return `<div class="chips">${b.join('')}</div>
-    ${pz.length ? `<div class="tl" style="margin-bottom:12px">${paso(bor.length, 'Borrador Victoria')}${paso(pa.length, 'Con Paula')}${paso(clx.length, 'Con el cliente')}${paso(cam.length, 'Pidió cambios', 'bad')}${paso(ok.length, 'Aprobadas')}</div>` : ''}
+    ${pz.length ? `<div class="tl" style="margin-bottom:12px">${paso(bor.length, 'Borrador Victoria')}${spc && !pa.length ? '' : paso(pa.length, spc ? 'Para mandar' : 'Con Paula')}${paso(clx.length, 'Con el cliente')}${paso(cam.length, 'Pidió cambios', 'bad')}${paso(ok.length, 'Aprobadas')}</div>` : ''}
     ${ahora ? `<div class="banner info pp-now"><b>Ahora:</b> ${h(ahora)}</div>` : ''}
     ${pz.length || hs.length ? docPropuesta(c, mes, pz, hs, 'interno') : `<div class="card"><div class="empty">Todavía no hay piezas de ${h(c.nombre)} para ${h(nombreMes(mes))}. Victoria las carga con <b>+ Pieza</b> o desde Contenido.</div></div>`}`;
 };
@@ -3364,7 +3392,7 @@ function mandarCliente(cid, mes) {
   const pz = piezasProp(cid, mes); const xs = pz.filter(p => planEst(p) === 'paula' || (planEst(p) === 'borrador' && escrita(p)));
   if (!xs.length) { toast('No hay nada para mandar', 'err'); return; }
   const bor = xs.filter(p => planEst(p) === 'borrador').length; const ya = pz.filter(p => ['cliente', 'ok'].includes(planEst(p))).length;
-  confirmar(`A ${cliN(cid)} le llegan ${plural(xs.length, 'pieza')} de ${mesCorto(mes)} a su panel, para aprobar o pedir cambios.${bor ? ` ${bor} todavía estaban como borrador de Victoria.` : ''} No ve las fechas.`, () => {
+  confirmar(`A ${cliN(cid)} le llegan ${plural(xs.length, 'pieza')} de ${mesCorto(mes)} a su panel, para aprobar o pedir cambios.${bor && !soloPub(cid) ? ` ${bor} todavía estaban como borrador de Victoria.` : ''} No ve las fechas.`, () => {
     const prev = xs.map(p => [p.id, p.plan_estado || '']);
     xs.forEach(p => save('piezas', { id: p.id, plan_estado: 'cliente' }, true));
     avisarA(['cliente:' + cid], 'para_aprobar', `Tu propuesta de contenido de ${mesCorto(mes)} está lista`, `${plural(xs.length, 'pieza')} para revisar. Apruébalas o pídenos un cambio desde tu panel.`, cid, '');
@@ -3374,11 +3402,12 @@ function mandarCliente(cid, mes) {
 }
 function corregidoProp(id) {
   const p = S.data.piezas.find(x => x.id === id); if (!p) return; const prev = [[id, p.plan_estado || '']];
+  if (soloPub(p.cliente_id)) { save('piezas', { id, plan_estado: '' }, true); render(); toast('Corregida ✓ Ya podés volver a mandarla', '', deshacerPlan(prev)); return; }
   save('piezas', { id, plan_estado: 'paula' }, true);
   if (S.rol !== 'paula') avisarA(['paula'], 'plan_revisar', `${S.nombre || NOMBRES[S.rol]} corrigió "${p.titulo}"`, `Lo que había pedido ${cliN(p.cliente_id)}: ${p.plan_comentario || '—'}. Revisala y volvé a mandarla.`, p.cliente_id, id);
   render(); toast(S.rol === 'paula' ? 'Corregida ✓ Ya podés volver a mandarla' : 'Corregida ✓ Vuelve a Paula para mandarla', '', deshacerPlan(prev));
 }
-function localOk(xs) { xs.forEach(p => { p.plan_estado = 'ok'; p.plan_comentario = ''; if (['idea', 'crear'].includes(p.estado || 'idea')) { p.estado = 'produccion'; p.responsable = DISENO.includes(p.tipo) ? 'daniela' : 'paula'; } }); }
+function localOk(xs) { xs.forEach(p => { p.plan_estado = 'ok'; p.plan_comentario = ''; if (['idea', 'crear'].includes(p.estado || 'idea')) { p.estado = 'produccion'; p.responsable = DISENO.includes(p.tipo) ? 'daniela' : soloPub(p.cliente_id) ? 'pedro' : 'paula'; } }); }
 function aprobadoPorFuera(cid, mes) {
   const xs = piezasProp(cid, mes).filter(p => planEst(p) === 'cliente'); if (!xs.length) return;
   confirmar(`Marcar ${plural(xs.length, 'pieza')} como aprobadas por ${cliN(cid)} (te lo dijo por otro lado). Pasan a producción.`, async () => {
