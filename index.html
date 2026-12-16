@@ -949,7 +949,7 @@ function badges() {
   set('tablero', S.data.piezas.filter(p => esSel(p.cliente_id) && p.fecha_publica && p.fecha_publica < t && !['publicado', 'medido'].includes(p.estado)).length);
   set('tareas', tareasDe(S.rol).filter(x => x.hecho !== '1' && x.vence && x.vence <= t).length);
   set('facturas', S.rol === 'pedro' ? S.data.facturas.filter(f => f.estado !== 'pagada').length : 0);
-  set('bandeja', S.rol === 'daniela' ? bandejaDaniela().length : 0);
+  set('bandeja', S.rol === 'daniela' ? bandejaDaniela().length + histDaniela().filter(x => x.fecha <= sumD(hoy(), 14)).length : 0);
   set('aprobar', S.rol === 'cliente' ? S.data.piezas.filter(p => p.estado === 'cliente').length : 0);
   set('propuesta', S.rol === 'cliente' ? propPendCli().length : S.rol === 'paula' ? S.data.piezas.filter(p => ['paula', 'cambios'].includes(p.plan_estado)).length : S.rol === 'victoria' ? S.data.piezas.filter(p => p.plan_estado === 'cambios').length : 0);
   set('videos', S.rol === 'editor' ? S.data.piezas.filter(p => p.editor === S.cliente_id && p.estado === 'edicion').length : 0);
@@ -1029,7 +1029,7 @@ function render() {
 function renderTop() {
   const t = $('#top');
   const conCliente = !['cliente', 'editor'].includes(S.rol) && !['facturas', 'costos', 'ajustes', 'clientes', 'bandeja', 'proyectos'].includes(S.view);
-  const conMes = ['tablero', 'calendario', 'historias', 'resultados', 'plan', 'control', 'bandeja', 'propuesta', 'guia'].includes(S.view) || (S.rol === 'editor' && S.view === 'hoy' && !matchMedia('(max-width:760px)').matches);
+  const conMes = ['tablero', 'calendario', 'historias', 'resultados', 'plan', 'control', 'propuesta', 'guia'].includes(S.view) || (S.rol === 'editor' && S.view === 'hoy' && !matchMedia('(max-width:760px)').matches);
   const sub = (S.rol === 'cliente' && VSUB_CLI[S.view]) || (VSUB_R[S.view] || {})[S.rol] || VSUB[S.view];
   const ini = ['cliente', 'editor'].includes(S.rol) ? (S.nombre || 'C').slice(0, 2).toUpperCase() : S.rol.slice(0, 2).toUpperCase();
   t.innerHTML = `
@@ -1417,6 +1417,8 @@ function accionesDe(rol) {
   if (rol === 'daniela') {
     const camb = bandejaDaniela().filter(p => p.cambios_abiertos === '1');
     if (camb.length) add({ p: 1, urg: 1, t: `Te pidieron cambios en ${plural(camb.length, 'diseño')}`, d: chipsCli(camb) + `<span>${h(ultimoCambio(camb[0]))}</span>`, ok: `yaEsta('cambios',${idsJs(camb)})`, okT: 'Ya hice los cambios', b: 'Ver cambios', go: `escribir(${idsJs(camb)})` });
+    const hsD = sortBy(histDaniela(), x => (x.fecha || '') + (x.hora || '')); const pronto = hsD.filter(x => x.fecha <= sumD(hoy(), 3));
+    if (hsD.length) add({ p: pronto.length ? 1 : 2, urg: pronto.length ? 1 : 0, t: `Diseñar ${plural(hsD.length, 'historia')}`, d: chipsCli(hsD) + `<span>${pronto.length ? plural(pronto.length, 'sale', 'salen') + ' en 3 días o menos' : 'la próxima sale el ' + h(fmtF(hsD[0].fecha))}</span>`, b: 'Empezar', go: `escribirHist(${idsJs(hsD)})`, b2: 'Ver lista', go2: `location.hash='#bandeja'` });
     const resto = bandejaDaniela().filter(p => p.cambios_abiertos !== '1');
     if (resto.length) add({ p: 2, t: `Diseñar ${plural(resto.length, 'pieza')}`, d: chipsCli(resto), b: 'Empezar', go: `escribir(${idsJs(sortBy(resto, p => p.fecha_publica || '9'))})`, b2: 'Ver lista', go2: `location.hash='#bandeja'` });
   }
@@ -1543,6 +1545,37 @@ function abrirLista(ids, titulo) {
 }
 // Escribir / corregir de a una (Victoria, Daniela, copys)
 function escribir(ids) { if (!ids.length) return; S._cola = ids.slice(1); editarPieza(ids[0]); }
+// ─── Historias de diseño de Daniela: brief, reglas y subir el diseño (queda "lista para subir" sola) ───
+function histDaniela() { const m0 = mesActual() + '-01'; const act = clientesActivos().map(c => c.id); return S.data.historias.filter(x => x.tipo === 'diseno' && (!x.estado || x.estado === 'plan') && act.includes(x.cliente_id) && (x.fecha || '') >= m0); }
+function escribirHist(ids) { if (ids.length) verHistoriaDis(ids[0], ids.slice(1)); }
+function verHistoriaDis(id, cola) {
+  const x = S.data.historias.find(z => z.id === id); if (!x) return; const c = cli(x.cliente_id); cola = cola || [];
+  const arch = ordenArch(S.data.archivos.filter(a => a.pieza_id === id)); const lista = x.estado === 'lista' || x.estado === 'publicada';
+  const ov = modal(`<h2>${h(x.titulo || 'Historia')} <span class="pill mute">${h(cliN(x.cliente_id))}</span><span class="pill ${lista ? 'good' : 'acc'}">${x.estado === 'publicada' ? 'Publicada' : lista ? 'Diseño subido ✓' : 'Para diseñar'}</span>${cola.length ? `<span class="pill">quedan ${cola.length}</span>` : ''}<button class="x" data-x>×</button></h2>
+    <p class="mute" style="margin:-4px 0 10px;font-size:13.5px">Sale el ${h(fmtF(x.fecha, { weekday: 'long', day: 'numeric', month: 'long' }))}${x.hora ? ' · ' + h(x.hora) : ''}${x.notas ? ' · ' + h(x.notas) : ''}${x.sticker ? ' · Sticker: ' + h(x.sticker) : ''}</p>
+    ${x.copy ? `<div class="tbdesc" style="max-height:44vh;overflow:auto;margin-bottom:10px">${tbMd(x.copy)}</div>` : '<div class="empty" style="margin-bottom:10px">Esta historia no tiene brief cargado. Pedíselo a Victoria.</div>'}
+    ${c.no_decir ? `<div class="banner" style="font-size:13px;margin-bottom:10px"><b>Reglas de ${h(c.nombre)}:</b> ${h(c.no_decir)}</div>` : ''}
+    <div class="hfiles"><b>Tus diseños</b> <span class="pill mute">${arch.length}</span><label class="btn sm pri" style="margin-left:auto">${arch.length ? 'Subir otra versión' : 'Subir diseño'}<input type="file" multiple accept="image/*,video/*,application/pdf" style="display:none" data-hf></label></div>${miniArchivos(arch)}
+    <p class="mute" data-st style="margin:8px 0 0;font-size:13px">${arch.length ? 'Ya está lista para que Paula la suba el día que sale.' : 'Si son varias imágenes, elegilas todas juntas: se ordenan por nombre (1, 2, 3…).'}</p>
+    <div class="ft"><div class="l">${c.canva ? `<a class="btn sm" href="${h(c.canva)}" target="_blank" rel="noopener">Canva ↗</a>` : ''}${c.drive ? `<a class="btn sm" href="${h(c.drive)}" target="_blank" rel="noopener">Drive ↗</a>` : ''}</div><button class="btn ${cola.length ? 'ghost' : 'pri'}" data-x>${cola.length ? 'Terminar' : 'Cerrar'}</button>${cola.length ? '<button class="btn pri" data-sig>Siguiente ›</button>' : ''}</div>`);
+  const md = ov.querySelector('.md'); md.style.width = 'min(760px,100%)';
+  $$('[data-x]', ov).forEach(b => b.onclick = () => cerrar(ov));
+  const sig = ov.querySelector('[data-sig]'); if (sig) sig.onclick = () => { cerrar(ov); verHistoriaDis(cola[0], cola.slice(1)); };
+  const st = ov.querySelector('[data-st]');
+  ov.querySelector('[data-hf]').onchange = async e => {
+    const fs = [...e.target.files].sort((a, b) => a.name.localeCompare(b.name, 'es', { numeric: true })); if (!fs.length) return;
+    try {
+      for (let i = 0; i < fs.length; i++) {
+        st.textContent = `Subiendo ${fs.length > 1 ? (i + 1) + ' de ' + fs.length + ' · ' : ''}${fs[i].name}… no cierres esta ventana.`;
+        const j = await subirAPieza(id, fs[i], 'diseno', '', pr => { st.textContent = `Subiendo ${fs.length > 1 ? (i + 1) + ' de ' + fs.length + ' · ' : ''}${Math.round(pr * 100)}%`; });
+        if (j && j.archivo) { S.data.archivos.push(j.archivo); if (!x.archivo_url) x.archivo_url = j.archivo.url; }
+        if (j && j.estado) x.estado = j.estado;
+      }
+      toast(fs.length > 1 ? fs.length + ' diseños subidos ✓' : 'Diseño subido ✓'); cerrar(ov); render(); verHistoriaDis(id, cola);
+    } catch (er) { st.textContent = 'No se pudo subir: ' + er.message + '. Probá de nuevo.'; }
+  };
+  return ov;
+}
 function ultimoCambio(p) { const l = String(p.cambios || '').trim().split('\n'); return l[l.length - 1] || ''; }
 // Elegir editor para uno o varios videos
 function elegirEditor(ids, despues) {
@@ -1865,16 +1898,17 @@ function subirEdicion(id) {
   const p = S.data.piezas.find(x => x.id === id); if (!p) return;
   const tipo = S.rol === 'daniela' ? 'diseno' : S.rol === 'editor' ? 'editado' : 'final';
   const ov = modal(`<h2>${S.rol === 'daniela' ? 'Subir diseño' : 'Subir edición'} · ${h(p.titulo)}<button class="x" data-x>×</button></h2>
-    <label class="drop"><input type="file" style="display:none" data-f ${S.rol === 'editor' ? 'accept="video/*"' : ''}><b>Tocá para elegir el archivo</b><br><small class="mute">Va a la carpeta de este video, en su mes. Puede pesar lo que sea.</small></label>
+    <label class="drop"><input type="file" style="display:none" data-f ${S.rol === 'editor' ? 'accept="video/*"' : S.rol === 'daniela' ? 'multiple' : ''}><b>${S.rol === 'daniela' ? 'Tocá para elegir los archivos' : 'Tocá para elegir el archivo'}</b><br><small class="mute">${S.rol === 'daniela' ? 'Si son varias placas, elegilas todas juntas: se ordenan por nombre (1, 2, 3…). Van a la carpeta de esta pieza, en su mes.' : 'Va a la carpeta de este video, en su mes. Puede pesar lo que sea.'}</small></label>
     <div class="prog2" style="display:none"><i></i></div><p class="mute" data-st style="margin:8px 0 0;font-size:13px"></p>
     <details class="dt"><summary>Prefiero pegar un link de Drive</summary>${F('Link', I('url', '', 'url', 'placeholder="https://drive.google.com/…"'))}<button class="btn sm" data-lk>Guardar link</button></details>
-    ${F('Nota para Pedro (opcional)', I('nota', ''))}
+    ${F(S.rol === 'daniela' ? 'Nota para quien lo revisa (opcional)' : 'Nota para Pedro (opcional)', I('nota', ''))}
     <div class="ft"><button class="btn ghost" data-x>Cerrar</button></div>`, { sm: true });
   $$('[data-x]', ov).forEach(b => b.onclick = () => cerrar(ov));
   const st = ov.querySelector('[data-st]'), bar = ov.querySelector('.prog2'), barI = bar.querySelector('i');
   ov.querySelector('[data-f]').onchange = async e => {
-    const f = e.target.files[0]; if (!f) return; bar.style.display = ''; st.textContent = 'Subiendo ' + f.name + '… no cierres esta ventana.';
-    try { const j = await subirAPieza(id, f, tipo, fv(ov, 'nota'), x => { barI.style.width = Math.round(x * 100) + '%'; st.textContent = 'Subiendo… ' + Math.round(x * 100) + '%'; }); tomarResultado(id, j); cerrar(ov); toast('Subido ✓ ' + (S.rol === 'editor' ? 'Pedro ya tiene el aviso.' : '')); render(); }
+    const fs = [...e.target.files].sort((a, b) => a.name.localeCompare(b.name, 'es', { numeric: true })); if (!fs.length) return; bar.style.display = '';
+    try { let j = null; for (let i = 0; i < fs.length; i++) { const pre = fs.length > 1 ? (i + 1) + ' de ' + fs.length + ' · ' : ''; st.textContent = 'Subiendo ' + pre + fs[i].name + '… no cierres esta ventana.'; j = await subirAPieza(id, fs[i], tipo, i ? '' : fv(ov, 'nota'), x => { barI.style.width = Math.round(x * 100) + '%'; st.textContent = 'Subiendo ' + pre + Math.round(x * 100) + '%'; }); tomarResultado(id, j); }
+      cerrar(ov); toast((fs.length > 1 ? fs.length + ' archivos subidos ✓ ' : 'Subido ✓ ') + (S.rol === 'editor' ? 'Pedro ya tiene el aviso.' : S.rol === 'daniela' && j && j.estado ? 'Ya le llegó a ' + (j.estado === 'revision_paula' ? 'Paula' : 'Pedro') + ' para revisar.' : '')); render(); }
     catch (er) { st.textContent = 'No se pudo subir: ' + er.message + '. Probá de nuevo o pegá un link.'; }
   };
   ov.querySelector('[data-lk]').onclick = async () => {
@@ -2605,7 +2639,7 @@ function autoHistorias() {
   if (!rows.length) return toast('El mes ya está cubierto', 'warn');
   confirmar(`Voy a crear ${rows.length} historias planificadas para ${nombreMes(S.mes, true)} según la cadencia de cada cliente (sin huecos largos). Después les cambiás el tema.`, () => { rows.forEach(r => S.data.historias.push(r)); enviar({ action: 'upsert_many', col: 'historias', rows }); toast(rows.length + ' historias creadas ✓'); render(); });
 }
-function editarHistoria(id, pre) { const ov = editarHistoria0(id, pre); if (ov) { const md = ov.querySelector('.md'); md.classList.remove('sm'); md.style.width = 'min(760px,100%)'; } }
+function editarHistoria(id, pre) { if (S.rol === 'daniela' && id) return verHistoriaDis(id); const ov = editarHistoria0(id, pre); if (ov) { const md = ov.querySelector('.md'); md.classList.remove('sm'); md.style.width = 'min(760px,100%)'; } }
 function editarHistoria0(id, pre) {
   const x = id ? S.data.historias.find(z => z.id === id) : Object.assign({ cliente_id: S.cliente !== 'all' ? S.cliente : (clientesActivos()[0] || {}).id, fecha: hoy(), tipo: 'diseno', estado: 'plan', hora: '' }, pre || {});
   if (!x) return;
@@ -3066,13 +3100,21 @@ function editarFactura(id) {
 VFN.bandeja = function () {
   const mias = sortBy(bandejaDaniela(), p => p.fecha_publica || '9');
   const entregadas = sortBy(S.data.piezas.filter(p => S.data.archivos.some(a => a.pieza_id === p.id && a.por === 'daniela')), p => p.updated || '', true).slice(0, 15);
-  const nAd = mias.filter(p => p.adicional || !p.cliente_id).length;
-  return `<div class="hh">Hola, <em>Daniela</em>. Tenés <em>${mias.length}</em> piezas para diseñar${nAd ? `, <em>${nAd}</em> son adicionales o proyectos aparte (están también en <a href="#proyectos">Proyectos de diseño</a>)` : ''}.</div>
-  <div class="banner info">Cómo funciona: abrís la pieza, leés el brief y las reglas del cliente, y cuando el diseño está listo tocás <b>Subir archivo → Diseño</b>. Lo de redes pasa a revisión de Paula; lo de Mercado Libre o tienda pasa directo a Pedro. No hace falta que avises por WhatsApp: el aviso sale solo.</div>
-  <div class="grid g21"><div class="card"><h3>Para diseñar <span class="pill acc sp">${mias.length}</span></h3><div class="list">${mias.map(p => `<div class="row click" onclick="editarPieza('${p.id}')"><span class="d" style="background:${cliColor(p.cliente_id)}22"><small>${h(fmtF(p.fecha_publica, { weekday: 'short' }) || '—')}</small>${p.fecha_publica ? p.fecha_publica.slice(8) + '/' + p.fecha_publica.slice(5, 7) : 'sin fecha'}</span><div class="t"><b>${h(p.titulo)}${p.adicional || !p.cliente_id ? ` <span class="pill lilac">${p.cliente_id ? 'Adicional' : 'Proyecto aparte'}</span>` : ''}</b><small>${h(cliNP(p.cliente_id))} · ${h(TIPOS[p.tipo] || '')} · ${h(AREAS[p.area || 'redes'])}${p.adicional ? ' · lo pidió ' + h(ADIC_POR[p.adicional] || 'Pedro') : ''}${p.entrega ? ' · para el ' + h(fmtF(p.entrega)) : ''}${p.notas ? ' · ' + h(p.notas.slice(0, 60)) : ''}</small></div><div class="bt"><button class="btn xs pri" onclick="event.stopPropagation();editarPieza('${p.id}')">Abrir</button></div></div>`).join('') || '<div class="empty">Nada pendiente. 🙌</div>'}</div></div>
+  const nAd = mias.filter(p => p.adicional || !p.cliente_id).length; const hs = sortBy(histDaniela(), x => (x.fecha || '') + (x.hora || ''));
+  return `<div class="hh">Hola, <em>Daniela</em>. Tenés <em>${mias.length}</em> ${mias.length === 1 ? 'pieza' : 'piezas'} y <em>${hs.length}</em> ${hs.length === 1 ? 'historia' : 'historias'} para diseñar${nAd ? `. <em>${nAd}</em> son adicionales o proyectos aparte (están también en <a href="#proyectos">Proyectos de diseño</a>)` : ''}.</div>
+  <div class="banner info">Cómo funciona: abrís la pieza o la historia, leés el brief y las reglas del cliente, y tocás <b>Subir diseño</b> (si son varias placas, elegilas todas juntas). Las piezas de Seklou y TecnoTips pasan a revisión de Paula; las de Donna, Mercado Libre o tienda, directo a Pedro. Las historias quedan listas para que Paula las suba el día que salen. No hace falta avisar por WhatsApp: el aviso sale solo.</div>
+  <div class="grid g21"><div><div class="card"><h3>Para diseñar <span class="pill acc sp">${mias.length}</span></h3><div class="list">${mias.map(p => `<div class="row click" onclick="editarPieza('${p.id}')"><span class="d" style="background:${cliColor(p.cliente_id)}22"><small>${h(fmtF(p.fecha_publica, { weekday: 'short' }) || '—')}</small>${p.fecha_publica ? p.fecha_publica.slice(8) + '/' + p.fecha_publica.slice(5, 7) : 'sin fecha'}</span><div class="t"><b>${h(p.titulo)}${p.adicional || !p.cliente_id ? ` <span class="pill lilac">${p.cliente_id ? 'Adicional' : 'Proyecto aparte'}</span>` : ''}</b><small>${h(cliNP(p.cliente_id))} · ${h(TIPOS[p.tipo] || '')} · ${h(AREAS[p.area || 'redes'])}${p.adicional ? ' · lo pidió ' + h(ADIC_POR[p.adicional] || 'Pedro') : ''}${p.entrega ? ' · para el ' + h(fmtF(p.entrega)) : ''}${p.notas ? ' · ' + h(p.notas.slice(0, 60)) : ''}</small></div><div class="bt"><button class="btn xs pri" onclick="event.stopPropagation();editarPieza('${p.id}')">Abrir</button></div></div>`).join('') || '<div class="empty">Nada pendiente. 🙌</div>'}</div></div>
+${histCard(hs)}</div>
   <div><div class="card"><h3>Reglas rápidas por cliente</h3>${clientesActivos().map(c => `<p style="margin:0 0 10px;font-size:13.5px"><b><span class="cdot" style="--cc:${h(c.color)}"></span>${h(c.nombre)}</b><br><span class="mute">${h(c.no_decir || 'Sin reglas cargadas')}${c.canva ? ` · <a href="${h(c.canva)}" target="_blank">Canva</a>` : ''}${c.drive ? ` · <a href="${h(c.drive)}" target="_blank">Drive</a>` : ''}</span></p>`).join('')}</div>
   <div class="card" style="margin-top:14px"><h3>Entregadas</h3><div class="list">${entregadas.map(p => `<div class="row click" onclick="editarPieza('${p.id}')"><div class="t"><b>${h(p.titulo)}</b><small>${h(cliN(p.cliente_id))} · ${h((EST[p.estado] || {}).n)}</small></div></div>`).join('') || '<div class="empty">Todavía nada.</div>'}</div></div></div></div>`;
 };
+
+function histCard(hs) {
+  if (!hs.length) return '';
+  const por = {}; hs.forEach(x => (por[x.cliente_id] = por[x.cliente_id] || []).push(x)); const lim = sumD(hoy(), 14);
+  return `<div class="card" style="margin-top:14px"><h3>Historias para diseñar <span class="pill acc sp">${hs.length}</span></h3><p class="mute" style="margin:-4px 0 10px;font-size:13px">Ordenadas por el día que salen. Tocá una para ver el brief y subir el diseño; con <b>Empezar</b> vas una tras otra.</p><button class="btn sm pri" style="margin-bottom:10px" onclick="escribirHist(${h(idsJs(hs))})">Empezar por la próxima</button>
+    ${Object.entries(por).sort((a, b) => a[1][0].fecha < b[1][0].fecha ? -1 : 1).map(([cid, xs]) => `<details class="dt" ${xs[0].fecha <= lim ? 'open' : ''}><summary><span class="cdot" style="--cc:${h(cliColor(cid))}"></span>${h(cliN(cid))} · ${xs.length} <span class="mute" style="font-weight:500">· la próxima sale el ${h(fmtF(xs[0].fecha))}</span></summary><div class="list">${xs.map(x => `<div class="row click" onclick="verHistoriaDis('${x.id}')"><span class="d ${x.fecha < hoy() ? 'bad' : ''}" style="${x.fecha < hoy() ? '' : 'background:' + cliColor(cid) + '22'}"><small>${h(fmtF(x.fecha, { weekday: 'short' }))}</small>${x.fecha.slice(8)}/${x.fecha.slice(5, 7)}</span><div class="t"><b>◐ ${h(x.titulo || 'Historia')}</b><small>${h(x.notas || 'Historia de diseño')}${x.sticker ? ' · sticker: ' + h(x.sticker.slice(0, 60)) : ''}</small></div><button class="btn xs pri" onclick="event.stopPropagation();verHistoriaDis('${x.id}')">Abrir</button></div>`).join('')}</div></details>`).join('')}</div>`;
+}
 
 // ─── PROYECTOS DE DISEÑO Y ADICIONALES ─────────────────────────────────────
 // Adicional = diseño fuera del plan del mes, pedido por Pedro (desde su panel) o por Victoria. Sin cuenta = proyecto aparte.
