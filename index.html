@@ -657,6 +657,8 @@ function clientesActivos() { return S.data.clientes.filter(c => c.activo !== '0'
 const PUB_EST = ['aprobado', 'programado', 'publicado', 'medido'];
 function soloPubDe(rol, conf) { const r = (conf || S.data.config || []).find(x => x.key === 'solo_publica_' + rol); return String(r ? r.value : '').split(',').map(x => x.trim()).filter(Boolean); }
 function soloPub(cid) { return !!cid && soloPubDe('paula').includes(cid); }
+// Crear piezas e historias: no en la cuenta donde Paula solo publica (no las vería hasta que estén listas)
+function creaAca() { return es('paula', 'pedro', 'victoria') && !(S.rol === 'paula' && soloPub(S.cliente)); }
 function recortarPaula(d) { // lo mismo que filtra el servidor, por si quedó una copia vieja guardada en el teléfono
   if (S.rol !== 'paula' || !d || !d.config) return d; const sp = soloPubDe('paula', d.config); if (!sp.length) return d; const f = x => x && sp.includes(x.cliente_id);
   if (d.piezas) d.piezas = d.piezas.filter(p => !f(p) || PUB_EST.includes(p.estado));
@@ -978,9 +980,12 @@ function avisoInstructivo() {
   const u = instrUrl(); if (!u || $('.ov')) return;
   let visto = '', tarde = ''; try { visto = localStorage.getItem('pp_instr') || ''; tarde = localStorage.getItem('pp_instr_tarde') || ''; } catch (e) {}
   if (visto === u || tarde === hoy() + '|' + u) return;
+  // Si ya había visto uno anterior, es una actualización: se dice qué cambió (config instructivo_novedades_<rol>)
+  const nuevo = !!visto; const nov = cfg('instructivo_novedades_' + (S.rol === 'editor' ? 'editor_' + S.cliente_id : S.rol), '');
   const ov = modal(`<div class="instr-ic"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/><path d="M9 8h7M9 11h5"/></svg></div>
-    <h2 style="margin-top:0">Tu instructivo de la app<button class="x" data-x>×</button></h2>
-    <p style="margin:0 0 10px;font-size:15px;line-height:1.55">${h((S.nombre || '').split(' ')[0] || 'Hola')}, armamos una guía con capturas de cada pantalla: qué hace cada botón, en qué orden se trabaja y por qué cada cosa está donde está.</p>
+    <h2 style="margin-top:0">${nuevo ? 'Se actualizó tu instructivo' : 'Tu instructivo de la app'}<button class="x" data-x>×</button></h2>
+    ${nuevo ? `<p style="margin:0 0 10px;font-size:15px;line-height:1.55">${h((S.nombre || '').split(' ')[0] || 'Hola')}, sumamos a la guía lo que cambió en la app.${nov ? '' : ' Las capturas y los pasos ya están al día.'}</p>${nov ? `<div class="banner info" style="margin:0 0 10px;font-size:14px;line-height:1.5"><b>Lo nuevo:</b> ${h(nov)}</div>` : ''}`
+    : `<p style="margin:0 0 10px;font-size:15px;line-height:1.55">${h((S.nombre || '').split(' ')[0] || 'Hola')}, armamos una guía con capturas de cada pantalla: qué hace cada botón, en qué orden se trabaja y por qué cada cosa está donde está.</p>`}
     <p class="mute" style="margin:0 0 6px;font-size:13.5px;line-height:1.5">No hace falta leerla de una: tenela a mano para cuando surja una duda. La volvés a abrir cuando quieras tocando tu nombre, arriba a la derecha.</p>
     <div class="ft"><button class="btn ghost" data-tarde>Ahora no</button><button class="btn pri" data-abrir>Abrir el instructivo (PDF)</button></div>`, { sm: true });
   const fin = () => cerrar(ov);
@@ -2175,7 +2180,7 @@ VFN.tablero = function () {
   const tot = piezasMes().length + hsMes.length, pub = piezasMes().filter(p => ['publicado', 'medido'].includes(p.estado)).length + hsMes.filter(x => x.estado === 'publicada').length;
   const head = `
   <div class="chips">
-    ${es('paula', 'pedro', 'victoria') ? `<button class="btn pri sm" onclick="editarPieza()">+ Nueva pieza</button><button class="btn sm" onclick="editarHistoria()">+ Historia</button><button class="btn sm" onclick="masContenido()">Más ▾</button>` : ''}
+    ${creaAca() ? `<button class="btn pri sm" onclick="editarPieza()">+ Nueva pieza</button><button class="btn sm" onclick="editarHistoria()">+ Historia</button><button class="btn sm" onclick="masContenido()">Más ▾</button>` : ''}
     <span style="flex:1"></span>
     <select class="btn sm" onchange="filtroTab.red=this.value;render()">${sel(REDES, filtroTab.red, 'Todas las redes')}</select>
     <select class="btn sm" onchange="filtroTab.tipo=this.value;render()">${sel(Object.assign({ piezas: 'Solo piezas', historia: 'Solo historias' }, TIPOS), filtroTab.tipo, 'Piezas e historias')}</select>
@@ -2569,7 +2574,7 @@ VFN.calendario = function () {
   const todos = Array.from({ length: dias }, (_, i) => S.mes + '-' + String(i + 1).padStart(2, '0'));
   const pasados = S.mes === t.slice(0, 7) ? todos.filter(f => f < t) : [];
   const agenda = `<div class="card cal-ag">${pasados.length ? `<details class="agp"><summary>Días anteriores (${pasados.length})</summary>${pasados.map(diaAg).join('')}</details>` : ''}${todos.filter(f => !pasados.includes(f)).map(diaAg).join('')}<div class="legend">${porCli}</div></div>`;
-  return `<div class="chips">${es('paula', 'pedro', 'victoria') ? `<button class="btn pri sm" onclick="editarPieza()">+ Pieza</button><button class="btn sm" onclick="editarHistoria()">+ Historia</button>` : ''}${es('paula', 'pedro') ? `<button class="btn sm" onclick="exportarMetricool()">CSV Metricool</button>` : ''}${es('paula', 'pedro', 'victoria') ? `<button class="btn sm" onclick="location.hash='#propuesta'">Propuesta del mes</button>` : ''}<span class="mute pc-only" style="margin-left:auto;font-size:13px">Arrastrá para cambiar de día · ◐ = historia</span></div>
+  return `<div class="chips">${creaAca() ? `<button class="btn pri sm" onclick="editarPieza()">+ Pieza</button><button class="btn sm" onclick="editarHistoria()">+ Historia</button>` : ''}${es('paula', 'pedro') ? `<button class="btn sm" onclick="exportarMetricool()">CSV Metricool</button>` : ''}${creaAca() ? `<button class="btn sm" onclick="location.hash='#propuesta'">Propuesta del mes</button>` : ''}<span class="mute pc-only" style="margin-left:auto;font-size:13px">Arrastrá para cambiar de día · ◐ = historia</span></div>
   <div class="card cal-gr"><div class="cal">${['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'].map(x => `<div class="hd">${x}</div>`).join('')}${cells}</div><div class="legend">${porCli}</div></div>${agenda}
   ${sinFecha.length ? `<div class="card" style="margin-top:14px"><h3>Sin fecha en ${h(nombreMes(S.mes, true))} <span class="pill warn sp">${sinFecha.length}</span>${es('paula', 'pedro', 'victoria') ? '<button class="btn xs" onclick="autoFechas()">Fechas automáticas</button>' : ''}</h3><div class="list">${sinFecha.map(p => rowPieza(p, true)).join('')}</div></div>` : ''}`;
 };
@@ -2579,7 +2584,7 @@ function menuDia(f) { hoja(fmtF(f, { weekday: 'long', day: 'numeric', month: 'lo
 VFN.historias = function () {
   const [y, m] = S.mes.split('-').map(Number); const dias = new Date(y, m, 0).getDate(); const t = hoy();
   const clis = clientesActivos().filter(c => esSel(c.id));
-  return `<div class="chips">${es('paula', 'pedro', 'victoria') ? `<button class="btn pri sm" onclick="editarHistoria()">+ Historia</button><button class="btn sm" onclick="loteHistorias()">Cargar en lote</button><button class="btn sm" onclick="autoHistorias()">Generar el mes</button>` : ''}<span class="mute" style="margin-left:auto;font-size:13px">Tocá un día para agregar · rojo = hueco demasiado largo</span></div>
+  return `<div class="chips">${creaAca() ? `<button class="btn pri sm" onclick="editarHistoria()">+ Historia</button><button class="btn sm" onclick="loteHistorias()">Cargar en lote</button><button class="btn sm" onclick="autoHistorias()">Generar el mes</button>` : ''}<span class="mute" style="margin-left:auto;font-size:13px">Tocá un día para agregar · rojo = hueco demasiado largo</span></div>
   ${clis.map(c => {
     const hs = S.data.historias.filter(x => x.cliente_id === c.id && (x.fecha || '').startsWith(S.mes)); const pub = hs.filter(x => x.estado === 'publicada').length; const diasCon = new Set(hs.map(x => x.fecha));
     const maxGap = cadencia(c) >= 7 ? 1 : 3; let gapCells = new Set(); let run = 0;
