@@ -292,7 +292,7 @@ textarea.in{min-height:90px;resize:vertical;line-height:1.4}
 .dz-tapa{padding:16px 18px;border-radius:16px;background:rgba(255,199,5,.1);border-left:4px solid var(--accent);font:600 21px/1.25 var(--display);margin:0 0 10px}.dz-brief{max-height:42vh;overflow:auto;margin-bottom:10px}
 .dz-ck{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.05);cursor:pointer}.dz-ck .t{display:flex;flex-direction:column;min-width:0;flex:1}.dz-ck .t small{color:var(--mute);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dz-ck .d{min-width:46px;text-align:center;font:600 12.5px var(--display);border-radius:10px;padding:5px 4px;line-height:1.1}.dz-ck .d small{display:block;font-size:10px;color:var(--mute)}.dz-cks{max-height:50vh;overflow:auto;margin:8px 0}
 .dz-proy{margin-bottom:14px}.dz-ph{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.dz-ph .t{flex:1;min-width:200px;display:flex;flex-direction:column}.dz-ph .t b{font:600 18px var(--display)}.dz-ph .t small{color:var(--mute);font-size:13px}
-.dz-marcas{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:14px;align-items:start}.dz-marca{border-top:3px solid var(--cc)}
+.dz-marcas{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:14px;align-items:start}.dz-marca{border-top:3px solid var(--cc)}.dz-marca .edr.yo span,.dz-marca .edr.yo b{color:var(--accent)}
 .frjw{overflow-x:auto}.frj{min-width:720px}.frj-row{display:grid;grid-template-columns:200px 1fr;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}.frj-row.frj-head{border-top:0;padding:0 0 4px}.frj-row.click:hover{background:rgba(255,255,255,.03)}
 .frj-lab{display:flex;flex-direction:column;min-width:0}.frj-lab b{font-weight:600;font-size:14px;display:flex;align-items:center;gap:7px}.frj-lab small{color:var(--mute);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.frj-trk{position:relative;height:30px}.frj-head .frj-trk{height:20px}
 .frj-w{position:absolute;top:2px;font-size:11px;color:var(--mute);white-space:nowrap;transform:translateX(-2px)}.frj-hoy{position:absolute;top:-9px;bottom:-9px;width:2px;background:var(--accent);opacity:.8}.frj-head .frj-hoy{top:0;bottom:-6px}.frj-hoy b{position:absolute;top:-2px;left:5px;font-size:11px;color:var(--accent)}
@@ -937,7 +937,7 @@ const VIEWS_ROL = {
   daniela:  ['trabajo', 'proyectos', 'plazos', 'marcas', '|', 'facturas'],
   asistente: ['trabajo'],
   pedro:    ['hoy', 'calendario', 'propuesta', 'tablero', 'historias', '|', 'clientes', 'resultados', 'tareas', 'control', '|', 'facturas', 'costos', 'ajustes', '~semana', '~mitablero'],
-  editor:   ['hoy', '|', 'facturas'],
+  editor:   ['hoy', 'marcas', '|', 'facturas'],
   cliente:  ['aprobar', 'propuesta', 'plan', 'resultados']
 };
 const NAVC = { propuesta: 'Propuesta' };
@@ -946,7 +946,7 @@ const VSUB_R = {
   facturas: { victoria: 'Lo que cobrás cada mes y el comprobante de cada pago. No hace falta factura.', editor: 'Lo que cobrás cada mes y el comprobante de cada pago. No hace falta factura.', daniela: 'Tu pack integral de cada mes, tu factura y el comprobante de pago.' },
   trabajo: { daniela: 'Todo lo que diseñás de redes, por marca, mes y tipo.', asistente: 'Lo que te pasó Daniela para diseñar, por marca y tipo.' },
   plazos: { daniela: 'Hasta cuándo entregás cada cosa y cómo vas.' },
-  marcas: { daniela: 'El contexto de cada cuenta, quién hace qué y lo que te queda.' },
+  marcas: { daniela: 'El contexto de cada cuenta, quién hace qué y lo que te queda.', editor: 'El contexto de cada cuenta que editás, quién hace qué y lo que te queda.' },
   hoy: { editor: 'Tus cuentas mes por mes: qué editar primero, con su guion y su material.' },
   proyectos: { victoria: 'Historias, posteos o piezas extra que le pedís a Daniela para las cuentas, y en qué paso está cada una.', daniela: 'Mercado Libre, web, tienda, diseño interno y marcas nuevas.' },
   tareas: { editor: 'Lo que te pidieron Paula o Pedro y lo que anotes vos.' }
@@ -2692,10 +2692,15 @@ function loteHistorias() {
 
 // ─── CLIENTES ─────────────────────────────────────────────────────────────
 let tabCli = 'plan';
+let cliModo = ''; try { cliModo = localStorage.getItem('pp_cli_modo') || ''; } catch (e) {}
+function setCliModo(m) { cliModo = m; try { localStorage.setItem('pp_cli_modo', m); } catch (e) {} render(); }
 VFN.clientes = function () {
   if (S.param && S.data.clientes.find(c => c.id === S.param)) return fichaClienteVista(S.param);
   const cs = sortBy(S.data.clientes, c => (c.activo === '0' ? 1 : 0) + c.nombre);
-  return `<div class="chips">${es('pedro') ? '<button class="btn pri sm" onclick="editarCliente()">+ Cliente</button>' : ''}${es('paula', 'pedro') ? `<a class="btn sm" href="${DRIVE_FOLDER}" target="_blank" rel="noopener">Drive del panel ↗</a>` : ''}<span class="mute" style="margin-left:auto;font-size:13px">${h(nombreMes(mesActual()))} · tocá un número para ver esas piezas</span></div>
+  const dosModos = es('paula', 'victoria'); const modo = dosModos ? (cliModo === 'estado' ? 'estado' : 'marcas') : 'estado';
+  const seg = dosModos ? `<div class="seg" style="margin-bottom:14px"><button class="${modo === 'marcas' ? 'on' : ''}" onclick="setCliModo('marcas')">Marcas y tus tareas</button><button class="${modo === 'estado' ? 'on' : ''}" onclick="setCliModo('estado')">Estado del mes</button></div>` : '';
+  if (modo === 'marcas') return seg + marcasHtml();
+  return seg + `<div class="chips">${es('pedro') ? '<button class="btn pri sm" onclick="editarCliente()">+ Cliente</button>' : ''}${es('paula', 'pedro') ? `<a class="btn sm" href="${DRIVE_FOLDER}" target="_blank" rel="noopener">Drive del panel ↗</a>` : ''}<span class="mute" style="margin-left:auto;font-size:13px">${h(nombreMes(mesActual()))} · tocá un número para ver esas piezas</span></div>
   <div class="cgrid">${cs.map(tarjetaCliente).join('')}</div>`;
 };
 function irCli(id, hash) { S.cliUno = id; S.cliente = id; try { localStorage.setItem('pp_cli1', id); } catch (e) {} location.hash = hash; }
@@ -3466,23 +3471,59 @@ VFN.plazos = function () {
 
 // ─── Marcas: el contexto de cada cuenta, quién hace qué y lo que le queda de cada una ───
 function marcasCfg() { try { return JSON.parse(cfg('marcas_diseno', '{}')) || {}; } catch (e) { return {}; } }
-VFN.marcas = function () {
-  const all = dzItems(); const mx = marcasCfg(); const apz = apoyos();
-  const link = (u, t) => u ? `<a class="btn xs" href="${h(u)}" target="_blank" rel="noopener">${t} ↗</a>` : '';
-  return `<div class="dz-marcas">${clientesActivos().map(c => {
-    const xs = all.filter(i => i.cid === c.id); const meses = [...new Set(xs.map(i => i.mes))].sort(); const sp = soloPub(c.id); const m = mx[c.id] || {};
-    const quien = [['Escribe los briefs', 'Victoria'], ['Diseña', 'Daniela' + (apz.length ? ` (y ${apz.map(a => a.nombre).join(', ')} cuando le pasás algo)` : '')], ['Revisa el diseño', sp ? 'Pedro' : 'Paula y después Pedro'], ['Publica', 'Paula'], ['Edita los videos', c.editores || '—']];
-    return `<div class="card dz-marca" style="--cc:${h(c.color)}"><div class="dz-ph"><span class="cdot" style="--cc:${h(c.color)}"></span><div class="t"><b>${h(c.nombre)}</b><small>${h(m.que || c.plan || '')}</small></div></div>
-      <div class="dz-acts">${link(c.instagram, 'Instagram')}${link(c.tiktok, 'TikTok')}${link(c.canva, 'Canva')}${link(c.drive, 'Drive')}</div>
-      ${m.estilo ? `<p style="margin:0 0 8px;font-size:14px;line-height:1.5"><b>Estilo:</b> ${h(m.estilo)}</p>` : ''}
-      ${c.plan && m.que ? `<p class="mute" style="margin:0 0 8px;font-size:13.5px"><b>Plan:</b> ${h(c.plan)}</p>` : ''}
-      ${c.tono ? `<p class="mute" style="margin:0 0 8px;font-size:13.5px"><b>Cómo habla:</b> ${h(c.tono)}</p>` : ''}
-      ${c.no_decir ? `<p class="mute" style="margin:0 0 8px;font-size:13.5px"><b>Nunca:</b> ${h(c.no_decir)}</p>` : ''}
-      <div class="clb" style="margin:12px 0 4px">Quién hace qué</div><div class="edg">${quien.map(([a, b]) => `<div class="edr"><span>${h(a)}</span><b>${h(b)}</b></div>`).join('')}</div>
-      <div class="clb" style="margin:14px 0 6px">Lo tuyo</div>${meses.length ? `<div class="list">${meses.map(mm => { const ys = xs.filter(i => i.mes === mm); const pe = ys.filter(dzPend).length; return `<div class="row click" onclick="dzCli='${h(c.id)}';dzMes='${mm}';location.hash='#trabajo'"><div class="t"><b>${h(nombreMes(mm))}${pe ? ` · ${pe} para diseñar` : ' · todo entregado ✓'}</b><small>${DZ_TIPOS.map(([k, n]) => { const zs = ys.filter(i => i.cat === k); return zs.length ? `${n} ${zs.filter(dzHecho).length}/${zs.length}` : ''; }).filter(Boolean).join(' · ')}</small></div>${dzBar(ys.filter(dzHecho).length, ys.length)}</div>`; }).join('')}</div>` : '<p class="mute" style="margin:0;font-size:13.5px">Nada cargado todavía.</p>'}
+// Quién hace qué en cada cuenta. En Seklou y TecnoTips Paula hace la bajada y Victoria crea el contenido; en Donna Paula solo publica.
+function quienHaceQue(c) {
+  const sp = soloPub(c.id); const apz = apoyos(); const gr = String(c.creadores || '').replace(/\s+/g, ' ').trim(); const ed = c.editores || (editorCli(c.id) ? editorN(editorCli(c.id)) : '');
+  return [sp ? null : ['Hace la bajada del mes', 'Paula', 'paula'], ['Crea el contenido (guiones, textos, historias)', 'Victoria', 'victoria'], gr ? ['Graban', gr, ''] : null, ed ? ['Edita los videos', ed, 'editor'] : null,
+    ['Diseña', 'Daniela' + (apz.length ? ` (con ${apz.map(a => a.nombre).join(', ')} de apoyo)` : ''), 'daniela'], ['Revisa lo que sale', sp ? 'Pedro' : 'Paula y después Pedro', sp ? 'pedro' : 'paula'], ['Publica', 'Paula', 'paula']].filter(Boolean);
+}
+// Lo de cada una en esa cuenta, ordenado: [texto, cantidad, detalle, acción]
+function loTuyoMarca(cid) {
+  const t = hoy(); const mA = mesActual(); const P = S.data.piezas.filter(p => p.cliente_id === cid); const Hs = S.data.historias.filter(x => x.cliente_id === cid); const sp = soloPub(cid); const out = [];
+  const lista = (xs, tit) => `abrirLista(${idsJs(xs)},'${h(cliN(cid))} · ${tit}')`;
+  const tars = (rol) => { const prev = S.cliente; S.cliente = 'all'; const base = tareasDe(rol); S.cliente = prev; return base.filter(x => x.hecho !== '1' && x.cliente_id === cid); };
+  if (S.rol === 'paula') {
+    if (!sp) { const rv = P.filter(p => p.estado === 'revision_paula'); if (rv.length) out.push(['Diseños y ediciones para revisar', rv.length, '', lista(rv, 'Para revisar')]);
+      const pr = P.filter(p => p.plan_estado === 'paula'); if (pr.length) out.push(['Propuesta para revisar', pr.length, 'antes de que vaya al cliente', `irCli('${cid}','#propuesta')`]); }
+    const ap = P.filter(p => p.estado === 'aprobado' && (!p.fecha_publica || p.fecha_publica >= t)); if (ap.length) out.push(['Para programar', ap.length, sp ? 'lo que Pedro ya aprobó' : 'ya aprobado', lista(ap, 'Para programar')]);
+    const hs = Hs.filter(x => x.fecha >= t && x.fecha <= sumD(t, 7) && x.estado !== 'publicada'); if (hs.length) out.push(['Historias de esta semana', hs.length, `${hs.filter(x => x.estado === 'lista' || x.tipo !== 'diseno').length} listas para subir`, `irCli('${cid}','#calendario')`]);
+    const tt = tars('paula'); if (tt.length) out.push(['Tareas', tt.length, 'la próxima: ' + (sortBy(tt, x => x.vence || '9')[0].texto || ''), "location.hash='#tareas'"]);
+  } else if (S.rol === 'victoria') {
+    const es2 = P.filter(p => ['idea', 'crear'].includes(p.estado) && mesDe(p) >= mA); if (es2.length) out.push(['Contenido para escribir', es2.length, '', lista(es2, 'Para escribir')]);
+    const ca = P.filter(p => p.plan_estado === 'cambios'); if (ca.length) out.push(['Cambios que pidió el cliente', ca.length, 'en la propuesta', `irCli('${cid}','#propuesta')`]);
+    const sb = Hs.filter(x => x.tipo === 'diseno' && x.fecha >= t && !String(x.copy || '').trim()); if (sb.length) out.push(['Historias sin brief', sb.length, 'Daniela las necesita para diseñar', `irCli('${cid}','#calendario')`]);
+    const pd = P.filter(p => p.adicional === 'victoria' && !['aprobado', 'programado', 'publicado', 'medido'].includes(p.estado)); if (pd.length) out.push(['Pedidos a Daniela en curso', pd.length, '', "location.hash='#proyectos'"]);
+    const tt = tars('victoria'); if (tt.length) out.push(['Tareas', tt.length, 'la próxima: ' + (sortBy(tt, x => x.vence || '9')[0].texto || ''), "location.hash='#tareas'"]);
+  } else if (S.rol === 'editor') {
+    const vs = P.filter(p => p.editor === S.cliente_id); const ed = vs.filter(p => ['editar', 'cambios'].includes(edEst(p))); const cm = ed.filter(p => edEst(p) === 'cambios');
+    if (cm.length) out.push(['Con cambios', cm.length, 'te los pidieron después de revisar', `edElegir('${cid}');location.hash='#hoy'`]);
+    if (ed.length - cm.length) out.push(['Para editar', ed.length - cm.length, 'ya tienen guion y material', `edElegir('${cid}');location.hash='#hoy'`]);
+    const gb = vs.filter(p => edEst(p) === 'grabar' && mesDe(p) >= mA); if (gb.length) out.push(['Todavía se graban', gb.length, 'te llegan cuando estén', `edElegir('${cid}');location.hash='#hoy'`]);
+  }
+  return out;
+}
+function marcasHtml() {
+  const mx = marcasCfg(); const dan = S.rol === 'daniela'; const all = dan ? dzItems() : []; const yo = S.rol;
+  const link = (u, t) => esUrl(u) ? `<a class="btn xs" href="${h(u)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${t} ↗</a>` : '';
+  const cs = clientesActivos().filter(c => S.rol !== 'editor' || S.data.piezas.some(p => p.cliente_id === c.id && p.editor === S.cliente_id));
+  return `<div class="dz-marcas">${cs.map(c => {
+    const m = mx[c.id] || {}; const qq = quienHaceQue(c);
+    let tuyo;
+    if (dan) { const xs = all.filter(i => i.cid === c.id); const meses = [...new Set(xs.map(i => i.mes))].sort();
+      tuyo = meses.length ? `<div class="list">${meses.map(mm => { const ys = xs.filter(i => i.mes === mm); const pe = ys.filter(dzPend).length; return `<div class="row click" onclick="dzCli='${h(c.id)}';dzMes='${mm}';location.hash='#trabajo'"><div class="t"><b>${h(nombreMes(mm))}${pe ? ` · ${pe} para diseñar` : ' · todo entregado ✓'}</b><small>${DZ_TIPOS.map(([k, n]) => { const zs = ys.filter(i => i.cat === k); return zs.length ? `${n} ${zs.filter(dzHecho).length}/${zs.length}` : ''; }).filter(Boolean).join(' · ')}</small></div>${dzBar(ys.filter(dzHecho).length, ys.length)}</div>`; }).join('')}</div>` : '<p class="mute" style="margin:0;font-size:13.5px">Nada cargado todavía.</p>'; }
+    else { const xs = loTuyoMarca(c.id); tuyo = xs.length ? `<div class="list">${xs.map(([tx, n, det, go]) => `<div class="row click" onclick="${h(go)}"><div class="t"><b>${h(tx)}</b>${det ? `<small>${h(det)}</small>` : ''}</div><span class="pill acc">${n}</span></div>`).join('')}</div>` : '<p class="mute" style="margin:0;font-size:13.5px">No tenés nada pendiente en esta cuenta ✓</p>'; }
+    return `<div class="card dz-marca" style="--cc:${h(c.color)}"><div class="dz-ph"><span class="cdot" style="--cc:${h(c.color)}"></span><div class="t"><b>${h(c.nombre)}</b><small>${h(m.que || '')}</small></div></div>
+      <div class="dz-acts">${link(c.instagram, 'Instagram')}${link(c.tiktok, 'TikTok')}${link(c.youtube, 'YouTube')}${link(c.canva, 'Canva')}${link(c.drive, 'Drive')}</div>
+      <div class="clb" style="margin:6px 0 6px">Lo tuyo</div>${tuyo}
+      <div class="clb" style="margin:14px 0 4px">Quién hace qué</div><div class="edg">${qq.map(([a, b, r]) => `<div class="edr ${r && (r === yo || (yo === 'editor' && r === 'editor')) ? 'yo' : ''}"><span>${h(a)}</span><b>${h(b)}</b></div>`).join('')}</div>
+      ${m.estilo ? `<p style="margin:12px 0 0;font-size:14px;line-height:1.5"><b>Estilo:</b> ${h(m.estilo)}</p>` : ''}
+      ${c.plan ? `<p class="mute" style="margin:8px 0 0;font-size:13.5px"><b>Plan:</b> ${h(c.plan)}</p>` : ''}
+      ${c.tono ? `<p class="mute" style="margin:8px 0 0;font-size:13.5px"><b>Cómo habla:</b> ${h(c.tono)}</p>` : ''}
+      ${c.no_decir ? `<p class="mute" style="margin:8px 0 0;font-size:13.5px"><b>Nunca:</b> ${h(c.no_decir)}</p>` : ''}
     </div>`;
   }).join('')}</div>`;
-};
+}
+VFN.marcas = function () { return marcasHtml(); };
 
 // ─── PROYECTOS DE DISEÑO Y ADICIONALES ─────────────────────────────────────
 // Adicional = diseño fuera del plan del mes, pedido por Pedro (desde su panel) o por Victoria. Sin cuenta = proyecto aparte.
