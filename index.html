@@ -652,7 +652,7 @@ details.dt[open]>summary::before{content:'▾  '}
 // GESTIÓN CONTENTIVE · un solo archivo, vistas por rol · sin librerías
 // ═══════════════════════════════════════════════════════════════════════════
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzITD_3CtWQ3_JQnRmiOmcf5tiJ4kcvwJuPuGcHd6mKUNcEnaz4oBawiqKFzDEcsIFS/exec';
-const APP_URL = 'https://contentivestudio.com/gestion/';
+const APP_URL = 'https://contentivestudio.com/gestion/'; const APP_URL_CLIENTES = APP_URL + 'clientes/';
 const DEPT = { paula: 'Community y cuentas', victoria: 'Estrategia de contenido', daniela: 'Diseño', pedro: 'Dirección', editor: 'Edición', asistente: 'Diseño' };
 function devId() { let d = localStorage.getItem('pp_dev'); if (!d) { d = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('pp_dev', d); } return d; }
 const NOMBRES = { paula: 'Paula', victoria: 'Victoria', daniela: 'Daniela', pedro: 'Pedro', cliente: 'Cliente', editor: 'Edición', asistente: 'Apoyo de diseño', metricool: 'Metricool', sistema: 'Sistema' };
@@ -936,21 +936,28 @@ const EQ_BASE = [{ u: 'paula', nombre: 'Paula' }, { u: 'victoria', nombre: 'Vict
 let usuarioSel = ''; try { usuarioSel = localStorage.getItem('pp_usuario') || ''; } catch (e) {}
 let modoClave = ''; // '' = entrar · 'nueva' = crear la propia · 'repite' = confirmarla
 let claveNueva1 = '', sesClave = null;
+// Entrada de clientes: contentivestudio.com/gestion/clientes/ (no ve nombres del equipo ni pide la lista). El equipo entra por /gestion/.
+const MODO_CLIENTE = /\/clientes(\/|\/index\.html)?$/.test(location.pathname);
+function irAEntradaClientes() { try { const u = new URL('clientes/', location.href.split('#')[0].replace(/index\.html$/, '')).href + location.hash; (window.__navegar || (x => location.replace(x)))(u); } catch (e) {} }
 function equipoLista() { try { const x = JSON.parse(localStorage.getItem('pp_equipo') || 'null'); if (Array.isArray(x) && x.length) return x; } catch (e) {} return EQ_BASE; }
 function nombreUsuario(u) { if (u === 'cliente') return 'cliente'; const x = equipoLista().find(y => y.u === u); return x ? x.nombre : ''; }
-async function traerEquipo() { if (SCRIPT_URL.startsWith('__')) return; try { const r = await fetch(SCRIPT_URL + '?action=equipo', { cache: 'no-store' }); const j = await r.json(); if (j.ok && Array.isArray(j.data) && j.data.length) { localStorage.setItem('pp_equipo', JSON.stringify(j.data)); if ($('#login').style.display !== 'none' && !modoClave && $('#lgPin').style.display === 'none') pintarQuien(); } } catch (e) {} }
+async function traerEquipo() { if (MODO_CLIENTE || SCRIPT_URL.startsWith('__')) return; try { const r = await fetch(SCRIPT_URL + '?action=equipo', { cache: 'no-store' }); const j = await r.json(); if (j.ok && Array.isArray(j.data) && j.data.length) { localStorage.setItem('pp_equipo', JSON.stringify(j.data)); if ($('#login').style.display !== 'none' && !modoClave && $('#lgPin').style.display === 'none') pintarQuien(); } } catch (e) {} }
 function pintarQuien() {
+  if (MODO_CLIENTE) return elegirUsuario('cliente');
   modoClave = ''; $('#lgPin').style.display = 'none'; $('#lgWho').style.display = ''; $('#lgSub').textContent = '¿Quién sos?';
-  $('#lgWho').innerHTML = equipoLista().map(x => `<button type="button" data-quien="${h(x.u)}">${h(x.nombre)}</button>`).join('') + '<button type="button" class="cli" data-quien="cliente">Soy cliente</button>';
+  $('#lgWho').innerHTML = equipoLista().map(x => `<button type="button" data-quien="${h(x.u)}">${h(x.nombre)}</button>`).join('');
   $$('#lgWho button').forEach(b => b.onclick = () => elegirUsuario(b.dataset.quien));
 }
 function elegirUsuario(u) {
   usuarioSel = u; try { localStorage.setItem('pp_usuario', u); } catch (e) {}
-  $('#lgWho').style.display = 'none'; $('#lgPin').style.display = ''; $('#lgOtro').style.display = ''; $('#lgOtro').textContent = 'No soy yo · elegir otra persona';
-  $('#lgSub').textContent = u === 'cliente' ? 'Ingresá el PIN de tu marca.' : `Hola, ${nombreUsuario(u) || ''}. Ingresá tu clave.`; $('#pinMas').textContent = 'Entrar';
+  $('#lgWho').style.display = 'none'; $('#lgPin').style.display = ''; $('#lgOtro').style.display = MODO_CLIENTE ? 'none' : ''; $('#lgOtro').textContent = 'No soy yo · elegir otra persona';
+  $('#lgSub').textContent = u === 'cliente' ? 'Ingresá el código de acceso de tu marca.' : `Hola, ${nombreUsuario(u) || ''}. Ingresá tu clave.`; $('#pinMas').textContent = 'Entrar';
   pinBuf = ''; paintDots(); $('#perr').textContent = ''; despertar();
 }
-function pantallaEntrada() { $('#login').style.display = ''; $('#app').style.display = 'none'; if (usuarioSel && (usuarioSel === 'cliente' || nombreUsuario(usuarioSel))) elegirUsuario(usuarioSel); else pintarQuien(); }
+function pantallaEntrada() { $('#login').style.display = ''; $('#app').style.display = 'none';
+  if (MODO_CLIENTE) { document.title = 'Contentive Studio · Tu panel'; const t = $('#login h1'); if (t) t.textContent = 'Contentive Studio'; return elegirUsuario('cliente'); }
+  if (usuarioSel === 'cliente') { usuarioSel = ''; try { localStorage.removeItem('pp_usuario'); } catch (e) {} return irAEntradaClientes(); }
+  if (usuarioSel && (usuarioSel === 'cliente' || nombreUsuario(usuarioSel))) elegirUsuario(usuarioSel); else pintarQuien(); }
 function buildPad() {
   const p = $('#pad'); p.innerHTML = '';
   ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫'].forEach(k => {
@@ -1349,6 +1356,8 @@ setTimeout(function init() {
   try { const s = JSON.parse(localStorage.getItem('pp_tok') || 'null');
     // Pedro trabaja desde el Panel Contentive: acá ya no entra.
     if (s && s.rol === 'pedro') { localStorage.removeItem('pp_tok'); Object.keys(localStorage).filter(k => /^pp_data_pedro/.test(k)).forEach(k => localStorage.removeItem(k)); $('#perr').textContent = 'Este panel es del equipo. Lo tuyo está en el Panel Contentive.'; return; }
+    if (s && s.token && !MODO_CLIENTE && s.rol === 'cliente') return irAEntradaClientes();
+    if (s && s.token && MODO_CLIENTE && s.rol !== 'cliente') { despertar(); return; }
     if (!(s && s.token)) despertar();
     if (s && s.token) entrar(s).catch(e => { console.error(e); $('#view').innerHTML = '<div class="banner">No pude abrir el panel: ' + h(e.message) + '. Recargá la página.</div>'; }); } catch (e) {}
 }, 0);
@@ -2993,14 +3002,14 @@ function enviarAlCliente(cid) {
   const pend = S.data.piezas.filter(p => p.cliente_id === cid && p.estado === 'cliente').length;
   if (!listas.length) return toast(pend ? `No hay piezas nuevas listas. El cliente ya tiene ${pend} para aprobar.` : 'No hay piezas en Revisión Pedro con archivo para enviar', 'warn');
   const c = cli(cid);
-  confirmar(`Enviar ${listas.length} piezas de ${c.nombre} al panel del cliente para que apruebe. Le llega un aviso${c.email ? ' por mail' : ''}.`, () => { listas.forEach(p => cambiarEstado(p.id, 'cliente', true)); toast(listas.length + ' piezas enviadas al cliente ✓'); if (c.telefono) window.open(wa(c.telefono, `Hola! Ya tienen ${listas.length} piezas nuevas para aprobar en su panel: ${APP_URL} (entran con su PIN). Cualquier comentario lo pueden dejar ahí mismo. Gracias!`), '_blank'); render(); });
+  confirmar(`Enviar ${listas.length} piezas de ${c.nombre} al panel del cliente para que apruebe. Le llega un aviso${c.email ? ' por mail' : ''}.`, () => { listas.forEach(p => cambiarEstado(p.id, 'cliente', true)); toast(listas.length + ' piezas enviadas al cliente ✓'); if (c.telefono) window.open(wa(c.telefono, `Hola! Ya tienen ${listas.length} piezas nuevas para aprobar en su panel: ${APP_URL_CLIENTES} (entran con su código). Cualquier comentario lo pueden dejar ahí mismo. Gracias!`), '_blank'); render(); });
 }
 function tabDatos(c) {
   const rows = [['Plan contratado', c.plan], ['Contacto', c.contacto + (c.telefono ? ' · ' + c.telefono : '')], ['Grupo de WhatsApp', c.grupo_whatsapp], ['Tono de voz', c.tono], ['Qué NO se dice', c.no_decir], ['Horarios de publicación', c.horarios], ['Creadores', c.creadores], ['Editores', c.editores], ['Notas', c.notas]].filter(([k, v]) => v);
   const links = [['instagram', 'Instagram'], ['tiktok', 'TikTok'], ['youtube', 'YouTube'], ['facebook', 'Facebook'], ['drive', 'Drive'], ['canva', 'Canva'], ['metricool', 'Metricool'], ['trello', 'Trello']].filter(([k]) => esUrl(c[k]));
   return `<div class="grid g21"><div class="card">${rows.map(([k, v]) => `<p style="margin:0 0 10px"><span class="mute" style="font-size:12px;font-weight:700;letter-spacing:.03em;text-transform:uppercase">${h(k)}</span><br>${h(v)}</p>`).join('') || '<div class="empty">Ficha vacía: completala con “Editar ficha”.</div>'}</div>
   <div><div class="card"><h3>Accesos</h3><div class="chips">${links.map(([k, l]) => `<a class="chip" href="${h(c[k])}" target="_blank" rel="noopener">${l} ↗</a>`).join('') || '<span class="mute">Sin links</span>'}</div></div>
-  ${es('pedro') ? `<div class="card" style="margin-top:14px"><h3>Acceso del cliente</h3><p class="mute" style="margin:0 0 8px;font-size:13.5px">PIN del panel del cliente: <b style="color:var(--ink)">${c.pin ? h(c.pin) : 'sin asignar'}</b>${c.email ? ' · mail: ' + h(c.email) : ''}</p><button class="btn sm" onclick="editarCliente('${c.id}')">Cambiar PIN / mail</button>${c.pin ? ` <button class="btn sm" onclick="copiar('Hola! Este es el acceso al panel de ${c.nombre}: ${APP_URL} · PIN ${c.pin}. Ahí ven el plan del mes, aprueban las piezas y siguen los resultados.','Mensaje de acceso copiado ✓')">Copiar mensaje de acceso</button>` : ''}</div>` : ''}</div></div>`;
+  ${es('pedro') ? `<div class="card" style="margin-top:14px"><h3>Acceso del cliente</h3><p class="mute" style="margin:0 0 8px;font-size:13.5px">PIN del panel del cliente: <b style="color:var(--ink)">${c.pin ? h(c.pin) : 'sin asignar'}</b>${c.email ? ' · mail: ' + h(c.email) : ''}</p><button class="btn sm" onclick="editarCliente('${c.id}')">Cambiar PIN / mail</button>${c.pin ? ` <button class="btn sm" onclick="copiar('Hola! Este es el acceso al panel de ${c.nombre}: ${APP_URL_CLIENTES} · código ${c.pin}. Ahí ven el plan del mes, aprueban las piezas y siguen los resultados.','Mensaje de acceso copiado ✓')">Copiar mensaje de acceso</button>` : ''}</div>` : ''}</div></div>`;
 }
 function tabCampanas(c) {
   const cs = sortBy(S.data.campanas.filter(k => k.cliente_id === c.id), k => k.mes, true);
