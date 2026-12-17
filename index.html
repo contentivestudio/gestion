@@ -597,6 +597,8 @@ details.dt[open]>summary::before{content:'▾  '}
 .vf .gbp .paper{font-size:13.5px}
 .hst-prev{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:6px}.hst-prev small{color:var(--mute);font-size:12px}.hst-prev b{font-size:15px}
 @media (max-width:760px){.cs-grid{grid-template-columns:1fr}.hd-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hd-w,.hd-c.off{display:none}.cr-ctx.g2{grid-template-columns:1fr}}
+.vf-guion textarea{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;line-height:1.5;min-height:220px}.vf-orden{display:block;margin-top:6px;font-size:12.5px;color:var(--good)}.vf-orden.warn{color:var(--warn)}
+[data-cc].bad{color:var(--bad);font-weight:700}.vf-fecha{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--line);border-radius:12px}.vf-fecha .ck{display:flex;align-items:center;gap:8px;font-size:13.5px;cursor:pointer}.vf-fecha .in{max-width:200px}
 </style>
 </head>
 <body>
@@ -1479,8 +1481,8 @@ function accionesDe(rol) {
       if (m === ma ? !inc.length : !(inc.length || vac || hsF)) return;
       if (m > pm) { const a = falta(c.id, pm); if (a.inc.length || a.vac || a.hsF || (!pz.length && dd < 15)) return; } // el mes siguiente recién cuando el que viene está completo
       const tot = cup.reel + cup.carrusel; const ok = tot ? sl.vids.concat(sl.dis).filter(x => x.p && (planEst(x.p) !== 'borrador' || fichaLista(x.p))).length : pz.length - inc.length;
-      const bj = !soloPub(c.id) && m !== ma && !bajadaDe(c.id, m) && !pz.some(p => planEst(p) !== 'borrador');
-      add({ p: 2, urg: m === ma || (m === pm && dd >= 20) ? 1 : 0, t: `${m === ma ? 'Terminar' : 'Armar'} el contenido de ${cliN(c.id)} · ${mesCorto(m)}`, d: `<span>${tot ? `${ok} de ${tot} piezas completas` : plural(inc.length, 'pieza a medias', 'piezas a medias')}${cup.historias ? ` · historias ${cup.historias - hsF} de ${cup.historias}` : ''}</span>${bj ? '<span>todavía sin la bajada de Paula</span>' : ''}`, b: 'Seguir', go: `irCrear('${c.id}','${m}')` });
+      const bj = m !== ma && !bajadaDe(c.id, m) && !pz.some(p => planEst(p) !== 'borrador');
+      add({ p: 2, urg: m === ma || (m === pm && dd >= 20) ? 1 : 0, t: `${m === ma ? 'Terminar' : 'Armar'} el contenido de ${cliN(c.id)} · ${mesCorto(m)}`, d: `<span>${tot ? `${ok} de ${tot} piezas completas` : plural(inc.length, 'pieza a medias', 'piezas a medias')}${cup.historias ? ` · historias ${cup.historias - hsF} de ${cup.historias}` : ''}</span>${bj ? `<span>${soloPub(c.id) ? 'empezá por la bajada' : 'todavía sin la bajada de Paula'}</span>` : ''}`, b: 'Seguir', go: `irCrear('${c.id}','${m}')` });
     }));
   }
   if (rol === 'daniela') {
@@ -2488,7 +2490,7 @@ let dragId = null;
 function dragStart(e, id) { dragId = id; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', id); setTimeout(() => e.target.classList.add('drag'), 0); }
 function dragOver(e) { e.preventDefault(); e.currentTarget.classList.add('over'); }
 function dropEst(e, est) { e.preventDefault(); e.currentTarget.classList.remove('over'); const id = dragId || e.dataTransfer.getData('text/plain'); dragId = null; if (!id) return; if (!id.startsWith('h_')) return cambiarEstado(id, est); const he = { produccion: 'plan', aprobado: 'lista', publicado: 'publicada' }[est]; if (!he) return toast('Las historias van en Grabar o diseñar, Programar o subir, o Publicado', 'warn'); const row = { id, estado: he }; if (he === 'publicada') row.publicado_el = hoy(); save('historias', row, true); render(); }
-function dropFecha(e, fecha) { e.preventDefault(); e.currentTarget.classList.remove('over'); const id = dragId || e.dataTransfer.getData('text/plain'); dragId = null; if (!id) return; if (id.startsWith('h_')) save('historias', { id, fecha }, true); else save('piezas', { id, fecha_publica: fecha, mes: fecha.slice(0, 7) }, true); render(); }
+function dropFecha(e, fecha) { e.preventDefault(); e.currentTarget.classList.remove('over'); const id = dragId || e.dataTransfer.getData('text/plain'); dragId = null; if (!id) return; if (id.startsWith('h_')) { save('historias', { id, fecha }, true); render(); return; } const p = S.data.piezas.find(x => x.id === id); const mover = () => { save('piezas', Object.assign({ id, fecha_publica: fecha, mes: fecha.slice(0, 7) }, p && p.fecha_fija === '1' ? { fecha_fija: '' } : {}), true); render(); }; if (p && p.fecha_fija === '1' && p.fecha_publica && p.fecha_publica !== fecha) confirmar(`Victoria marcó que «${numTit(p)[1] || p.titulo}» sale sí o sí el ${fmtF(p.fecha_publica, { day: 'numeric', month: 'long' })}. ¿La movés igual?`, mover); else mover(); }
 
 // ─── FICHA DE PIEZA (ordenada por bloques, lo raro va plegado) ────────────
 function metricoolHtml(p) {
@@ -2680,7 +2682,7 @@ VFN.calendario = function () {
     const f = S.mes + '-' + String(d).padStart(2, '0'); const dp = sortBy(pz.filter(p => p.fecha_publica === f), p => p.hora || '99'); const dh = hs.filter(x => x.fecha === f);
     cells += `<div class="dy ${f === t ? 'today' : ''}" ondragover="dragOver(event)" ondragleave="this.classList.remove('over')" ondrop="dropFecha(event,'${f}')">
       <div class="n"><span>${d}</span>${es('paula', 'pedro', 'victoria') ? `<button title="Agregar" onclick="menuDia('${f}')">+</button>` : ''}</div>${fxCal(f)}${agendaHtml(f)}
-      ${dp.map(p => `<div class="ev ${['publicado', 'medido'].includes(p.estado) ? 'pub' : ''}" style="--cc:${cliColor(p.cliente_id)}" draggable="true" ondragstart="dragStart(event,'${p.id}')" onclick="editarPieza('${p.id}')" title="${h(p.titulo)} · ${h((EST[p.estado] || {}).n)}">${p.hora ? '<small class="mute">' + h(p.hora) + '</small> ' : ''}${h(p.titulo)}</div>`).join('')}
+      ${dp.map(p => `<div class="ev ${['publicado', 'medido'].includes(p.estado) ? 'pub' : ''}" style="--cc:${cliColor(p.cliente_id)}" draggable="true" ondragstart="dragStart(event,'${p.id}')" onclick="editarPieza('${p.id}')" title="${h(p.titulo)} · ${h((EST[p.estado] || {}).n)}">${p.hora ? '<small class="mute">' + h(p.hora) + '</small> ' : ''}${p.fecha_fija === '1' ? '<span title="Victoria marcó que sale sí o sí este día">📌</span> ' : ''}${h(p.titulo)}</div>`).join('')}
       ${dh.map(x => `<div class="ev st ${x.estado === 'publicada' ? 'pub' : ''}" style="--cc:${cliColor(x.cliente_id)}" draggable="true" ondragstart="dragStart(event,'${x.id}')" onclick="editarHistoria('${x.id}')" title="Historia · ${h(x.titulo || '')}">◐ ${h(x.titulo || 'Historia')}</div>`).join('')}
     </div>`;
   }
@@ -3965,25 +3967,25 @@ function bajadaLeer(txt) {
 }
 function bajadaTexto(o) { return BJ_CAMPOS.filter(([k]) => String(o[k] || '').trim()).map(([k, K]) => K + ': ' + String(o[k]).trim()).join('\n'); }
 function bajadaHtml(cid, mes, editable) {
-  if (soloPub(cid)) return ''; const b = bajadaDe(cid, mes); const m = mesCorto(mes);
-  if (!b) return `<div class="card bj-card bj-vacia"><h3>📋 Bajada de ${h(m)} <span class="pill warn sp">Falta</span></h3><p class="mute" style="margin:4px 0 10px">${editable ? `Victoria arma el contenido de ${h(cliN(cid))} con esto: el objetivo, qué comunicar, las fechas y lo que pidió el cliente.` : `Paula todavía no dejó la bajada de ${h(m)}. Podés ir armando, pero conviene esperarla.`}</p>${editable ? `<button class="btn pri sm" onclick="editarBajada('${cid}','${mes}')">Escribir la bajada</button>` : `<button class="btn sm" onclick="pedirBajada('${cid}','${mes}')">Pedírsela a Paula</button>`}</div>`;
+  const b = bajadaDe(cid, mes); const m = mesCorto(mes); const propia = soloPub(cid) && S.rol === 'victoria'; editable = editable || propia;
+  if (!b) return `<div class="card bj-card bj-vacia"><h3>📋 Bajada de ${h(m)} <span class="pill warn sp">Falta</span></h3><p class="mute" style="margin:4px 0 10px">${propia ? `Antes de armar el mes, anotá lo que ${h(cliN(cid))} quiere comunicar: objetivo, productos, fechas y pedidos.` : editable ? `Victoria arma el contenido de ${h(cliN(cid))} con esto: el objetivo, qué comunicar, las fechas y lo que pidió el cliente.` : `Paula todavía no dejó la bajada de ${h(m)}. Podés ir armando, pero conviene esperarla.`}</p>${editable ? `<button class="btn pri sm" onclick="editarBajada('${cid}','${mes}')">Escribir la bajada</button>` : `<button class="btn sm" onclick="pedirBajada('${cid}','${mes}')">Pedírsela a Paula</button>`}</div>`;
   const o = bajadaLeer(b.contenido);
   return `<div class="card bj-card"><h3>📋 Bajada de ${h(m)} <small class="mute" style="font-weight:400;font-size:12.5px">· ${h(quien(b.por || 'paula'))}${b.updated || b.created ? ', ' + h(hace(b.updated || b.created)) : ''}</small>${editable ? `<button class="btn xs sp" onclick="editarBajada('${cid}','${mes}')">Editar</button>` : ''}</h3><div class="bj-g">${BJ_CAMPOS.filter(([k]) => o[k]).map(([k, , l]) => `<div><span>${h(l)}</span><p>${h(o[k]).replace(/\n/g, '<br>')}</p></div>`).join('')}</div></div>`;
 }
 function editarBajada(cid, mes) {
   const b = bajadaDe(cid, mes); const o = bajadaLeer(b ? b.contenido : ''); const fx = fechasDelMes(mes, cid);
-  if (!o.fechas && fx.length) o.fechas = fx.map(x => fxDia(x) + ' · ' + x.n).join('\n');
+  if (!o.fechas && fx.length) o.fechas = fx.map(x => fxDia(x) + ' · ' + x.n).join('\n'); const yo = S.rol === 'victoria';
   const ov = modal(`<h2>Bajada de ${h(mesCorto(mes))} · ${h(cliN(cid))}<button class="x" data-x>×</button></h2>
-    <p class="mute" style="margin:-4px 0 12px;font-size:13.5px">Victoria la ve arriba de todo cuando arma el contenido de ${h(nombreMes(mes))}. Completá lo que tengas: lo vacío no aparece.${fx.length && !(b && bajadaLeer(b.contenido).fechas) ? ' Las fechas importantes del mes ya están cargadas: borrá las que no van.' : ''}</p>
-    ${BJ_CAMPOS.map(([k, , l, ph]) => `<label class="f"><span>${h(l)}</span><textarea class="in" rows="${k === 'fechas' ? 4 : 2}" data-bj="${k}" placeholder="${h(ph)}">${h(o[k] || '')}</textarea></label>`).join('')}
-    <div class="ft"><button class="btn ghost" data-x>Cancelar</button><button class="btn pri" data-ok>${b ? 'Guardar y avisarle a Victoria' : 'Guardar y mandársela a Victoria'}</button></div>`);
+    <p class="mute" style="margin:-4px 0 12px;font-size:13.5px">${yo ? `Es tu guía de ${h(nombreMes(mes))}: lo que pidió el cliente, qué hay que comunicar y las fechas. La ves arriba de todo mientras armás el mes.` : `Victoria la ve arriba de todo cuando arma el contenido de ${h(nombreMes(mes))}.`} Completá lo que tengas: lo vacío no aparece.${fx.length && !(b && bajadaLeer(b.contenido).fechas) ? ' Las fechas importantes del mes ya están cargadas: borrá las que no van.' : ''}</p>
+    ${BJ_CAMPOS.map(([k, , l0, ph]) => [k, yo && k === 'notas' ? 'Notas' : l0, ph]).map(([k, l, ph]) => `<div class="fr one"><label class="f"><span>${h(l)}</span><textarea class="in" rows="${k === 'fechas' ? 4 : 2}" data-bj="${k}" placeholder="${h(ph)}">${h(o[k] || '')}</textarea></label></div>`).join('')}
+    <div class="ft"><button class="btn ghost" data-x>Cancelar</button><button class="btn pri" data-ok>${yo ? 'Guardar' : b ? 'Guardar y avisarle a Victoria' : 'Guardar y mandársela a Victoria'}</button></div>`);
   $$('[data-x]', ov).forEach(x => x.onclick = () => cerrar(ov));
   ov.querySelector('[data-ok]').onclick = () => {
     const n = {}; $$('[data-bj]', ov).forEach(e => n[e.dataset.bj] = e.value); const txt = bajadaTexto(n);
     if (!String(n.objetivo || '').trim()) { toast('Escribí al menos el objetivo del mes', 'err'); return; }
     save('biblioteca', { id: bajadaId(cid, mes), titulo: 'Bajada · ' + cliN(cid) + ' · ' + nombreMes(mes), categoria: 'bajada', cliente_id: cid, contenido: txt, url: mes, fijado: '0' }, true);
-    avisarA(['victoria'], 'bajada', `${S.nombre || NOMBRES[S.rol]} te dejó la bajada de ${mesCorto(mes)} de ${cliN(cid)}`, String(n.objetivo).trim().slice(0, 300), cid, bajadaId(cid, mes));
-    ov._dirty = false; cerrar(ov); toast('Bajada guardada ✓ Le llegó a Victoria'); render();
+    if (!yo) avisarA(['victoria'], 'bajada', `${S.nombre || NOMBRES[S.rol]} te dejó la bajada de ${mesCorto(mes)} de ${cliN(cid)}`, String(n.objetivo).trim().slice(0, 300), cid, bajadaId(cid, mes));
+    ov._dirty = false; cerrar(ov); toast(yo ? 'Bajada guardada ✓' : 'Bajada guardada ✓ Le llegó a Victoria'); render();
   };
 }
 function pedirBajada(cid, mes) { avisarA(['paula'], 'bajada_pedido', `Victoria te pide la bajada de ${mesCorto(mes)} de ${cliN(cid)}`, 'La necesita para armar el contenido del mes. La escribís en Propuesta.', cid, bajadaId(cid, mes)); toast('Listo ✓ Le llegó a Paula'); }
@@ -3998,9 +4000,6 @@ function reglasTexto(cid, o, err, ojo) {
   if (/tecno\s*tips/i.test(todo.replace(/TecnoTips/g, ''))) err.push('"TecnoTips" va en una palabra, con T mayúscula');
   if (/plot media/i.test(todo)) err.push('No se menciona "Plot Media"');
   if (/(?<![\p{L}])pedro(?![\p{L}])/iu.test(v(o.copy))) err.push('En el copy no va "Pedro": se dice "el equipo de Contentive"');
-  const ht = v(o.hashtags).match(/#[^\s#]+/g) || [];
-  if (cid === 'seklou' && ht.length > 5) err.push(`Seklou lleva máximo 5 hashtags (tiene ${ht.length})`);
-  if (ht.length > 30) err.push(`Instagram acepta hasta 30 hashtags (tiene ${ht.length})`);
   if (v(o.copy).length > 2200) err.push(`El copy pasa los 2200 caracteres de Instagram (tiene ${v(o.copy).length})`);
   if (cid === 'seklou' && /\$\s?\d/.test(todo)) err.push('En Seklou el precio no aparece nunca');
   if (cid === 'seklou' && o.tipo === 'carrusel' && (o.placas || 0) > 7) err.push(`Los carruseles de Seklou van de 6 o 7 pantallas como máximo (tiene ${o.placas})`);
@@ -4021,40 +4020,41 @@ function revFicha(p) {
   if (VID_T.includes(p.tipo)) {
     if (!v(B.c.idea) && !v(B.c.deque)) f.push('la idea');
     if (p.tipo !== 'youtube' && !v(B.c.tapa) && tapaConTexto(p.cliente_id)) f.push('el texto de la tapa');
-    if (!B.escenas.some(es => es.items.some(it => v(it.t)))) f.push('el guion (al menos una escena)');
+    if (!B.escenas.some(es => es.items.some(it => v(it.t))) && !v(B.libre)) f.push('el guion');
   } else if (DIS_T.includes(p.tipo)) {
     if (!v(B.c.idea) && !v(B.c.deque)) f.push('la idea');
     const pl = B.placas.filter(x => v(x)).length; if (p.tipo === 'carrusel' && pl < 2) f.push('las placas (al menos 2)'); if (p.tipo === 'post' && !pl) f.push('el texto de la placa');
   } else if (!v(p.guion)) f.push('el guion o brief');
   if (!v(p.copy)) f.push('el copy');
+  const nh = cuentaHT(p.copy + '\n' + (p.hashtags || '')); const b = nh > 5 ? [`Máximo 5 hashtags: tiene ${nh}`] : [];
   reglasTexto(p.cliente_id, { titulo: p.titulo, copy: p.copy, hashtags: p.hashtags, guion: p.guion, fecha: p.fecha_publica || (mesDe(p) + '-15'), tipo: p.tipo, placas: B.placas.filter(x => v(x)).length, publico: [B.c.tapa, ...B.placas, ...B.escenas.flatMap(es => es.items.filter(it => it.k === 'ts').map(it => it.t))].join('\n') }, e, o);
   const crs = creadoresDe(p.cliente_id);
   if (VID_T.includes(p.tipo) && p.creador && !/^cliente$/i.test(p.creador) && crs.length && !crs.some(c => esDeCreadorF(c, p))) o.push('"Quién graba" no coincide con ningún creador: no le va a aparecer en su panel');
   const dup = S.data.piezas.filter(x => x.id !== p.id && x.cliente_id === p.cliente_id && mesDe(x) === mesDe(p) && v(numTit(x)[1]).toLowerCase() === v(numTit(p)[1]).toLowerCase() && v(numTit(p)[1]));
   if (dup.length) o.push('Ya hay otra pieza con el mismo título este mes');
-  return { f, e, o };
+  return { f, b, e, o };
 }
 function revHist(x) {
   const v = s => String(s || '').trim(); const f = [], e = [], o = [];
   if (!v(x.fecha)) f.push('la fecha'); if (!v(x.titulo)) f.push('el título'); if (!v(x.copy)) f.push(x.tipo === 'repost' ? 'qué se repostea' : x.tipo === 'encuesta' ? 'la pregunta y las opciones' : x.tipo === 'grabada' ? 'qué se graba' : 'lo que va en la placa');
   reglasTexto(x.cliente_id, { titulo: x.titulo, copy: x.copy, hashtags: '', guion: '', fecha: x.fecha, publico: x.copy, esHist: 1, tipoH: x.tipo }, e, o);
-  return { f, e, o };
+  return { f, b: [], e, o };
 }
-// Las marcas cuya tapa de reel lleva texto encima (en TecnoTips es un frame editado, sin texto)
-function tapaConTexto(cid) { return String(cfg('tapa_con_texto', 'seklou')).split(',').map(x => x.trim()).includes(cid); }
-function fichaLista(p, esH) { const r = esH ? revHist(p) : revFicha(p); return !r.f.length && (!r.e.length || reglasOk(p)); }
+// Las marcas cuya tapa de reel lleva texto (config tapa_con_texto)
+function tapaConTexto(cid) { return String(cfg('tapa_con_texto', 'seklou,tecnotips')).split(',').map(x => x.trim()).includes(cid); }
+function fichaLista(p, esH) { const r = esH ? revHist(p) : revFicha(p); return !r.f.length && !r.b.length && (!r.e.length || reglasOk(p)); }
 function prodEtapa(p) { return { produccion: DISENO.includes(p.tipo) ? 'Aprobada · diseño' : /^cliente$/i.test(p.creador || '') ? 'Aprobada · la manda el cliente' : 'Aprobada · grabación', edicion: 'En edición', revision_paula: 'En revisión', revision_pedro: 'En revisión', cliente: 'El cliente la ve terminada', aprobado: 'Lista para salir', programado: 'Programada', publicado: 'Publicada', medido: 'Publicada' }[p.estado] || 'Aprobada'; }
 function etapaSlot(p, esH) {
   if (esH) { if (p.estado === 'publicada') return ['good', 'Publicada']; if (p.estado === 'lista') return ['good', p.tipo === 'diseno' ? 'Diseñada ✓' : 'Lista ✓']; const r = revHist(p); if (r.f.length) return ['mute', 'Falta ' + r.f[0]]; if (r.e.length && !reglasOk(p)) return ['warn', 'Para corregir']; return ['acc', 'Completa ✓']; }
   const pe = planEst(p);
   if (pe === 'cambios') return ['bad', 'Pidió cambios']; if (pe === 'paula') return ['', 'Con Paula']; if (pe === 'cliente') return ['', 'Con el cliente']; if (pe === 'ok') return ['good', prodEtapa(p)];
   if (p.cambios_abiertos === '1') return ['bad', 'Te pidieron cambios'];
-  const r = revFicha(p); if (r.f.length) return ['mute', 'Falta ' + r.f[0]]; if (r.e.length && !reglasOk(p)) return ['warn', 'Para corregir']; return ['acc', 'Completa ✓'];
+  const r = revFicha(p); if (r.f.length) return ['mute', 'Falta ' + r.f[0]]; if (r.b.length || (r.e.length && !reglasOk(p))) return ['warn', 'Para corregir']; return ['acc', 'Completa ✓'];
 }
 function revHtml(r, aceptado, cid) {
   const li = a => `<ul>${a.map(x => `<li>${h(x)}</li>`).join('')}</ul>`;
-  const lista = !r.f.length && (!r.e.length || aceptado);
-  return `<div class="rv">${r.f.length ? `<div class="rv-f"><b>Falta</b>${li(r.f)}</div>` : ''}${r.e.length ? `<div class="rv-e"><b>Para corregir</b>${li(r.e)}${aceptado ? '<small>Marcaste que está bien así.</small>' : '<button class="btn xs" type="button" data-okr>Está bien así</button>'}</div>` : ''}${r.o.length ? `<div class="rv-o"><b>Ojo</b>${li(r.o)}</div>` : ''}${lista ? `<div class="rv-ok">✓ Lista para ${soloPub(cid) ? 'mandar al cliente' : 'pasar a Paula'}</div>` : ''}</div>`;
+  const lista = !r.f.length && !r.b.length && (!r.e.length || aceptado);
+  return `<div class="rv">${r.f.length ? `<div class="rv-f"><b>Falta</b>${li(r.f)}</div>` : ''}${r.b.length ? `<div class="rv-e"><b>Corregir sí o sí</b>${li(r.b)}</div>` : ''}${r.e.length ? `<div class="rv-e"><b>Para corregir</b>${li(r.e)}${aceptado ? '<small>Marcaste que está bien así.</small>' : '<button class="btn xs" type="button" data-okr>Está bien así</button>'}</div>` : ''}${r.o.length ? `<div class="rv-o"><b>Ojo</b>${li(r.o)}</div>` : ''}${lista ? `<div class="rv-ok">✓ Lista para ${soloPub(cid) ? 'mandar al cliente' : 'pasar a Paula'}</div>` : ''}</div>`;
 }
 
 // ─── Casilleros del mes (según los cupos del plan de cada ficha) ───
@@ -4070,7 +4070,7 @@ function slotHtml(s, cid, mes) {
 }
 function piezaSlot(p, nn) {
   const [cl, tx] = etapaSlot(p); const tit = numTit(p)[1] || p.titulo;
-  return `<button class="cs st-${cl || 'env'}" id="cs-${p.id}" onclick="${esFichaPieza(p) ? `fichaPieza({id:'${p.id}'})` : `editarPieza0('${p.id}')`}"><span class="cs-n">${h(nn || numTit(p)[0] || '+')}</span><b>${h(tit)}</b><small>${h([TIPOS[p.tipo] || p.tipo, VID_T.includes(p.tipo) ? grabaQuien(p) : '', p.fecha_publica ? fmtF(p.fecha_publica, { day: 'numeric', month: 'short' }) : ''].filter(Boolean).join(' · '))}</small><span class="pill ${cl}">${h(tx)}</span></button>`;
+  return `<button class="cs st-${cl || 'env'}" id="cs-${p.id}" onclick="${esFichaPieza(p) ? `fichaPieza({id:'${p.id}'})` : `editarPieza0('${p.id}')`}"><span class="cs-n">${h(nn || numTit(p)[0] || '+')}</span><b>${h(tit)}</b><small>${h([TIPOS[p.tipo] || p.tipo, VID_T.includes(p.tipo) ? grabaQuien(p) : '', p.fecha_publica ? (p.fecha_fija === '1' ? '📌 ' : '') + fmtF(p.fecha_publica, { day: 'numeric', month: 'short' }) : ''].filter(Boolean).join(' · '))}</small><span class="pill ${cl}">${h(tx)}</span></button>`;
 }
 function histGrid(cid, mes, hs, cupH) {
   const [y, m] = mes.split('-').map(Number); const dias = new Date(y, m, 0).getDate(); const off = (new Date(y, m - 1, 1).getDay() + 6) % 7; const diario = cupH >= dias - 1;
@@ -4127,9 +4127,10 @@ VFN.crear = function () {
     ${ahora ? `<div class="banner info pp-now"><b>Ahora:</b> ${h(ahora)}</div>` : ''}`;
   if (crearDoc) return head + (pz.length || hs.length ? docPropuesta(c, mes, pz, hs, 'interno') : `<div class="card"><div class="empty">Todavía no hay nada cargado para ${h(nombreMes(mes))}.</div></div>`);
   const pendiente = !pz.length || pz.some(p => ['borrador', 'cambios'].includes(planEst(p))) || cargadas < totalCup;
-  const ctx = [spc ? funcionoHtml(cid, mes) : (bajadaDe(cid, mes) || pendiente ? bajadaHtml(cid, mes, false) : ''), fxTira(mes, cid)].filter(Boolean);
+  const bjH = bajadaDe(cid, mes) || pendiente ? bajadaHtml(cid, mes, false) : '';
+  const ctx = (spc ? [funcionoHtml(cid, mes), fxTira(mes, cid)] : [bjH, fxTira(mes, cid)]).filter(Boolean);
   const nV = sl.vids.filter(s => s.p).length, nD = sl.dis.filter(s => s.p).length;
-  return head + `${ctx.length ? `<div class="grid ${ctx.length > 1 ? 'g2' : ''} cr-ctx">${ctx.join('')}</div>` : ''}
+  return head + `${spc && bjH ? `<div class="cr-ctx">${bjH}</div>` : ''}${ctx.length ? `<div class="grid ${ctx.length > 1 ? 'g2' : ''} cr-ctx">${ctx.join('')}</div>` : ''}
     ${camb.length ? `<div class="banner" style="margin:12px 0"><b>${h(c.nombre)} pidió cambios:</b> ${camb.map(p => `<a href="javascript:void 0" onclick="fichaPieza({id:'${p.id}'},${h(JSON.stringify(camb.map(x => x.id).filter(x => x !== p.id)))})">${h(numTit(p)[1] || p.titulo)}</a>`).join(' · ')}</div>` : ''}
     ${cup.reel ? `<div class="card cr-sec"><h3>Reels y videos <span class="pill mute sp">${nV} de ${cup.reel}</span><button class="btn xs" onclick="seguirCrear('${cid}','${mes}')">Seguir donde quedé ›</button></h3><div class="cs-grid">${sl.vids.map(s => slotHtml(s, cid, mes)).join('')}</div></div>` : ''}
     ${cup.carrusel ? `<div class="card cr-sec"><h3>Carruseles y posts <span class="pill mute sp">${nD} de ${cup.carrusel}</span></h3><div class="cs-grid">${sl.dis.map(s => slotHtml(s, cid, mes)).join('')}</div></div>` : ''}
@@ -4170,6 +4171,78 @@ function redesDef(cid, tipo) {
 }
 
 // ─── Ficha de una pieza: todo lo que necesita, con la vista previa y la revisión al lado ───
+// ─── Guion pegado: lo ordena solo, sin IA (escenas, quién habla, textos en pantalla, acciones y placas) ───
+const OP_SECC = /^(gancho|hook|intro|introducci[oó]n|inicio|apertura|desarrollo|nudo|cuerpo|cierre|final|remate|cta|llamado a la acci[oó]n)\s*(?:[:.)–—-]\s*|$)(.*)$/i;
+const OP_PLACA = /^(?:placa|slide|pantalla|tarjeta|l[aá]mina|diapositiva)\s*#?\s*(\d+)\s*[:.)–—-]?\s*(.*)$/i;
+const OP_TXT = ['texto en pantalla', 'texto', 'txt', 'en pantalla', 'sobreimpreso', 'zócalo', 'zocalo', 'cartel', 'gráfica', 'grafica'];
+const OP_ACC = ['acción', 'accion', 'toma', 'tomas', 'plano', 'planos', 'b-roll', 'broll', 'imagen', 'imágenes', 'imagenes', 'visual', 'se ve', 'muestra', 'mostrar'];
+const OP_VOZ = ['voz en off', 'vo', 'v.o.', 'off', 'voz', 'narrador', 'narradora', 'narración', 'narracion', 'locución', 'locucion'];
+const OP_NOTA = ['dato', 'ejemplo', 'pregunta', 'respuesta', 'opción', 'opcion', 'resultado', 'beneficio', 'beneficios', 'frase', 'nota', 'notas', 'importante', 'aclaración', 'aclaracion', 'tip', 'indicación', 'indicacion', 'indicaciones', 'música', 'musica', 'sonido', 'sfx', 'transición', 'transicion', 'efecto', 'efectos'];
+const OP_CAMPO = ['link', 'video', 'formato', 'plataforma', 'plataformas', 'duración', 'duracion', 'producción', 'produccion', 'objetivo', 'público', 'publico', 'caption', 'descripción', 'descripcion', 'audio', 'locación', 'locacion', 'lugar', 'vestuario', 'referencia', 'referencias', 'fecha', 'hora', 'estilo', 'tono', 'mensaje', 'concepto', 'tema', 'tipo', 'idea', 'tapa', 'portada', 'copy', 'hashtags', 'personajes', 'personas', 'protagonista', 'protagonistas', 'producto', 'productos', 'utilería', 'utileria', 'dónde', 'donde', 'quién', 'quien', 'de', 'indicaciones'];
+// Clasifica una línea "Rótulo: texto": campo de la ficha, texto en pantalla, acción, nota o quién habla
+function opRotulo(l) {
+  const m = l.match(/^([^:]{1,40}):\s*(.*)$/); if (!m || /^\/\//.test(m[2])) return { line: l, kind: '' };
+  const k = m[1].trim(), kl = k.toLowerCase(), r = m[2], K = k.toUpperCase();
+  if (['copy', 'caption', 'descripción', 'descripcion', 'texto del post', 'copy del post'].includes(kl)) return { line: 'COPY: ' + r, kind: 'copy' };
+  if (kl === 'hashtags') return { line: 'HASHTAGS: ' + r, kind: 'copy' };
+  if (G_TOP.has(K)) return { line: K + ': ' + r, kind: 'campo' };
+  if (OP_CAMPO.includes(kl.split(/\s+/)[0]) || /^https?:/i.test(r) || (k === K && esRotulo(K) && K.split(/\s+/).length >= 3 && !OP_VOZ.includes(kl) && !OP_TXT.includes(kl))) return { line: l, kind: 'campo' };
+  if (OP_TXT.includes(kl)) return { line: 'TEXTO EN PANTALLA: ' + r, kind: 'ts' };
+  if (OP_ACC.includes(kl)) return { line: 'ACCIÓN: ' + r, kind: 'ac' };
+  if (OP_VOZ.includes(kl)) return { line: 'VOZ EN OFF: ' + r, kind: 'di' };
+  if (kl === 'ojo' || kl === 'opcional') return { line: K + ': ' + r, kind: 'nt' };
+  if (kl === 'edición' || kl === 'edicion') return { line: 'EDICIÓN: ' + r, kind: 'nt' };
+  if (OP_NOTA.includes(kl)) return { line: 'NOTA: ' + (kl === 'nota' || kl === 'notas' ? '' : k + ': ') + r, kind: 'nt' };
+  // quién habla: una palabra (Martina, Mamá) o hasta tres con mayúscula inicial (Martina Joven), con paréntesis opcional (en off)
+  if ((/^[A-ZÁÉÍÓÚÑ¿][\p{L}'.]*(?: ?\([^)]*\))?$/u.test(k) || /^[A-ZÁÉÍÓÚÑ][\p{L}'.]*(?: [A-ZÁÉÍÓÚÑ][\p{L}'.]*){1,2}(?: ?\([^)]*\))?$/u.test(k)) && !/\d/.test(k)) return { line: K + ': ' + r, kind: 'di' };
+  return { line: l, kind: '' };
+}
+function ordenarPegado(txt, carr) {
+  const L = String(txt || '').replace(/\r/g, '').split('\n').map(l => l.replace(/\s+$/, '').replace(/^\s*[•▪●◦*]\s+/, ''));
+  const yaGuion = L.some(l => /^\s*GUI[OÓ]N(\s+SECUENCIADO.*)?:?\s*$/i.test(l));
+  const out = []; let nEsc = 0, inG = yaGuion, nPl = 0, prev = '', enCopy = false;
+  const conPlacas = carr && L.some(l => OP_PLACA.test(l.trim()));
+  const numerado = carr && !conPlacas && L.filter(l => /^\s*\d{1,2}\s*[.)-]\s+\S/.test(l)).length >= 2;
+  let bloque = false; // carrusel sin rótulos: cada bloque separado por una línea en blanco es una placa
+  L.forEach(l0 => {
+    const l = l0.trim();
+    if (!l) { bloque = false; out.push(''); return; }
+    if (carr) {
+      const r = opRotulo(l); let m;
+      if (r.kind === 'copy') enCopy = true; if (enCopy) { out.push(r.line); return; }
+      if (r.kind === 'campo') { m = l.match(/^[^:]{1,40}:\s*(.*)$/); if (m && OP_PLACA.test(m[1])) { const q = m[1].match(OP_PLACA); out.push('PLACA ' + (++nPl) + ': ' + q[2]); } else out.push(r.line); bloque = true; return; }
+      m = l.match(OP_PLACA); if (m) { out.push('PLACA ' + (++nPl) + ': ' + m[2]); bloque = true; return; }
+      if (numerado) { m = l.match(/^(\d{1,2})\s*[.)-]\s+(.*)$/); if (m) { out.push('PLACA ' + (++nPl) + ': ' + m[2]); bloque = true; return; } out.push(l); return; }
+      if (!conPlacas && !bloque) { out.push('PLACA ' + (++nPl) + ': ' + l); bloque = true; return; }
+      out.push(l); return;
+    }
+    const esc = /^ESCENA\s*#?\s*\d+/i.test(l), sec = !esc && l.match(OP_SECC), r = opRotulo(l);
+    if (enCopy && !esc && !sec) { out.push(l); return; } // lo que sigue al copy es el copy
+    enCopy = r.kind === 'copy'; if (enCopy) { out.push(r.line); return; }
+    if (!inG && (esc || sec || (r.kind && r.kind !== 'campo'))) { out.push('GUION:'); inG = true; }
+    if (esc) { nEsc++; prev = ''; out.push(l.replace(/^escena/i, 'ESCENA')); return; }
+    if (sec && inG) { nEsc++; prev = ''; const t = sec[1].charAt(0).toUpperCase() + sec[1].slice(1).toLowerCase(); out.push('ESCENA ' + nEsc + ' – ' + t); if (sec[2]) { const r2 = opRotulo(sec[2]); out.push(r2.line); prev = r2.kind; } return; }
+    if (r.kind) { out.push(r.line); prev = r.kind; return; }
+    if (inG && prev === 'ts') { out.push('ACCIÓN: ' + l); prev = 'ac'; return; } // lo que sigue a un texto en pantalla es lo que se ve
+    out.push(l);
+  });
+  return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+// Copy con los hashtags en el mismo campo: al guardar, las líneas finales de # van a "hashtags"
+function partirCopy(t) { const L = String(t || '').replace(/\s+$/, '').split('\n'); const ht = []; while (L.length && /^\s*(#[\p{L}\p{N}_]+[\s,]*)+$/u.test(L[L.length - 1])) ht.unshift(L.pop().trim()); while (L.length && !L[L.length - 1].trim()) L.pop(); return { copy: L.join('\n'), hashtags: ht.join(' ') }; }
+function unirCopy(c, ht) { return [String(c || '').trim(), String(ht || '').trim()].filter(Boolean).join('\n\n'); }
+function cuentaHT(t) { return (String(t || '').match(/(^|\s)#[\p{L}\p{N}_]+/gu) || []).length; }
+function cuerpoDe(B, dis, sinCopy) { return gbTexto({ c: {}, otros: sinCopy ? B.otros.filter(([K]) => !['COPY', 'HASHTAGS'].includes(K)) : B.otros, placas: B.placas, escenas: B.escenas, libre: dis ? '' : B.libre }).replace(/^GUION:\n/, ''); }
+function resumenOrden(B, dis) {
+  const v = x => String(x || '').trim();
+  if (dis) { const n = B.placas.filter(v).length; return n ? `Lo ordené en ${plural(n, 'placa')}.` : ''; }
+  const its = B.escenas.flatMap(e => e.items.filter(it => v(it.t)));
+  if (!its.length) return v(B.libre) ? 'No encontré escenas: se va a ver como un solo bloque de texto. Si querés que se ordene, empezá cada parte con "Escena 1", "Gancho", "Cierre" o con el nombre de quien habla.' : '';
+  const c = k => its.filter(it => it.k === k).length; const ne = B.escenas.filter(e => e.items.some(it => v(it.t))).length;
+  return 'Lo ordené en ' + [plural(ne, 'escena'), c('di') && plural(c('di'), 'línea dicha', 'líneas dichas'), c('ts') && plural(c('ts'), 'texto en pantalla', 'textos en pantalla'), c('ac') && plural(c('ac'), 'acción', 'acciones'), c('nt') && plural(c('nt'), 'nota')].filter(Boolean).join(' · ') + '.';
+}
+
+// ─── Ficha de una pieza: el guion se pega completo, lo demás va en su lugar ───
 function fichaPieza(o, cola) {
   cola = cola || [];
   const p0 = o.id ? S.data.piezas.find(x => x.id === o.id) : null; if (o.id && !p0) return toast('No encontré esa pieza', 'err');
@@ -4178,13 +4251,14 @@ function fichaPieza(o, cola) {
   const nt = p0 ? numTit(p0) : [o.num ? String(o.num).padStart(2, '0') : numLibre(cid, mes), ''];
   const key = p0 ? p0.id : `n_${cid}_${mes}_${o.num || 'x'}_${o.tipo || 'reel'}`;
   const crs = creadoresDe(cid).map(x => x.nombre);
-  const st = { tipo: p0 ? p0.tipo : (o.tipo || 'reel'), num: nt[0], titulo: nt[1], copy: p0 ? p0.copy || '' : '', hashtags: p0 ? p0.hashtags || '' : '', creador: p0 ? p0.creador || '' : (crs[0] || ''), fecha: p0 ? p0.fecha_publica || '' : (o.fecha || ''), okr: p0 ? reglasOk(p0) : false };
-  let B = gbLeerTexto(p0 ? p0.guion || '' : '');
-  const vacios = () => { if (VID_T.includes(st.tipo) && !B.escenas.length) B.escenas = ['Gancho', 'Desarrollo', 'Cierre'].map(t => ({ tit: t, items: [{ k: 'di', q: '', t: '' }] })); if (DIS_T.includes(st.tipo) && !B.placas.length) B.placas = ['', '', '']; };
-  vacios();
+  const B0 = gbLeerTexto(p0 ? p0.guion || '' : ''); const tipo0 = p0 ? p0.tipo : (o.tipo || 'reel');
+  const fija0 = p0 ? p0.fecha_fija === '1' : !!o.fecha;
+  const cpG = B0.otros.find(([K]) => K === 'COPY'), htG = B0.otros.find(([K]) => K === 'HASHTAGS'); const copy0 = p0 && String(p0.copy || '').trim() ? unirCopy(p0.copy, p0.hashtags) : cpG ? unirCopy(cpG[1], htG ? htG[1] : '') : '';
+  const st = { v: 2, tipo: tipo0, num: nt[0], titulo: nt[1], copy: copy0, creador: p0 ? p0.creador || '' : (crs[0] || ''), fija: fija0, fecha: fija0 ? (p0 ? p0.fecha_publica || '' : o.fecha || '') : '', okr: p0 ? reglasOk(p0) : false,
+    c: Object.assign({}, B0.c), cuerpo: cuerpoDe(B0, DIS_T.includes(tipo0), !!copy0), notas: DIS_T.includes(tipo0) ? B0.libre || '' : '' };
   const tiposOk = o.num ? (VID_T.includes(st.tipo) ? { reel: 'Reel', video_ia: 'Video con IA', youtube: 'Video de YouTube' } : { carrusel: 'Carrusel', post: 'Post' }) : { reel: 'Reel', video_ia: 'Video con IA', youtube: 'Video de YouTube', carrusel: 'Carrusel', post: 'Post' };
   const pe = p0 ? planEst(p0) : 'borrador';
-  const dr = borrLeer(key); const hayDr = dr && dr.st && (!p0 || dr.t > (Date.parse(p0.updated || p0.created || 0) || 0) + 2000);
+  const dr = borrLeer(key); const hayDr = dr && dr.st && dr.st.v === 2 && (!p0 || dr.t > (Date.parse(p0.updated || p0.created || 0) || 0) + 2000);
   const crOpts = () => { const op = crs.map(n => [n, n]); op.push(['', 'Pedro']); op.push(['cliente', 'Lo manda el cliente']); if (st.creador && !op.some(x => x[0] === st.creador)) op.unshift([st.creador, st.creador]); return op.map(([v, l]) => `<option value="${h(v)}" ${v === st.creador ? 'selected' : ''}>${h(l)}</option>`).join(''); };
   const avisoEstado = pe === 'paula' ? 'Paula la está revisando: si cambiás algo, queda para que ella lo vea.' : pe === 'cliente' ? `${c.nombre} la está viendo en su panel: si cambiás algo, avisale a Paula.` : pe === 'ok' ? 'Ya está aprobada por el cliente: si cambiás algo importante, avisale a Paula.' : '';
   const ov = modal(`<h2>${st.num ? `<span class="pill acc">${h(st.num)}</span> ` : ''}${p0 ? h(numTit(p0)[1] || p0.titulo) : o.extra ? 'Pieza extra' : 'Nueva pieza'} <span class="pill mute">${h(cliN(cid))} · ${h(mesCorto(mes))}</span>${cola.length ? `<span class="pill">quedan ${cola.length}</span>` : ''}<button class="x" data-x>×</button></h2>
@@ -4192,65 +4266,57 @@ function fichaPieza(o, cola) {
     <div class="gb vf"><div class="gbf" data-form></div><div class="gbp"><div data-rev></div><div class="clb" style="margin:2px 0 6px">Cómo la ve el cliente</div><div data-prev></div></div></div>
     <div class="ft"><div class="l"><button class="btn ghost" data-x>Cerrar</button>${p0 ? '<button class="btn sm ghost" data-mas title="Estado, archivos, editora y fechas">Más datos</button>' : ''}</div><button class="btn" data-g>Guardar</button>${pe === 'cambios' || (p0 && p0.cambios_abiertos === '1') ? '<button class="btn pri" data-gc>Guardar · ya la corregí</button>' : `<button class="btn pri" data-gs>Guardar y siguiente ›</button>`}</div>`, { lg: true });
   const $f = ov.querySelector('[data-form]');
-  const avisos = () => { ov.querySelector('[data-avisos]').innerHTML = [hayDr ? `<div class="banner" style="margin-bottom:10px">Tenés cambios sin guardar de ${h(hace(new Date(dr.t).toISOString()))}. <button class="btn xs" type="button" data-rec>Recuperar</button> <button class="btn xs ghost" type="button" data-des>Descartar</button></div>` : '', pe === 'cambios' && p0.plan_comentario ? `<div class="banner" style="margin-bottom:10px"><b>${h(c.nombre)} pidió:</b> ${h(p0.plan_comentario)}</div>` : '', p0 && p0.cambios_abiertos === '1' && p0.cambios ? `<div class="banner" style="margin-bottom:10px"><b>Te pidieron:</b> ${h(ultimoCambio(p0))}</div>` : '', avisoEstado ? `<div class="banner info" style="margin-bottom:10px">${h(avisoEstado)}</div>` : '', c.no_decir ? `<details class="dt" style="margin-bottom:10px"><summary>Reglas de ${h(c.nombre)}</summary><p style="margin:6px 0 0;font-size:13px">${h(c.no_decir)}${c.tono ? '<br><b>Tono:</b> ' + h(c.tono) : ''}</p></details>` : ''].join(''); };
-  const item = it => `<div class="gbi ${it.k === 'di' ? '' : 'sinq'}" data-lab="${h(it.lab || '')}"><select class="in" data-k>${Object.entries(GB_TIPO).map(([k, l]) => `<option value="${k}" ${k === it.k ? 'selected' : ''}>${l}</option>`).join('')}</select>${it.k === 'di' ? `<input class="in" data-q placeholder="Quién" value="${h(it.q || '')}">` : ''}<textarea class="in" rows="1" data-t placeholder="${it.k === 'di' ? 'Lo que dice' : it.k === 'ts' ? 'El texto que aparece' : it.k === 'ac' ? 'Qué se ve o qué hace' : 'Nota'}">${h(it.t || '')}</textarea><button class="btn xs ghost" type="button" data-qi title="Quitar">×</button></div>`;
-  const conTxt = x => String(x || '').trim();
+  ov.querySelector('[data-avisos]').innerHTML = [hayDr ? `<div class="banner" style="margin-bottom:10px">Tenés cambios sin guardar de ${h(hace(new Date(dr.t).toISOString()))}. <button class="btn xs" type="button" data-rec>Recuperar</button> <button class="btn xs ghost" type="button" data-des>Descartar</button></div>` : '', pe === 'cambios' && p0.plan_comentario ? `<div class="banner" style="margin-bottom:10px"><b>${h(c.nombre)} pidió:</b> ${h(p0.plan_comentario)}</div>` : '', p0 && p0.cambios_abiertos === '1' && p0.cambios ? `<div class="banner" style="margin-bottom:10px"><b>Te pidieron:</b> ${h(ultimoCambio(p0))}</div>` : '', avisoEstado ? `<div class="banner info" style="margin-bottom:10px">${h(avisoEstado)}</div>` : '', c.no_decir ? `<details class="dt" style="margin-bottom:10px"><summary>Reglas de ${h(c.nombre)}</summary><p style="margin:6px 0 0;font-size:13px">${h(c.no_decir)}${c.tono ? '<br><b>Tono:</b> ' + h(c.tono) : ''}</p></details>` : ''].join('');
+  const ej = { vid: 'Pegá el guion completo, como lo escribiste. Ejemplo:\nGancho: Martina: ¿Viste cómo amanece el vidrio?\nTexto en pantalla: Esto no es normal\nEscena 2: Plano del vaso empañado\nMartina: Es la humedad del aire', dis: 'Pegá el texto del carrusel completo. Cada placa en su párrafo (dejá una línea en blanco entre placas) o empezando con "Placa 1:", "Placa 2:"…' };
   const pintar = () => {
-    const vid = VID_T.includes(st.tipo) || B.escenas.some(e => e.items.some(it => conTxt(it.t))), dis = DIS_T.includes(st.tipo) || B.placas.some(conTxt);
+    const vid = VID_T.includes(st.tipo), dis = DIS_T.includes(st.tipo); const fP = p0 && p0.fecha_publica && p0.fecha_fija !== '1' ? p0.fecha_publica : '';
     $f.innerHTML = `<div class="fr"><label class="f" style="flex:2"><span>Título</span><input class="in" data-s="titulo" value="${h(st.titulo)}" placeholder="${vid ? 'Ej: El agua que no ves' : 'Ej: ¿Por qué aparece la humedad?'}"></label><label class="f"><span>Tipo</span><select class="in" data-s="tipo">${Object.entries(tiposOk).map(([k, l]) => `<option value="${k}" ${k === st.tipo ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
-      ${VID_T.includes(st.tipo) ? `<div class="fr"><label class="f"><span>Quién graba</span><select class="in" data-s="creador">${crOpts()}</select></label><label class="f"><span>Quién aparece</span><input class="in" data-c="quien" value="${h(B.c.quien || '')}" placeholder="Si es otra persona"></label></div>` : ''}
-      <label class="f"><span>Idea <small class="mute">· en una línea, de qué se trata</small></span><input class="in" data-c="idea" value="${h(B.c.idea || '')}"></label>
-      ${VID_T.includes(st.tipo) && st.tipo !== 'youtube' ? `<label class="f"><span>Texto de la tapa <small class="mute">· ${tapaConTexto(cid) ? 'lo que va grande en la portada' : 'opcional: en esta marca la tapa es un frame del video'}</small></span><input class="in" data-c="tapa" value="${h(B.c.tapa || '')}"></label>` : ''}
-      <label class="f"><span>De qué va <small class="mute">· opcional: lo que tiene que quedar claro</small></span><textarea class="in" rows="2" data-c="deque">${h(B.c.deque || '')}</textarea></label>
-      ${VID_T.includes(st.tipo) ? `<details class="dt" ${B.c.donde || B.c.producto || B.c.ref || B.c.duracion || B.c.utileria ? 'open' : ''}><summary>Para la grabación <small class="mute">· dónde, producto, referencia</small></summary><div class="gbc" style="margin-top:8px">${[['donde', 'Dónde'], ['producto', 'Producto'], ['utileria', 'Utilería'], ['duracion', 'Duración'], ['ref', 'Referencia (link)']].map(([k, l]) => `<label class="f"><span>${l}</span><input class="in" data-c="${k}" value="${h(B.c[k] || '')}"></label>`).join('')}</div></details>` : ''}
-      ${vid ? `<div class="gbs"><div class="clb">Guion <span class="mute" style="text-transform:none;letter-spacing:0;font-weight:500">· escena por escena: lo que se dice y lo que se ve</span></div>${B.escenas.map((e, i) => `<div class="gbe" data-i="${i}"><div class="gbh"><b>${i + 1}</b><input class="in" data-et placeholder="Título de la escena (opcional)" value="${h(e.tit || '')}"><button class="btn xs ghost" type="button" data-up title="Subir">↑</button><button class="btn xs ghost" type="button" data-dn title="Bajar">↓</button><button class="btn xs ghost" type="button" data-qe title="Quitar escena">×</button></div>${e.items.map(item).join('')}<button class="btn xs ghost" type="button" data-addi>+ Línea</button></div>`).join('')}<button class="btn xs" type="button" data-adde>+ Escena</button></div>` : ''}
-      ${dis ? `<div class="gbs"><div class="clb">Placas <span class="mute" style="text-transform:none;letter-spacing:0;font-weight:500">· el texto exacto de cada una, en orden</span></div>${B.placas.map((x, i) => `<div class="gbi sinq" style="grid-template-columns:70px minmax(0,1fr) auto"><span class="mute" style="padding-top:9px">Placa ${i + 1}</span><textarea class="in" rows="2" data-pl>${h(x)}</textarea><button class="btn xs ghost" type="button" data-qp="${i}">×</button></div>`).join('')}<button class="btn xs" type="button" data-addp>+ Placa</button></div>
-        <label class="f"><span>Notas para el diseño <small class="mute">· opcional, para Daniela</small></span><textarea class="in" rows="2" data-lib>${h(B.libre || '')}</textarea></label>` : ''}
-      ${B.otros.length ? `<details class="dt"><summary>Otros datos del guion (${B.otros.length})</summary>${B.otros.map(([K, x], i) => `<label class="f"><span>${h(K.charAt(0) + K.slice(1).toLowerCase())}</span><textarea class="in" rows="2" data-o="${i}">${h(x)}</textarea></label>`).join('')}</details>` : ''}
-      ${!dis && B.libre ? `<label class="f"><span>Notas sueltas</span><textarea class="in" rows="2" data-lib>${h(B.libre)}</textarea></label>` : ''}
-      <label class="f"><span>Copy <small class="mute" data-cc>· ${st.copy.length} caracteres</small></span><textarea class="in" rows="5" data-s="copy">${h(st.copy)}</textarea></label>
-      <div class="fr"><label class="f" style="flex:2"><span>Hashtags <small class="mute" data-hc></small></span><input class="in" data-s="hashtags" value="${h(st.hashtags)}" placeholder="#..."></label><label class="f"><span>Día que sale <small class="mute">· si ya lo sabés</small></span><input class="in" type="date" data-s="fecha" value="${h(st.fecha)}" min="${mes}-01" max="${mes}-31"></label></div>`;
+      ${vid ? `<div class="fr"><label class="f"><span>Quién graba</span><select class="in" data-s="creador">${crOpts()}</select></label><label class="f"><span>Quién aparece</span><input class="in" data-c="quien" value="${h(st.c.quien || '')}" placeholder="Si es otra persona"></label></div>` : ''}
+      <label class="f"><span>Idea <small class="mute">· en una línea, de qué se trata</small></span><input class="in" data-c="idea" value="${h(st.c.idea || '')}"></label>
+      ${vid && st.tipo !== 'youtube' ? `<label class="f"><span>Texto de la tapa <small class="mute">· ${tapaConTexto(cid) ? 'lo que va grande en la portada' : 'opcional'}</small></span><input class="in" data-c="tapa" value="${h(st.c.tapa || '')}"></label>` : ''}
+      ${vid ? `<details class="dt" ${st.c.donde || st.c.producto || st.c.ref || st.c.duracion || st.c.utileria || st.c.deque ? 'open' : ''}><summary>Para la grabación <small class="mute">· de qué va, dónde, producto, referencia</small></summary><div class="gbc" style="margin-top:8px">${[['deque', 'De qué va'], ['donde', 'Dónde'], ['producto', 'Producto'], ['utileria', 'Utilería'], ['duracion', 'Duración'], ['ref', 'Referencia (link)']].map(([k, l]) => `<label class="f"><span>${l}</span><input class="in" data-c="${k}" value="${h(st.c[k] || '')}"></label>`).join('')}</div></details>` : `<label class="f"><span>De qué va <small class="mute">· opcional</small></span><input class="in" data-c="deque" value="${h(st.c.deque || '')}"></label>`}
+      <label class="f vf-guion"><span>${vid ? 'Guion' : 'Texto del carrusel'} <small class="mute">· pegalo completo, la app lo ordena sola</small></span><textarea class="in" rows="${vid ? 12 : 9}" data-s="cuerpo" placeholder="${h(vid ? ej.vid : ej.dis)}">${h(st.cuerpo)}</textarea><small class="vf-orden" data-orden></small></label>
+      ${dis ? `<label class="f"><span>Notas para el diseño <small class="mute">· opcional, para Daniela</small></span><textarea class="in" rows="2" data-s="notas">${h(st.notas)}</textarea></label>` : ''}
+      <label class="f"><span>Copy con los hashtags <small class="mute" data-cc></small></span><textarea class="in" rows="6" data-s="copy" placeholder="El texto del posteo y, al final, los hashtags (máximo 5)">${h(st.copy)}</textarea></label>
+      <div class="vf-fecha"><label class="ck"><input type="checkbox" data-fija ${st.fija ? 'checked' : ''}> Tiene que salir un día específico</label>${st.fija ? `<input class="in" type="date" data-s="fecha" value="${h(st.fecha)}" min="${mes}-01" max="${mes}-31">` : `<small class="mute">${fP ? 'Sale el ' + h(fmtF(fP, { weekday: 'long', day: 'numeric', month: 'long' })) + ': lo definió Pedro.' : 'Sin fecha: el día lo define Pedro.'}</small>`}</div>`;
     act();
   };
-  const leer = () => {
-    $$('[data-s]', $f).forEach(e => { st[e.dataset.s] = e.value; });
-    $$('[data-c]', $f).forEach(e => { B.c[e.dataset.c] = e.value; }); $$('[data-o]', $f).forEach(e => { B.otros[+e.dataset.o][1] = e.value; });
-    const lb = $f.querySelector('[data-lib]'); if (lb) B.libre = lb.value;
-    if ($f.querySelector('[data-adde]')) B.escenas = $$('.gbe', $f).map(eb => ({ tit: eb.querySelector('[data-et]').value, items: $$('.gbi', eb).map(r => { const q = r.querySelector('[data-q]'); return { k: r.querySelector('[data-k]').value, q: q ? q.value : '', t: r.querySelector('[data-t]').value, lab: r.dataset.lab || '' }; }) }));
-    if ($f.querySelector('[data-addp]')) B.placas = $$('[data-pl]', $f).map(e => e.value);
-  };
-  const armar = () => { const B2 = JSON.parse(JSON.stringify(B)); return { id: p0 ? p0.id : 'nuevo', cliente_id: cid, mes, tipo: st.tipo, titulo: (st.num ? st.num + ' · ' : '') + st.titulo.trim(), guion: gbTexto(B2), copy: st.copy, hashtags: st.hashtags, fecha_publica: st.fecha, creador: st.creador, redes: p0 ? p0.redes : redesDef(cid, st.tipo) }; };
+  const leer = () => { $$('[data-s]', $f).forEach(e => { st[e.dataset.s] = e.value; }); $$('[data-c]', $f).forEach(e => { st.c[e.dataset.c] = e.value; }); const fx = $f.querySelector('[data-fija]'); if (fx) st.fija = fx.checked; };
+  const ordenado = () => { const dis = DIS_T.includes(st.tipo); const P = gbLeerTexto(ordenarPegado(st.cuerpo, dis)); const cp = String(st.copy || '').trim();
+    const B = { c: Object.assign({}, P.c), otros: P.otros.filter(([K]) => !(cp && ['COPY', 'HASHTAGS'].includes(K))), placas: P.placas, escenas: P.escenas, libre: dis ? [st.notas, P.libre].map(x => String(x || '').trim()).filter(Boolean).join('\n') : P.libre };
+    Object.keys(st.c).forEach(k => { if (String(st.c[k] || '').trim()) B.c[k] = st.c[k]; });
+    if (!VID_T.includes(st.tipo)) ['quien', 'tapa', 'donde', 'producto', 'utileria', 'duracion', 'ref'].forEach(k => { if (!P.c[k]) delete B.c[k]; });
+    return B; };
+  const armar = () => { const B = ordenado(); const cp = partirCopy(st.copy); return { id: p0 ? p0.id : 'nuevo', cliente_id: cid, mes, tipo: st.tipo, titulo: (st.num ? st.num + ' · ' : '') + st.titulo.trim(), guion: gbTexto(B), copy: cp.copy, hashtags: cp.hashtags, fecha_publica: st.fija ? st.fecha : (p0 && p0.fecha_fija !== '1' ? p0.fecha_publica || '' : ''), fecha_fija: st.fija ? '1' : '', creador: VID_T.includes(st.tipo) ? st.creador : '', redes: p0 ? p0.redes : redesDef(cid, st.tipo), _B: B }; };
   const act = () => {
     const pz = armar(); const r = revFicha(pz);
     ov.querySelector('[data-rev]').innerHTML = revHtml(r, st.okr, cid);
     ov.querySelector('[data-prev]').innerHTML = `<div class="paper">${artProp(Object.assign({}, pz, { id: 'vfprev' }), 'print')}</div>`;
-    const cc = $f.querySelector('[data-cc]'); if (cc) cc.textContent = '· ' + st.copy.length + ' caracteres';
-    const hc = $f.querySelector('[data-hc]'); if (hc) { const n = (st.hashtags.match(/#[^\s#]+/g) || []).length; hc.textContent = n ? '· ' + n + (cid === 'seklou' ? ' de 5' : '') : ''; }
+    const or = $f.querySelector('[data-orden]'); if (or) { const t = String(st.cuerpo || '').trim() ? resumenOrden(pz._B, DIS_T.includes(st.tipo)) : ''; or.textContent = t; or.classList.toggle('warn', /^No encontré/.test(t)); }
+    const cc = $f.querySelector('[data-cc]'); if (cc) { const n = cuentaHT(st.copy); cc.textContent = `· ${partirCopy(st.copy).copy.length} caracteres · ${n} de 5 hashtags`; cc.classList.toggle('bad', n > 5); }
     const okb = ov.querySelector('[data-okr]'); if (okb) okb.onclick = () => { st.okr = true; ov._dirty = true; act(); tocado(); };
   };
-  let tA = 0; const tocado = () => { clearTimeout(tA); tA = setTimeout(() => borrGuardar(key, { st, B }), 500); };
-  ov.addEventListener('input', e => { if (!$f.contains(e.target)) return; leer(); if (!['fecha', 'creador'].includes(e.target.dataset.s)) st.okr = false; clearTimeout(ov._t); ov._t = setTimeout(act, 180); tocado(); });
-  ov.addEventListener('change', e => { if (!$f.contains(e.target)) return; if (e.target.dataset.s === 'tipo' || e.target.matches('[data-k]')) { leer(); vacios(); pintar(); tocado(); } });
+  let tA = 0; const tocado = () => { clearTimeout(tA); tA = setTimeout(() => borrGuardar(key, { st }), 500); };
+  // al pegar: si el texto trae idea, tapa o copy y esos campos están vacíos, los completa
+  ov.addEventListener('paste', e => { if (!e.target.matches('[data-s=cuerpo]')) return; setTimeout(() => { leer(); const P = gbLeerTexto(ordenarPegado(st.cuerpo, DIS_T.includes(st.tipo))); let cambio = false;
+    ['idea', 'tapa', 'quien', 'deque', 'donde', 'producto', 'utileria', 'duracion', 'ref'].forEach(k => { if (P.c[k] && !String(st.c[k] || '').trim()) { st.c[k] = P.c[k]; cambio = true; } });
+    const cpo = P.otros.find(([K]) => K === 'COPY'), hto = P.otros.find(([K]) => K === 'HASHTAGS'); if (cpo && !String(st.copy || '').trim()) { st.copy = unirCopy(cpo[1], hto ? hto[1] : ''); cambio = true; }
+    const dis = DIS_T.includes(st.tipo), conOrden = dis ? P.placas.some(x => String(x || '').trim()) : P.escenas.length > 0;
+    if (conOrden) { st.cuerpo = cuerpoDe(P, dis, !!String(st.copy || '').trim()); cambio = true; } // le muestra el guion ya ordenado, sin lo que pasó a su campo
+    if (cambio) { pintar(); const ta = $f.querySelector('[data-s=cuerpo]'); if (ta) { ta.focus(); ta.selectionStart = ta.selectionEnd = ta.value.length; } toast(conOrden ? 'Listo: ordené el guion' + (P.c.idea || P.c.tapa || cpo ? ' y pasé la idea, la tapa o el copy a su lugar' : '') : 'Pasé la idea, la tapa o el copy a su lugar'); } tocado(); }, 30); });
+  ov.addEventListener('input', e => { if (!$f.contains(e.target)) return; leer(); if (!['fecha', 'creador', 'notas'].includes(e.target.dataset.s) && !e.target.matches('[data-fija]')) st.okr = false; clearTimeout(ov._t); ov._t = setTimeout(act, 200); tocado(); });
+  ov.addEventListener('change', e => { if (!$f.contains(e.target)) return; if (e.target.dataset.s === 'tipo' || e.target.matches('[data-fija]')) { leer(); if (st.fija && !st.fecha) st.fecha = (p0 && p0.fecha_publica) || ''; pintar(); tocado(); ov._dirty = true; if (st.fija) { const d = $f.querySelector('[data-s=fecha]'); if (d) d.focus(); } } });
   ov.addEventListener('click', e => {
-    const t = e.target; if (t.matches('[data-rec]')) { Object.assign(st, dr.st); B = dr.B; vacios(); pintar(); ov.querySelector('[data-avisos] .banner').remove(); toast('Recuperado ✓ Tocá Guardar para no perderlo'); return; }
-    if (t.matches('[data-des]')) { borrQuitar(key); t.closest('.banner').remove(); return; }
-    if (!$f.contains(t)) return; const eb = t.closest('.gbe'); const i = eb ? +eb.dataset.i : -1;
-    if (!t.matches('[data-adde],[data-addp],[data-qp],[data-addi],[data-qe],[data-up],[data-dn],[data-qi]')) return; leer();
-    if (t.matches('[data-adde]')) B.escenas.push({ tit: '', items: [{ k: 'di', q: '', t: '' }] });
-    else if (t.matches('[data-addp]')) B.placas.push('');
-    else if (t.matches('[data-qp]')) B.placas.splice(+t.dataset.qp, 1);
-    else if (t.matches('[data-addi]')) B.escenas[i].items.push({ k: 'di', q: '', t: '' });
-    else if (t.matches('[data-qe]')) B.escenas.splice(i, 1);
-    else if (t.matches('[data-up]') && i > 0) B.escenas.splice(i - 1, 0, B.escenas.splice(i, 1)[0]);
-    else if (t.matches('[data-dn]') && i < B.escenas.length - 1) B.escenas.splice(i + 1, 0, B.escenas.splice(i, 1)[0]);
-    else if (t.matches('[data-qi]')) { const r = t.closest('.gbi'); B.escenas[i].items.splice($$('.gbi', eb).indexOf(r), 1); }
-    pintar(); tocado(); ov._dirty = true;
+    const t = e.target; if (t.matches('[data-rec]')) { Object.assign(st, dr.st); pintar(); t.closest('.banner').remove(); toast('Recuperado ✓ Tocá Guardar para no perderlo'); return; }
+    if (t.matches('[data-des]')) { borrQuitar(key); t.closest('.banner').remove(); }
   });
   const guardar = () => {
     leer(); const pz = armar();
     if (!st.titulo.trim()) { toast('Falta el título', 'err'); $f.querySelector('[data-s=titulo]').focus(); return null; }
-    if (st.fecha && st.fecha.slice(0, 7) !== mes) { toast(`El día que sale tiene que ser de ${nombreMes(mes)}`, 'err'); return null; }
-    const row = { id: p0 ? p0.id : '', cliente_id: cid, mes, tipo: st.tipo, titulo: pz.titulo, guion: pz.guion, copy: st.copy, hashtags: st.hashtags, fecha_publica: st.fecha, creador: st.creador, copy_ok: st.okr ? firmaFicha(pz) : (p0 && p0.copy_ok && /^f/.test(p0.copy_ok) ? '' : (p0 ? p0.copy_ok || '' : '')) };
+    if (st.fija && !st.fecha) { toast('Elegí el día que tiene que salir, o destildá la opción', 'err'); return null; }
+    if (st.fija && st.fecha.slice(0, 7) !== mes) { toast(`El día tiene que ser de ${nombreMes(mes)}`, 'err'); return null; }
+    const row = { id: p0 ? p0.id : '', cliente_id: cid, mes, tipo: st.tipo, titulo: pz.titulo, guion: pz.guion, copy: pz.copy, hashtags: pz.hashtags, creador: pz.creador, fecha_fija: pz.fecha_fija, copy_ok: st.okr ? firmaFicha(pz) : (p0 && p0.copy_ok && /^f/.test(p0.copy_ok) ? '' : (p0 ? p0.copy_ok || '' : '')) };
+    if (st.fija || (p0 && p0.fecha_fija === '1') || !p0) row.fecha_publica = pz.fecha_publica;
     if (!p0) Object.assign(row, { estado: 'crear', responsable: 'victoria', area: 'redes', redes: pz.redes, plan_estado: '', hora: '' });
     clearTimeout(tA); const id = save('piezas', row, true); borrQuitar(key); ov._dirty = false; return id;
   };
@@ -4265,7 +4331,7 @@ function fichaPieza(o, cola) {
     if (!s) { toast('Guardada ✓ No quedan casilleros pendientes'); return; }
     setTimeout(() => s.p ? fichaPieza({ id: s.p.id }) : fichaPieza({ cid, mes, num: s.n, tipo: s.tipo }), 80);
   };
-  avisos(); pintar();
+  pintar();
   if (!p0) setTimeout(() => { const e = $f.querySelector('[data-s=titulo]'); if (e) e.focus(); }, 60);
   return ov;
 }
