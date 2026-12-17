@@ -944,7 +944,7 @@ function pintarQuien() {
 }
 function elegirUsuario(u) {
   usuarioSel = u; try { localStorage.setItem('pp_usuario', u); } catch (e) {}
-  $('#lgWho').style.display = 'none'; $('#lgPin').style.display = ''; $('#lgOtro').style.display = '';
+  $('#lgWho').style.display = 'none'; $('#lgPin').style.display = ''; $('#lgOtro').style.display = ''; $('#lgOtro').textContent = 'No soy yo · elegir otra persona';
   $('#lgSub').textContent = u === 'cliente' ? 'Ingresá el PIN de tu marca.' : `Hola, ${nombreUsuario(u) || ''}. Ingresá tu clave.`; $('#pinMas').textContent = 'Entrar';
   pinBuf = ''; paintDots(); $('#perr').textContent = ''; despertar();
 }
@@ -959,7 +959,11 @@ function buildPad() {
     p.appendChild(b);
   });
   $('#pinMas').onclick = () => enviarClave();
-  $('#lgOtro').onclick = () => { usuarioSel = ''; try { localStorage.removeItem('pp_usuario'); } catch (e) {} pintarQuien(); };
+  $('#lgOtro').onclick = () => {
+    // En "Creá tu clave": salir de esa sesión (por si quedó abierta la de otra persona en este dispositivo)
+    if (modoClave === 'nueva' || modoClave === 'repite') { const t = sesClave && sesClave.token; if (t) fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'logout', token: t }) }).catch(() => {}); try { localStorage.removeItem('pp_tok'); Object.keys(localStorage).filter(k => k.indexOf('pp_data') === 0).forEach(k => localStorage.removeItem(k)); } catch (e) {} S.token = ''; sesClave = null; pinBuf = ''; $('#pinMas').textContent = 'Entrar'; }
+    usuarioSel = ''; try { localStorage.removeItem('pp_usuario'); } catch (e) {} pintarQuien();
+  };
   document.addEventListener('keydown', e => { if ($('#login').style.display === 'none' || $('#lgPin').style.display === 'none') return; if (/^\d$/.test(e.key)) pinKey(e.key); if (e.key === 'Backspace') { pinBuf = pinBuf.slice(0, -1); paintDots(); } if (e.key === 'Enter' && pinBuf.length >= 4) enviarClave(); });
 }
 function paintDots(err) { $$('#dots i').forEach((d, i) => { d.className = err ? 'e' : (i < pinBuf.length ? 'f' : ''); d.style.display = i < Math.max(4, pinBuf.length) ? '' : 'none'; }); $('#pinMas').style.display = pinBuf.length >= 4 ? '' : 'none'; }
@@ -987,7 +991,7 @@ async function checkPin() {
 // Primera vez (o con clave temporal): cada una crea la suya. Nadie más la conoce.
 function pedirClaveNueva(ses) {
   sesClave = ses; modoClave = 'nueva'; claveNueva1 = ''; pinBuf = ''; $('#pinMas').textContent = 'Seguir';
-  $('#login').style.display = ''; $('#app').style.display = 'none'; $('#lgWho').style.display = 'none'; $('#lgPin').style.display = ''; $('#lgOtro').style.display = 'none';
+  $('#login').style.display = ''; $('#app').style.display = 'none'; $('#lgWho').style.display = 'none'; $('#lgPin').style.display = ''; $('#lgOtro').style.display = ''; $('#lgOtro').textContent = 'No soy ' + ((ses && ses.nombre) || 'yo') + ' · salir';
   $('#lgSub').innerHTML = `<b style="color:var(--ink)">Creá tu clave${ses && ses.nombre ? ', ' + h(ses.nombre) : ''}</b><br>Elegí de 4 a 8 números que solo sepas vos. Con esa vas a entrar siempre.`;
   paintDots(); $('#perr').textContent = '';
 }
