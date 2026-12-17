@@ -272,6 +272,14 @@ textarea.in{min-height:90px;resize:vertical;line-height:1.4}
 .pad button:active{background:var(--accent);color:var(--accent-ink);transform:scale(.95)}
 .pad button.e{background:transparent;border-color:transparent}
 .pad button.del{font-size:18px;color:var(--mute)}
+.who{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}
+.who button{height:54px;border-radius:18px;border:1px solid var(--line);background:rgba(255,255,255,.07);font-weight:600;font-size:15.5px;color:var(--ink);transition:background .12s,transform .1s}
+.who button:active{background:var(--accent);color:var(--accent-ink);transform:scale(.97)}
+.who button.cli{grid-column:1/-1;background:transparent;color:var(--mute);font-weight:500;font-size:14px;height:46px}
+.lg-otro{margin-top:12px;background:none;border:0;color:var(--mute);font-size:13px;text-decoration:underline;text-underline-offset:3px}
+.dots.long i{display:block}
+.master-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:12px;z-index:60;background:#FFC705;color:#141414;border-radius:99px;padding:7px 8px 7px 16px;font-size:13px;font-weight:600;display:flex;gap:10px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.master-bar button{background:#141414;color:#FFC705;border:0;border-radius:99px;padding:5px 12px;font-weight:600;font-size:12.5px}
 /* toast */
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);z-index:90;background:rgba(20,22,30,.95);border:1px solid var(--line);border-radius:99px;padding:10px 18px;font-weight:600;font-size:14px;opacity:0;pointer-events:none;transition:all .25s;box-shadow:0 20px 50px rgba(0,0,0,.5);display:flex;gap:8px;align-items:center;max-width:90vw}
 #toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
@@ -599,6 +607,10 @@ details.dt[open]>summary::before{content:'▾  '}
 @media (max-width:760px){.cs-grid{grid-template-columns:1fr}.hd-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hd-w,.hd-c.off{display:none}.cr-ctx.g2{grid-template-columns:1fr}}
 .vf-guion textarea{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;line-height:1.5;min-height:220px}.vf-orden{display:block;margin-top:6px;font-size:12.5px;color:var(--good)}.vf-orden.warn{color:var(--warn)}
 [data-cc].bad{color:var(--bad);font-weight:700}.vf-fecha{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--line);border-radius:12px}.vf-fecha .ck{display:flex;align-items:center;gap:8px;font-size:13.5px;cursor:pointer}.vf-fecha .in{max-width:200px}
+.enc-box{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:60;width:min(460px,calc(100vw - 24px));background:var(--panel,#1a1a1a);border:1px solid var(--line,#333);border-radius:14px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:10px}
+.enc-q{font-weight:700;font-size:15px}.enc-op{display:flex;gap:8px;flex-wrap:wrap}.enc-box textarea{width:100%;box-sizing:border-box}
+.enc-x{position:absolute;top:10px;right:12px;background:none;border:0;color:var(--mute,#999);font-size:12.5px;cursor:pointer}
+@media (max-width:760px){.enc-box{bottom:78px}}
 </style>
 </head>
 <body>
@@ -607,11 +619,15 @@ details.dt[open]>summary::before{content:'▾  '}
   <div class="lg">
     <img src="logo.png" alt="Contentive">
     <h1>Gestión Contentive</h1>
-    <p>Ingresá tu PIN para entrar.</p>
-    <div class="dots" id="dots"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-    <div class="perr" id="perr"></div>
-    <div class="pad" id="pad"></div>
-    <button class="btn pri" id="pinMas" style="margin-top:12px;width:100%;justify-content:center;display:none">Entrar</button>
+    <p id="lgSub">¿Quién sos?</p>
+    <div id="lgWho" class="who"></div>
+    <div id="lgPin" style="display:none">
+      <div class="dots long" id="dots"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="perr" id="perr"></div>
+      <div class="pad" id="pad"></div>
+      <button class="btn pri" id="pinMas" style="margin-top:12px;width:100%;justify-content:center;display:none">Entrar</button>
+      <button class="lg-otro" id="lgOtro" type="button">No soy yo · elegir otra persona</button>
+    </div>
   </div>
 </div>
 
@@ -720,7 +736,7 @@ function recortarPaula(d) { // lo mismo que filtra el servidor, por si quedó un
 function sortBy(arr, f, desc) { return [...arr].sort((a, b) => { const x = f(a), y = f(b); return (x > y ? 1 : x < y ? -1 : 0) * (desc ? -1 : 1); }); }
 function copiar(txt, msg) { navigator.clipboard.writeText(txt).then(() => toast(msg || 'Copiado ✓')).catch(() => { const t = document.createElement('textarea'); t.value = txt; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); toast(msg || 'Copiado ✓'); }); }
 function wa(numero, txt) { return 'https://wa.me/' + String(numero || '').replace(/\D/g, '') + '?text=' + encodeURIComponent(txt); }
-function toast(msg, kind, accion) { const t = $('#toast'); $('#toastMsg').textContent = msg; const b = $('#toastBtn'); if (accion) { b.style.display = ''; b.textContent = accion.label; b.onclick = () => { accion.fn(); t.className = ''; }; } else b.style.display = 'none'; t.className = 'on ' + (kind || ''); clearTimeout(toast._t); toast._t = setTimeout(() => t.className = '', accion ? 6000 : 2600); }
+function toast(msg, kind, accion) { if (kind === 'err') try { uso('error', 'aviso: ' + msg); } catch (e) {} const t = $('#toast'); $('#toastMsg').textContent = msg; const b = $('#toastBtn'); if (accion) { b.style.display = ''; b.textContent = accion.label; b.onclick = () => { accion.fn(); t.className = ''; }; } else b.style.display = 'none'; t.className = 'on ' + (kind || ''); clearTimeout(toast._t); toast._t = setTimeout(() => t.className = '', accion ? 6000 : 2600); }
 function dl(nombre, contenido, mime) { const b = new Blob(['﻿' + contenido], { type: mime || 'text/plain;charset=utf-8' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = nombre; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
 function csvCell(v) { v = String(v ?? ''); return /[",\n;]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
 function sel(opts, val, ph) { return (ph ? `<option value="">${h(ph)}</option>` : '') + Object.entries(opts).map(([k, v]) => `<option value="${h(k)}" ${k === val ? 'selected' : ''}>${h(v)}</option>`).join(''); }
@@ -780,14 +796,80 @@ function revisarCopy(p) {
 const api = {
   async get(params) {
     const u = new URL(SCRIPT_URL); u.searchParams.set('token', S.token || ''); Object.entries(params || {}).forEach(([k, v]) => u.searchParams.set(k, v));
-    const r = await fetch(u.toString(), { cache: 'no-store' }); const j = await r.json(); if (!j.ok) { if (j.error === 'SESION') sesionVencida(); throw new Error(j.error || 'Error'); } return j;
+    const r = await fetch(u.toString(), { cache: 'no-store' }); const j = await r.json(); if (!j.ok) { if (j.error === 'SESION') sesionVencida(); if (j.code === 'cambiar') pedirClaveNueva({ token: S.token, nombre: S.nombre }); throw new Error(j.error || 'Error'); } return j;
   },
   async post(body) {
     const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify(Object.assign({ token: S.token }, body)) });
-    const j = await r.json(); if (!j.ok) { if (j.error === 'SESION') sesionVencida(); throw new Error(j.error || 'Error'); } return j;
+    const j = await r.json(); if (!j.ok) { if (j.error === 'SESION') sesionVencida(); if (j.code === 'cambiar') pedirClaveNueva({ token: S.token, nombre: S.nombre }); throw new Error(j.error || 'Error'); } return j;
   }
 };
-function sesionVencida() { localStorage.removeItem('pp_tok'); toast('La sesión venció, volvé a entrar con tu PIN', 'warn'); setTimeout(() => location.reload(), 1500); }
+// ─── registro de uso: qué pantallas y botones usa cada una, cuánto tarda la app y qué errores aparecen ───
+// Sirve para saber qué mejorar. Solo nombres de pantallas y botones: nunca lo que escriben, ni claves, ni el uso de clientes ni de la clave master.
+const USO = { q: [], v: '', t0: 0, err: {} };
+try { USO.q = JSON.parse(localStorage.getItem('pp_uso') || '[]').slice(-200); } catch (e) { USO.q = []; }
+function usoOn() { return !!(!USO.off && S.token && S.rol && S.rol !== 'cliente' && S.rol !== 'pedro' && !S.master); }
+function usoGuardar() { try { localStorage.setItem('pp_uso', JSON.stringify(USO.q)); } catch (e) {} }
+function uso(e, d, ms, v) {
+  if (!usoOn()) return;
+  if (e === 'error') { const k = String(d || '').slice(0, 60); USO.err[k] = (USO.err[k] || 0) + 1; if (USO.err[k] > 3) return; }
+  USO.q.push({ t: new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 19), e, v: v != null ? v : (S.view || ''), d: String(d || '').slice(0, e === 'sugerencia' || e === 'encuesta' ? 1000 : 160), ms: Math.round(ms || 0) });
+  if (USO.q.length > 200) USO.q.splice(0, USO.q.length - 200);
+  usoGuardar(); if (e === 'sugerencia' || e === 'encuesta') usoFlush();
+}
+function usoDisp() { return matchMedia('(max-width: 760px)').matches ? 'tel' : 'pc'; }
+let usoEnviando = false;
+async function usoFlush(beacon) {
+  if (!usoOn() || !USO.q.length || usoEnviando) return;
+  const ev = USO.q.slice(0, 50); const body = JSON.stringify({ action: 'uso', token: S.token, disp: usoDisp(), ev });
+  if (beacon) { try { if (navigator.sendBeacon && navigator.sendBeacon(SCRIPT_URL, body)) { USO.q.splice(0, ev.length); usoGuardar(); } } catch (e) {} return; }
+  usoEnviando = true;
+  try { const r = await fetch(SCRIPT_URL, { method: 'POST', body }); const j = await r.json(); if (j.ok || j.error === 'SESION') { USO.q.splice(0, ev.length); usoGuardar(); } } catch (e) {} finally { usoEnviando = false; }
+}
+// Tiempo en cada pantalla: se anota al salir de ella (o al minimizar la app)
+function usoVistaCambio(forzar) { if (!usoOn()) return; const v = S.view || '', now = Date.now(); if (v === USO.v && !forzar) return; if (USO.v && USO.t0) uso('vista', '', Math.min(now - USO.t0, 18e5), USO.v); USO.v = v; USO.t0 = now; }
+document.addEventListener('visibilitychange', () => { if (!usoOn()) return; if (document.visibilityState === 'hidden') { usoVistaCambio(true); USO.t0 = 0; usoFlush(true); } else USO.t0 = Date.now(); });
+document.addEventListener('click', ev => {
+  if (!usoOn()) return; const b = ev.target && ev.target.closest && ev.target.closest('button, a.btn, [data-act], #nav a, [role="button"]');
+  if (!b || b.closest('#login, .pad, [data-nouso]')) return;
+  const lbl = String(b.dataset.act || b.getAttribute('aria-label') || b.title || b.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+  if (!lbl || /^[\d•·\s]+$/.test(lbl)) return;
+  uso('accion', (b.closest('.ov') ? 'ventana · ' : '') + lbl);
+}, true);
+window.addEventListener('error', ev => { try { uso('error', String(ev.message || 'error') + (ev.lineno ? ' (línea ' + ev.lineno + ')' : '')); } catch (e) {} });
+window.addEventListener('unhandledrejection', ev => { try { const r = ev.reason; uso('error', 'promesa: ' + String(r && r.message || r)); } catch (e) {} });
+['get', 'post'].forEach(k => { const f = api[k]; api[k] = async function (p) { const t = Date.now(); try { return await f.call(api, p); } finally { const ms = Date.now() - t; if (ms > 6000) try { uso('lento', String((p && p.action) || '') + (p && p.col ? ' ' + p.col : ''), ms); } catch (e) {} } }; });
+setInterval(() => { try { usoFlush(); } catch (e) {} }, 45000);
+// "Contanos qué cambiarías": le llega directo a Pedro
+function sugerir() {
+  if (!usoOn()) return toast('Desde la clave master no se mandan sugerencias', 'warn');
+  const vs = $$('#nav a[data-v]').map(a => [a.dataset.v, (a.textContent || '').replace(/\d+$/, '').trim()]).filter(x => x[1]);
+  const ov = modal(`<h2>¿Qué cambiarías de la app?<button class="x" data-x>×</button></h2>
+    <p class="mute" style="margin:0 0 12px;font-size:14px;line-height:1.5">Lo que te traba, lo que te sobra o lo que te gustaría que haga. Le llega directo a Pedro.</p>
+    <div class="fr one"><label class="f"><span>¿De qué parte?</span><select id="sgV"><option value="general">En general</option>${vs.map(x => `<option value="${h(x[0])}"${x[0] === S.view ? ' selected' : ''}>${h(x[1])}</option>`).join('')}</select></label></div>
+    <div class="fr one"><label class="f"><span>Contanos</span><textarea id="sgT" rows="5" maxlength="1000" autofocus placeholder="Ej.: para encontrar los guiones del mes tengo que tocar muchas veces…"></textarea></label></div>
+    <div class="ft"><button class="btn ghost" data-x>Cancelar</button><button class="btn pri" data-ok>Enviar</button></div>`, { sm: true });
+  $$('[data-x]', ov).forEach(b => b.onclick = () => cerrar(ov));
+  ov.querySelector('[data-ok]').onclick = () => { const t = ov.querySelector('#sgT').value.trim(); if (t.length < 3) return toast('Escribí qué cambiarías', 'warn'); uso('sugerencia', t, 0, ov.querySelector('#sgV').value); cerrar(ov); toast('¡Gracias! Le llegó a Pedro'); };
+}
+// Encuesta de un toque, una vez por mes (desde el día 15): cómo te está resultando la app
+function encuestaMes() {
+  if (!usoOn() || $('#encBox') || $('.ov')) return; const mes = hoy().slice(0, 7); let ya = '', tarde = '', n = 0;
+  try { ya = localStorage.getItem('pp_enc') || ''; tarde = localStorage.getItem('pp_enc_tarde') || ''; const c = JSON.parse(localStorage.getItem('pp_ses_mes') || '{}'); n = c.m === mes ? c.n : 0; } catch (e) {}
+  if (ya === mes || tarde >= hoy() || Number(hoy().slice(8)) < 15 || n < 3) return;
+  const b = document.createElement('div'); b.id = 'encBox'; b.className = 'enc-box'; b.setAttribute('data-nouso', '');
+  b.innerHTML = `<div class="enc-q">¿Cómo te está resultando la app este mes?</div><div class="enc-op"><button class="btn sm" data-p="1">😕 Me complica</button><button class="btn sm" data-p="2">🙂 Bien, con detalles</button><button class="btn sm" data-p="3">😄 Me resuelve</button></div><button class="enc-x" data-no aria-label="Ahora no">Ahora no</button>`;
+  document.body.appendChild(b);
+  const fin = () => b.remove();
+  b.querySelector('[data-no]').onclick = () => { try { const d = new Date(); d.setDate(d.getDate() + 3); localStorage.setItem('pp_enc_tarde', d.toISOString().slice(0, 10)); } catch (e) {} fin(); };
+  b.querySelectorAll('[data-p]').forEach(x => x.onclick = () => {
+    const p = x.dataset.p, txt = ['', 'Me complica', 'Bien, con detalles', 'Me resuelve'][p]; try { localStorage.setItem('pp_enc', mes); } catch (e) {}
+    b.innerHTML = `<div class="enc-q">${p === '3' ? '¡Buenísimo! ¿Algo que sumarías?' : '¿Qué es lo que más te complica?'}</div><textarea rows="3" maxlength="600" placeholder="Opcional"></textarea><div class="enc-op"><button class="btn sm ghost" data-l>Listo</button><button class="btn sm pri" data-e>Enviar</button></div>`;
+    const manda = conTexto => { const t = conTexto ? b.querySelector('textarea').value.trim() : ''; uso('encuesta', txt + (t ? ' · ' + t : ''), 0, 'general'); fin(); toast('¡Gracias! Nos sirve para mejorar la app'); };
+    b.querySelector('[data-l]').onclick = () => manda(false); b.querySelector('[data-e]').onclick = () => manda(true);
+  });
+}
+function usoSesion() { if (!usoOn()) return; uso('entrar', usoDisp()); USO.v = S.view || ''; USO.t0 = Date.now(); try { const mes = hoy().slice(0, 7), c = JSON.parse(localStorage.getItem('pp_ses_mes') || '{}'); localStorage.setItem('pp_ses_mes', JSON.stringify({ m: mes, n: (c.m === mes ? c.n : 0) + 1 })); } catch (e) {} setTimeout(() => { try { encuestaMes(); } catch (e) {} }, 40000); }
+function sesionVencida() { localStorage.removeItem('pp_tok'); toast('La sesión venció, volvé a entrar con tu clave', 'warn'); setTimeout(() => location.reload(), 1500); }
 
 // Cola persistente: si falla, reintenta; si cerrás, sigue al volver
 let cola = []; try { cola = JSON.parse(localStorage.getItem('pp_cola') || '[]'); } catch (e) { cola = []; }
@@ -847,6 +929,26 @@ async function subirArchivo(file, folder) { if (!file) return null; if (file.siz
 
 // ─── login ────────────────────────────────────────────────────────────────
 let pinBuf = '';
+// Quién entra: nombre del equipo (la lista la da el servidor) o "Soy cliente". Se recuerda en este dispositivo.
+const EQ_BASE = [{ u: 'paula', nombre: 'Paula' }, { u: 'victoria', nombre: 'Victoria' }, { u: 'daniela', nombre: 'Daniela' }];
+let usuarioSel = ''; try { usuarioSel = localStorage.getItem('pp_usuario') || ''; } catch (e) {}
+let modoClave = ''; // '' = entrar · 'nueva' = crear la propia · 'repite' = confirmarla
+let claveNueva1 = '', sesClave = null;
+function equipoLista() { try { const x = JSON.parse(localStorage.getItem('pp_equipo') || 'null'); if (Array.isArray(x) && x.length) return x; } catch (e) {} return EQ_BASE; }
+function nombreUsuario(u) { if (u === 'cliente') return 'cliente'; const x = equipoLista().find(y => y.u === u); return x ? x.nombre : ''; }
+async function traerEquipo() { if (SCRIPT_URL.startsWith('__')) return; try { const r = await fetch(SCRIPT_URL + '?action=equipo', { cache: 'no-store' }); const j = await r.json(); if (j.ok && Array.isArray(j.data) && j.data.length) { localStorage.setItem('pp_equipo', JSON.stringify(j.data)); if ($('#login').style.display !== 'none' && !modoClave && $('#lgPin').style.display === 'none') pintarQuien(); } } catch (e) {} }
+function pintarQuien() {
+  modoClave = ''; $('#lgPin').style.display = 'none'; $('#lgWho').style.display = ''; $('#lgSub').textContent = '¿Quién sos?';
+  $('#lgWho').innerHTML = equipoLista().map(x => `<button type="button" data-quien="${h(x.u)}">${h(x.nombre)}</button>`).join('') + '<button type="button" class="cli" data-quien="cliente">Soy cliente</button>';
+  $$('#lgWho button').forEach(b => b.onclick = () => elegirUsuario(b.dataset.quien));
+}
+function elegirUsuario(u) {
+  usuarioSel = u; try { localStorage.setItem('pp_usuario', u); } catch (e) {}
+  $('#lgWho').style.display = 'none'; $('#lgPin').style.display = ''; $('#lgOtro').style.display = '';
+  $('#lgSub').textContent = u === 'cliente' ? 'Ingresá el PIN de tu marca.' : `Hola, ${nombreUsuario(u) || ''}. Ingresá tu clave.`; $('#pinMas').textContent = 'Entrar';
+  pinBuf = ''; paintDots(); $('#perr').textContent = ''; despertar();
+}
+function pantallaEntrada() { $('#login').style.display = ''; $('#app').style.display = 'none'; if (usuarioSel && (usuarioSel === 'cliente' || nombreUsuario(usuarioSel))) elegirUsuario(usuarioSel); else pintarQuien(); }
 function buildPad() {
   const p = $('#pad'); p.innerHTML = '';
   ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫'].forEach(k => {
@@ -856,40 +958,80 @@ function buildPad() {
     else { b.textContent = k; b.onclick = () => pinKey(k); }
     p.appendChild(b);
   });
-  $('#pinMas').onclick = () => checkPin();
-  document.addEventListener('keydown', e => { if ($('#login').style.display === 'none') return; if (/^\d$/.test(e.key)) pinKey(e.key); if (e.key === 'Backspace') { pinBuf = pinBuf.slice(0, -1); paintDots(); } if (e.key === 'Enter' && pinBuf.length >= 4) checkPin(); });
+  $('#pinMas').onclick = () => enviarClave();
+  $('#lgOtro').onclick = () => { usuarioSel = ''; try { localStorage.removeItem('pp_usuario'); } catch (e) {} pintarQuien(); };
+  document.addEventListener('keydown', e => { if ($('#login').style.display === 'none' || $('#lgPin').style.display === 'none') return; if (/^\d$/.test(e.key)) pinKey(e.key); if (e.key === 'Backspace') { pinBuf = pinBuf.slice(0, -1); paintDots(); } if (e.key === 'Enter' && pinBuf.length >= 4) enviarClave(); });
 }
-function paintDots(err) { $$('#dots i').forEach((d, i) => { d.className = err ? 'e' : (i < pinBuf.length ? 'f' : ''); }); $('#pinMas').style.display = pinBuf.length >= 4 ? '' : 'none'; }
-// Ingreso rápido: al 4º dígito ya se verifica. Si hay un PIN más largo que empieza igual, el servidor avisa y se espera el resto.
-let pinLargos = [], pinEspera = 0;
-function pinKey(k) { despertar(); if (pinBuf.length >= 8) return; pinBuf += k; paintDots(); clearTimeout(pinEspera); if (pinBuf.length === 4 || pinLargos.includes(pinBuf.length)) checkPin(true); }
-// Despierta al servidor mientras la persona escribe el PIN (el primer pedido del día tarda más)
+function paintDots(err) { $$('#dots i').forEach((d, i) => { d.className = err ? 'e' : (i < pinBuf.length ? 'f' : ''); d.style.display = i < Math.max(4, pinBuf.length) ? '' : 'none'; }); $('#pinMas').style.display = pinBuf.length >= 4 ? '' : 'none'; }
+function pinKey(k) { despertar(); if (pinBuf.length >= 8) return; pinBuf += k; paintDots(); $('#perr').textContent = ''; }
+// Despierta al servidor mientras la persona escribe (el primer pedido del día tarda más)
 let despierto = 0;
 function despertar() { if (Date.now() - despierto < 60000 || SCRIPT_URL.startsWith('__')) return; despierto = Date.now(); fetch(SCRIPT_URL + '?action=ping').catch(() => {}); }
 const copiasLocales = () => { try { return Object.keys(localStorage).filter(k => k.indexOf('pp_data_') === 0).map(k => k.slice(8)); } catch (e) { return []; } };
 let verificando = false;
-async function checkPin(auto) {
-  if (verificando) return; verificando = true; const pin = pinBuf; $('#perr').textContent = 'Verificando…';
+function enviarClave() { if (modoClave) return pasoClaveNueva(); return checkPin(); }
+async function checkPin() {
+  if (verificando || pinBuf.length < 4) return; if (!usuarioSel) return pintarQuien();
+  verificando = true; const pin = pinBuf; $('#perr').textContent = 'Verificando…';
   try {
-    const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'login', pin, dev: devId(), auto: auto === true ? 1 : 0, desde: S.rango.desde, hasta: S.rango.hasta, tengo: copiasLocales() }) }); const j = await r.json();
-    if (!j.ok && j.code === 'mas') {
-      pinLargos = Array.isArray(j.largos) ? j.largos.map(Number) : []; verificando = false;
-      if (pinBuf !== pin) { if (pinBuf.length >= 4 && (pinLargos.includes(pinBuf.length) || pinBuf.length > Math.max(4, ...pinLargos))) checkPin(true); else $('#perr').textContent = 'Seguí con tu PIN'; return; }
-      $('#perr').textContent = j.exacto ? 'Si tu PIN es más largo, seguí escribiendo' : 'Seguí con tu PIN';
-      if (j.exacto) pinEspera = setTimeout(() => { if (pinBuf === pin) checkPin(); }, 1400);
-      return;
-    }
-    if (!j.ok) { const er = new Error(j.error || 'PIN incorrecto'); er.largo = j.code === 'pedro'; throw er; }
-    pinLargos = [];
-    localStorage.setItem('pp_tok', JSON.stringify({ token: j.token, rol: j.rol, cliente_id: j.cliente_id, nombre: j.nombre }));
-    $('#perr').textContent = ''; entrar(j);
-  } catch (e) { pinLargos = []; paintDots(true); $('#perr').textContent = e.message; setTimeout(() => { pinBuf = ''; paintDots(); $('#perr').textContent = ''; }, e.largo ? 7000 : 1200); }
+    const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'login', usuario: usuarioSel, pin, dev: devId(), desde: S.rango.desde, hasta: S.rango.hasta, tengo: copiasLocales() }) }); const j = await r.json();
+    if (!j.ok) throw new Error(j.error || 'Clave incorrecta');
+    const ses = { token: j.token, rol: j.rol, cliente_id: j.cliente_id, nombre: j.nombre, u: j.u || '', master: j.master ? 1 : 0 };
+    localStorage.setItem('pp_tok', JSON.stringify(ses));
+    $('#perr').textContent = ''; pinBuf = ''; paintDots();
+    if (j.cambiar) { verificando = false; return pedirClaveNueva(Object.assign({}, ses, { data: null })); }
+    entrar(Object.assign(ses, { data: j.data }));
+  } catch (e) { paintDots(true); $('#perr').textContent = e.message; setTimeout(() => { pinBuf = ''; paintDots(); if (!/Demasiados/.test(e.message)) $('#perr').textContent = ''; }, 1400); }
   verificando = false;
 }
+// Primera vez (o con clave temporal): cada una crea la suya. Nadie más la conoce.
+function pedirClaveNueva(ses) {
+  sesClave = ses; modoClave = 'nueva'; claveNueva1 = ''; pinBuf = ''; $('#pinMas').textContent = 'Seguir';
+  $('#login').style.display = ''; $('#app').style.display = 'none'; $('#lgWho').style.display = 'none'; $('#lgPin').style.display = ''; $('#lgOtro').style.display = 'none';
+  $('#lgSub').innerHTML = `<b style="color:var(--ink)">Creá tu clave${ses && ses.nombre ? ', ' + h(ses.nombre) : ''}</b><br>Elegí de 4 a 8 números que solo sepas vos. Con esa vas a entrar siempre.`;
+  paintDots(); $('#perr').textContent = '';
+}
+async function pasoClaveNueva() {
+  if (pinBuf.length < 4 || verificando) return;
+  if (modoClave === 'nueva') {
+    const p = pinBuf; if (new Set(p.split('')).size < 3) { $('#perr').textContent = 'Usá al menos 3 números distintos.'; return; }
+    if ('01234567890123456789'.includes(p) || '98765432109876543210'.includes(p)) { $('#perr').textContent = 'No uses números seguidos (como 1234).'; return; }
+    claveNueva1 = p; pinBuf = ''; modoClave = 'repite'; paintDots(); $('#lgSub').innerHTML = '<b style="color:var(--ink)">Repetila</b><br>Escribí la misma clave otra vez para confirmar.'; $('#perr').textContent = ''; return;
+  }
+  if (pinBuf !== claveNueva1) { paintDots(true); $('#perr').textContent = 'No coinciden. Volvé a elegirla.'; setTimeout(() => pedirClaveNueva(sesClave), 1300); return; }
+  verificando = true; $('#perr').textContent = 'Guardando…';
+  try {
+    const r = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'cambiar_clave', token: sesClave.token, nueva: claveNueva1 }) }); const j = await r.json();
+    if (!j.ok) { if (j.error === 'SESION') { localStorage.removeItem('pp_tok'); location.reload(); return; } throw new Error(j.error || 'No se pudo guardar'); }
+    verificando = false; modoClave = ''; claveNueva1 = ''; pinBuf = '';
+    toast('Listo, ya tenés tu clave. Guardala bien: no se la pases a nadie ✓');
+    if (S.token) { setTimeout(() => location.reload(), 900); return; }
+    entrar(sesClave);
+  } catch (e) { verificando = false; paintDots(true); $('#perr').textContent = e.message; setTimeout(() => pedirClaveNueva(sesClave), 1800); }
+}
+// Cambiar la clave desde el menú (pide la actual)
+function cambiarMiClave() {
+  const ov = modal(`<h2>Cambiar mi clave<button class="x" data-x>×</button></h2>
+    <div class="fr one">${F('Tu clave actual', I('actual', '', 'password', 'inputmode="numeric" autocomplete="current-password" maxlength="8"'))}</div>
+    <div class="fr">${F('Clave nueva (4 a 8 números)', I('nueva', '', 'password', 'inputmode="numeric" autocomplete="new-password" maxlength="8"'))}${F('Repetila', I('nueva2', '', 'password', 'inputmode="numeric" autocomplete="new-password" maxlength="8"'))}</div>
+    <div class="ft"><button class="btn ghost" data-x>Cancelar</button><button class="btn pri" data-ok>Guardar</button></div>`, { sm: true });
+  $$('[data-x]', ov).forEach(b => b.onclick = () => cerrar(ov));
+  ov.querySelector('[data-ok]').onclick = async () => {
+    const actual = fv(ov, 'actual'), nueva = fv(ov, 'nueva');
+    if (nueva !== fv(ov, 'nueva2')) return toast('La clave nueva no coincide', 'err');
+    try { await api.post({ action: 'cambiar_clave', actual, nueva }); cerrar(ov); toast('Clave cambiada ✓'); } catch (e) { toast(e.message, 'err'); }
+  };
+}
+function mostrarMaster() {
+  if ($('.master-bar')) return; const d = document.createElement('div'); d.className = 'master-bar';
+  d.innerHTML = `<span>Clave master · estás en el panel de ${h(S.nombre || '')}</span><button type="button">Salir</button>`;
+  d.querySelector('button').onclick = salir; document.body.appendChild(d);
+}
 async function entrar(ses) {
-  S.token = ses.token; S.rol = ses.rol; S.cliente_id = ses.cliente_id || ''; S.nombre = ses.nombre || NOMBRES[ses.rol];
+  S.token = ses.token; S.rol = ses.rol; S.cliente_id = ses.cliente_id || ''; S.nombre = ses.nombre || NOMBRES[ses.rol]; S.u = ses.u || ''; S.master = !!ses.master;
   if (S.rol === 'cliente') S.cliente = S.cliente_id;
   $('#login').style.display = 'none'; $('#app').style.display = '';
+  if (S.master) mostrarMaster();
   buildNav(); let listo = false;
   if (ses.data) { ponerDatos(ses.data); listo = true; }
   else { try { const c = localStorage.getItem(cacheKey()); if (c) { Object.assign(S.data, recortarPaula(JSON.parse(c))); S._raw = c; fixCli(); listo = true; } } catch (e) {} }
@@ -898,6 +1040,7 @@ async function entrar(ses) {
   if (!ses.data) { const ch = await cargarTodo(true); if (!listo) { route(); flush(); } else if (ch && !cola.length && !$('.ov')) render(); }
   try { iniciarRelay(); } catch (e) { console.warn(e); }
   setTimeout(() => { try { avisoInstructivo(); } catch (e) { console.warn(e); } }, 1800);
+  try { usoSesion(); } catch (e) {}
   try { vigilarVersion(); } catch (e) {}
   ultimoFull = Date.now();
   setInterval(chequearCambios, 12000);
@@ -937,7 +1080,7 @@ function iniciarRelay() {
   });
   if (window.opener) try { window.opener.postMessage({ k: 'listo' }, 'https://trello.com'); } catch (e) {}
 }
-function salir() { const t = S.token; localStorage.removeItem('pp_tok'); try { localStorage.removeItem(cacheKey()); } catch (e) {} if (t) fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'logout', token: t }) }).catch(() => {}); location.hash = ''; setTimeout(() => location.reload(), 200); }
+function salir() { try { usoVistaCambio(true); uso('salir', ''); usoFlush(true); } catch (e) {} USO.off = true; try { localStorage.removeItem('pp_uso'); } catch (e) {} USO.q = []; const t = S.token; localStorage.removeItem('pp_tok'); try { localStorage.removeItem(cacheKey()); } catch (e) {} if (t) fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'logout', token: t }) }).catch(() => {}); location.hash = ''; setTimeout(() => location.reload(), 200); }
 
 // ─── navegación por rol ───────────────────────────────────────────────────
 const ICON = {
@@ -1064,7 +1207,9 @@ function marcarTarde(u) { try { localStorage.setItem('pp_instr_tarde', hoy() + '
 function menuCuenta() {
   const it = [];
   if (instrUrl()) it.push({ label: 'Ver el instructivo de la app (PDF)', fn: abrirInstructivo });
-  it.push({ label: 'Cerrar sesión', fn: () => confirmar('¿Cerrar la sesión? Para volver a entrar te va a pedir tu PIN.', salir) });
+  if (S.u && !S.master) it.push({ label: 'Cambiar mi clave', fn: cambiarMiClave });
+  if (usoOn()) it.push({ label: 'Contanos qué cambiarías', fn: sugerir });
+  it.push({ label: 'Cerrar sesión', fn: () => confirmar(S.master ? '¿Salir del panel de ' + (S.nombre || '') + '?' : '¿Cerrar la sesión? Para volver a entrar te va a pedir tu clave.', salir) });
   hoja(S.nombre || NOMBRES[S.rol] || 'Tu cuenta', it);
 }
 // Versión nueva publicada: si la pestaña quedó abierta con la versión vieja, avisa para actualizar
@@ -1085,6 +1230,7 @@ async function chequearVersion() {
 }
 function render() {
   if (!S.token) return;
+  try { usoVistaCambio(); } catch (e) {}
   cliPorVista(); renderTop(); try { badges(); } catch (e) { console.error(e); }
   const ay = $('#ayudaLnk'); if (ay) ay.style.display = instrUrl() ? '' : 'none';
   const v = $('#view'); const fn = VFN[S.view]; const clave = S.view + '/' + (S.param || '') + '/' + S.mes + '/' + S.cliente; const misma = render._k === clave; render._k = clave;
@@ -1190,7 +1336,7 @@ function buscar() {
 }
 
 // ─── arranque ─────────────────────────────────────────────────────────────
-buildPad();
+buildPad(); pantallaEntrada(); traerEquipo();
 // Arranca cuando terminó de leerse todo el script (si no, la sesión guardada abre en blanco).
 setTimeout(function init() {
   if (SCRIPT_URL.startsWith('__')) { $('#perr').textContent = 'Falta conectar el panel (URL del script).'; }
