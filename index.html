@@ -803,6 +803,8 @@ const api = {
     const j = await r.json(); if (!j.ok) { if (j.error === 'SESION') sesionVencida(); if (j.code === 'cambiar') pedirClaveNueva({ token: S.token, nombre: S.nombre }); throw new Error(j.error || 'Error'); } return j;
   }
 };
+// Navegadores viejos o vistas embebidas sin matchMedia: se asume pantalla grande en vez de romper el panel
+if (typeof window.matchMedia !== 'function') window.matchMedia = () => ({ matches: false, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} });
 // ─── registro de uso: qué pantallas y botones usa cada una, cuánto tarda la app y qué errores aparecen ───
 // Sirve para saber qué mejorar. Solo nombres de pantallas y botones: nunca lo que escriben, ni claves, ni el uso de clientes ni de la clave master.
 const USO = { q: [], v: '', t0: 0, err: {} };
@@ -816,7 +818,7 @@ function uso(e, d, ms, v) {
   if (USO.q.length > 200) USO.q.splice(0, USO.q.length - 200);
   usoGuardar(); if (e === 'sugerencia' || e === 'encuesta') usoFlush();
 }
-function usoDisp() { return matchMedia('(max-width: 760px)').matches ? 'tel' : 'pc'; }
+function usoDisp() { try { return window.matchMedia('(max-width: 760px)').matches ? 'tel' : 'pc'; } catch (e) { return (window.innerWidth || 1200) <= 760 ? 'tel' : 'pc'; } }
 let usoEnviando = false;
 async function usoFlush(beacon) {
   if (!usoOn() || !USO.q.length || usoEnviando) return;
