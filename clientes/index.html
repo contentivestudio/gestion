@@ -1561,7 +1561,7 @@ function editoresTodos() { try { return JSON.parse(cfg('editores', '[]')).filter
 function editores() { return editoresTodos().filter(e => e.activo !== '0'); }
 function editorCli(cid) { const t = String((cli(cid) || {}).editores || '').toLowerCase(); if (!t) return ''; const e = editores().find(x => x.nombre && t.includes(String(x.nombre).toLowerCase())); return e ? e.id : ''; }
 function editorN(id) { const e = editoresTodos().find(x => x.id === id); return e ? e.nombre : (id || ''); }
-function quien(por) { por = String(por || ''); if (por.startsWith('editor:')) return editorN(por.slice(7)); if (por.startsWith('cliente:')) return cliN(por.slice(8)); if (por === 'trello') return 'importación'; return NOMBRES[por] || por; }
+function quien(por) { por = String(por || ''); if (por.startsWith('editor:')) return editorN(por.slice(7)); if (por.startsWith('cliente:')) return cliN(por.slice(8)); if (por === 'trello') return 'importación'; if (por === 'drive') return 'carpeta de Drive'; return NOMBRES[por] || por; }
 function plural(n, uno, varios) { return n + ' ' + (n === 1 ? uno : (varios || uno + 's')); }
 function idsJs(arr) { return "['" + arr.map(p => p.id || p).join("','") + "']"; }
 function chipsCli(arr) {
@@ -2096,15 +2096,35 @@ function verGuion(id) {
   ov.querySelector('[data-mat]').onclick = () => { cerrar(ov); verMaterial(id); };
   const s = ov.querySelector('[data-sub]'); if (s) s.onclick = () => { cerrar(ov); subirEdicion(id); };
 }
+const MAT_VACIO = '<div class="empty">Todavía no hay material cargado en esta pieza.</div>';
+function filasMaterial(id) {
+  return ordenArch(S.data.archivos.filter(a => a.pieza_id === id)).map(a => `<div class="row"><span class="d">${h(TIPO_ARCHIVO[a.tipo] || a.tipo)}<small>v${h(a.version)}</small></span><div class="t"><b><a href="${h(a.url)}" target="_blank" rel="noopener">${h(a.nombre || 'Archivo')} ↗</a></b><small>${h(quien(a.por))} · ${h(hace(a.created))}${a.nota ? ' · ' + h(a.nota) : ''}</small></div></div>`).join('');
+}
 function verMaterial(id) {
   const p = S.data.piezas.find(x => x.id === id); if (!p) return; const c = cli(p.cliente_id);
-  const archs = ordenArch(S.data.archivos.filter(a => a.pieza_id === id));
+  const filas = filasMaterial(id);
   const ov = modal(`<h2>Material · ${h(p.titulo)}<button class="x" data-x>×</button></h2>
-    <div class="list">${archs.map(a => `<div class="row"><span class="d">${h(TIPO_ARCHIVO[a.tipo] || a.tipo)}<small>v${h(a.version)}</small></span><div class="t"><b><a href="${h(a.url)}" target="_blank" rel="noopener">${h(a.nombre || 'Archivo')} ↗</a></b><small>${h(quien(a.por))} · ${h(hace(a.created))}${a.nota ? ' · ' + h(a.nota) : ''}</small></div></div>`).join('') || '<div class="empty">Todavía no hay material cargado en esta pieza.</div>'}</div>
+    <div class="list" data-lista>${filas || (p.carpeta ? '<div class="empty">Buscando el material en la carpeta del video…</div>' : MAT_VACIO)}</div>
     <div class="carpv"><div><b>Carpeta de este video</b><small>${h(cliN(p.cliente_id))} · ${h(nombreMes(mesDe(p)))} · ${h(p.titulo)}</small></div><button class="btn sm pri" data-carp>Abrir carpeta ↗</button></div>
     <div class="ft"><button class="btn ghost" data-x>Cerrar</button></div>`);
   $$('[data-x]', ov).forEach(b => b.onclick = () => cerrar(ov));
   ov.querySelector('[data-carp]').onclick = () => abrirCarpetaVideo(id);
+  if (p.carpeta) sincMaterial(id, ov);
+}
+// Trae lo que se subió directo a la carpeta de Drive (sin pasar por la app) y lo suma a la lista
+async function sincMaterial(id, ov) {
+  let cambio = false;
+  try {
+    const j = await api.post({ action: 'material_drive', pieza_id: id });
+    if (j && j.ok && Array.isArray(j.archivos)) {
+      const antes = S.data.archivos.filter(a => a.pieza_id === id).map(a => a.id).sort().join(',');
+      S.data.archivos = S.data.archivos.filter(a => a.pieza_id !== id).concat(j.archivos);
+      cambio = antes !== j.archivos.map(a => a.id).sort().join(',');
+    }
+  } catch (e) {}
+  const l = ov && document.body.contains(ov) ? ov.querySelector('[data-lista]') : null;
+  if (l) l.innerHTML = filasMaterial(id) || MAT_VACIO;
+  if (cambio) { try { render(); } catch (e) {} }
 }
 // Abre la carpeta de Drive del video (la crea si todavía no existe): siempre la del mes y año de la pieza
 async function abrirCarpetaVideo(id) {
