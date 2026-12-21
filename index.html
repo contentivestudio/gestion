@@ -298,6 +298,15 @@ textarea.in{min-height:90px;resize:vertical;line-height:1.4}
 .dz-acts{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 10px}.dz-pills{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;flex:none;max-width:46%}.row.dz-off{opacity:.55}.dz-card .row .t b,.dz-proy .row .t b,.dz-urg .row .t b,.dz-marca .row .t b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.25}
 .dz-ctx{display:flex;flex-direction:column;gap:3px;margin:0 0 12px;font-size:13.5px;color:var(--mute)}.dz-ctx b{color:var(--ink);font-weight:600}.dz-placas{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}.dz-placa{border:1px solid var(--line);border-radius:14px;padding:10px 12px 11px;background:rgba(255,255,255,.04)}.dz-placa.pl{border-left:3px solid var(--accent)}.dz-pl-h{display:flex;align-items:center;gap:8px;margin-bottom:3px}.dz-pl-h b{font:700 11.5px var(--sans);text-transform:uppercase;letter-spacing:.07em;color:var(--accent)}.dz-placa:not(.pl) .dz-pl-h b{color:var(--mute)}.dz-pl-h .btn{margin-left:auto}.dz-pl-t{font-size:15px;line-height:1.5;word-break:break-word}.dz-mas{margin:0 0 10px}
 .dz-tapa{padding:16px 18px;border-radius:16px;background:rgba(255,199,5,.1);border-left:4px solid var(--accent);font:600 21px/1.25 var(--display);margin:0 0 10px}.dz-brief{max-height:42vh;overflow:auto;margin-bottom:10px}
+.dz-ent{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:12px 14px;margin:4px 0 10px}
+.dz-ent-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:14px}
+.dz-slot{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid rgba(255,255,255,.06)}
+.dz-slot .th{width:46px;height:46px;flex:none;border-radius:10px;overflow:hidden;background:rgba(255,255,255,.07);display:flex;align-items:center;justify-content:center;font-size:18px;color:var(--mute);text-decoration:none}
+.dz-slot .th img{width:100%;height:100%;object-fit:cover}
+.dz-slot.falta .th{background:transparent;border:1.5px dashed rgba(255,255,255,.2)}
+.dz-slot.suelto .th{outline:2px solid rgba(255,178,94,.5)}
+.dz-slot .t{flex:1;min-width:0}.dz-slot .t b{display:block;font-size:13.5px;overflow-wrap:anywhere}.dz-slot .t small{display:block;font-size:12px;color:var(--mute)}
+.dz-slot.ok .t small{color:var(--good)}.dz-slot select.in{max-width:190px;padding:5px 8px;font-size:12.5px}
 .dz-ck{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.05);cursor:pointer}.dz-ck .t{display:flex;flex-direction:column;min-width:0;flex:1}.dz-ck .t small{color:var(--mute);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dz-ck .d{min-width:46px;text-align:center;font:600 12.5px var(--display);border-radius:10px;padding:5px 4px;line-height:1.1}.dz-ck .d small{display:block;font-size:10px;color:var(--mute)}.dz-cks{max-height:50vh;overflow:auto;margin:8px 0}
 .dz-proy{margin-bottom:14px}.dz-ph{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.dz-ph .t{flex:1;min-width:200px;display:flex;flex-direction:column}.dz-ph .t b{font:600 18px var(--display)}.dz-ph .t small{color:var(--mute);font-size:13px}
 .dz-marcas{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:14px;align-items:start}.dz-marca{border-top:3px solid var(--cc)}.dz-marca .edr.yo span,.dz-marca .edr.yo b{color:var(--accent)}
@@ -681,7 +690,7 @@ const RESP = { paula: 'Paula', victoria: 'Victoria', daniela: 'Daniela', pedro: 
 const PRIO = { alta: 'Alta', media: 'Media', baja: 'Baja' };
 const TAREA_TIPO = { mensaje: 'Mensaje', revision: 'Revisión', publicar: 'Publicar', reunion: 'Reunión', otro: 'Otro' };
 const CATS_BIB = { plantilla: 'Plantillas de mensajes', checklist: 'Checklists', brief: 'Briefs', acceso: 'Accesos y links', nota: 'Notas' };
-const TIPO_ARCHIVO = { crudo: 'Material crudo', editado: 'Editado', final: 'Final', portada: 'Portada', diseno: 'Diseño', guion: 'Guion / brief', otro: 'Otro' };
+const TIPO_ARCHIVO = { crudo: 'Material crudo', editado: 'Editado', final: 'Final', portada: 'Portada', diseno: 'Diseño', parcial: 'Diseño (en curso)', guion: 'Guion / brief', otro: 'Otro' };
 
 const S = {
   rol: null, token: null, cliente_id: '', nombre: '', loaded: false, lastSync: null,
@@ -2733,7 +2742,7 @@ function editarPieza(id, pre) {
       <div class="fr">${F('Lo tiene ahora', SEL('responsable', RESP, p.responsable))}${F('Creador/a', I('creador', p.creador))}${F('Editor/a', SEL('editor', edOpts, p.editor || (['reel', 'video_ia', 'youtube'].includes(p.tipo || 'reel') ? editorCli(p.cliente_id) : '')))}${F('Entrega de la edición', I('entrega', p.entrega, 'date'))}</div>
     </details>
     ${id ? `<div class="card" style="padding:12px 14px;margin:8px 0 10px"><h3>Archivos <span class="pill mute">${archs.length}</span><button class="btn xs sp" type="button" onclick="abrirCarpetaVideo('${id}')">Carpeta ↗</button><label class="btn xs">Subir archivo<input type="file" style="display:none" data-upa></label><button class="btn xs" data-link>Pegar link</button></h3>
-      ${miniArchivos(archs.filter(a => esImagen(a) || esVideo(a)))}
+      ${(() => { const en = dzEntregas(p, dzArchsP(id)); return en ? dzEntHtml(p, en, false) : ''; })()}${miniArchivos(archs.filter(a => esImagen(a) || esVideo(a)))}
       <div class="files" id="files">${archs.map(a => `<div class="row"><span class="d">${h(TIPO_ARCHIVO[a.tipo] || a.tipo)}<small>v${h(a.version)}</small></span><div class="t"><b><a href="${h(a.url)}" target="_blank" rel="noopener">${h(a.nombre || a.url)}</a></b><small>${h(quien(a.por))} · ${h(hace(a.created))}${a.nota ? ' · ' + h(a.nota) : ''}</small></div></div>`).join('') || '<div class="empty" style="padding:8px">Todavía sin archivos. Subí el crudo, el editado, la portada o el diseño.</div>'}</div></div>` : ''}
     <details class="dt" ${['aprobado', 'programado'].includes(p.estado) || p.metricool ? 'open' : ''}><summary>Publicación</summary>
       ${metricoolHtml(p)}
@@ -3438,7 +3447,7 @@ function tapasDe(cid) { const v = String(cfg('tapas_diseno', '') || '').trim(); 
 function archPor() { const o = {}; S.data.archivos.forEach(a => { (o[a.pieza_id] = o[a.pieza_id] || []).push(a); }); return o; }
 function dzCat(p) { if (DZ_TAPA_T.includes(p.tipo)) return 'tapa'; if (p.proyecto || (p.area && p.area !== 'redes') || !p.cliente_id) return 'proy'; if (p.adicional) return 'extra'; return ['carrusel', 'post'].includes(p.tipo) ? 'carrusel' : 'extra'; }
 function dzIt(k, r, mes, cat, arch) {
-  const fs = (arch[r.id] || []).filter(a => k === 't' ? a.tipo === 'portada' : ['diseno', 'final'].includes(a.tipo));
+  const fs = (arch[r.id] || []).filter(a => k === 't' ? a.tipo === 'portada' : ['diseno', 'final', DZ_PARCIAL].includes(a.tipo));
   const fecha = k === 'h' ? (r.fecha || '') : (r.fecha_publica || r.entrega || '');
   const apE = r.apoyo ? (r.apoyo_estado || 'asignado') : ''; let est, txt;
   if (k === 'h') {
@@ -3454,7 +3463,15 @@ function dzIt(k, r, mes, cat, arch) {
     else if (['idea', 'crear'].includes(e)) { est = 'brief'; txt = 'Victoria lo está escribiendo'; }
     else { est = 'pend'; txt = 'Para diseñar'; }
   }
-  return { k, id: r.id, r, mes, cat, cid: r.cliente_id || '', fecha, titulo: (k === 'h' ? r.titulo || 'Historia' : r.titulo) || 'Sin título', est, txt, apE, fs };
+  // Proyectos con lista de entregables: el estado sale de lo que ya está subido
+  const en = k === 'p' && cat === 'proy' ? dzEntregas(r, fs) : null;
+  if (en && apE !== 'revisar') {
+    if (est === 'rev' && !en.completo) { est = 'curso'; txt = 'Falta' + (en.t - en.n > 1 ? 'n ' + (en.t - en.n) + ' archivos' : ' 1 archivo'); }
+    else if (est === 'pend' && en.completo) { est = 'curso'; txt = 'Completo · falta mandarlo'; }
+    else if (est === 'pend' && (en.n || en.sueltos.length)) { est = 'curso'; txt = `En curso · ${en.n} de ${en.t}`; }
+    else if (est === 'cambios' && en.completo && en.tocados) txt = 'Cambios cargados · falta mandarlos';
+  }
+  return { k, id: r.id, r, mes, cat, cid: r.cliente_id || '', fecha, titulo: (k === 'h' ? r.titulo || 'Historia' : r.titulo) || 'Sin título', est, txt, apE, fs, en };
 }
 function dzItems() {
   const act = clientesActivos().map(c => c.id); const arch = archPor(); const mA = mesActual(); const out = [];
@@ -3484,7 +3501,7 @@ function dzUrg(i) { if (S.rol === 'asistente') return i.apE === 'asignado' && !!
 function dzOrden(i) { const u = i.est === 'cambios' || i.apE === 'revisar' ? '0' : '1'; return u + (i.fecha || '9') + (i.r.hora || '') + String(i.r.orden || '').padStart(4, '0') + i.titulo; }
 function dzEstPill(i) {
   if (S.rol === 'asistente') { const c = i.apE === 'ok' || i.est === 'ok' ? ['Aprobado por Daniela ✓', 'good'] : i.apE === 'revisar' ? ['Lo está viendo Daniela', 'lilac'] : i.r.apoyo_nota ? ['Daniela te pidió un cambio', 'bad'] : ['Para diseñar', 'acc']; return `<span class="pill ${c[1]}">${h(c[0])}</span>`; }
-  const cl = { ok: 'good', rev: 'lilac', cambios: 'bad', brief: 'mute', pend: 'acc' }[i.est] || 'mute';
+  const cl = { ok: 'good', rev: 'lilac', cambios: 'bad', brief: 'mute', pend: 'acc', curso: 'usd' }[i.est] || 'mute';
   if (i.apE === 'revisar') return `<span class="pill bad">${h(apoyoN(i.r.apoyo))} lo subió · revisalo</span>`;
   if (i.apE === 'asignado' && !dzHecho(i)) return `<span class="pill usd">Con ${h(apoyoN(i.r.apoyo))}</span>`;
   return `<span class="pill ${cl}">${h(i.txt)}</span>`;
@@ -3493,7 +3510,7 @@ function dzSub(i) {
   const r = i.r; const xs = [];
   if (i.k === 'h') { if (r.notas) xs.push(r.notas); if (r.sticker) xs.push('sticker: ' + r.sticker); }
   else if (i.k === 't') { const t = tapaTexto(r); xs.push(t ? '«' + t + '»' : 'Usá el título del reel'); }
-  else { xs.push(TIPOS[r.tipo] || ''); if (r.adicional) xs.push('lo pidió ' + (ADIC_POR[r.adicional] || 'Pedro')); if (i.fs.length) xs.push(plural(i.fs.length, 'archivo')); }
+  else { xs.push(TIPOS[r.tipo] || ''); if (r.adicional) xs.push('lo pidió ' + (ADIC_POR[r.adicional] || 'Pedro')); if (i.en) xs.push(`${i.en.n} de ${i.en.t} archivos`); else if (i.fs.length) xs.push(plural(i.fs.length, 'archivo')); }
   return xs.filter(Boolean).join(' · ');
 }
 function dzFila(i, cola, conMarca) {
@@ -3502,6 +3519,102 @@ function dzFila(i, cola, conMarca) {
 }
 function dzColaIds(xs) { return xs.map(i => i.k + ':' + i.id); }
 function dzBar(n, t) { return `<div class="dz-bar" title="${n} de ${t}"><i style="width:${t ? Math.round(n / t * 100) : 0}%"></i></div>`; }
+
+// ─── Entregables por nombre de archivo (proyectos: Mercado Libre, tienda…) ───
+// El brief trae un bloque "**Entregás**" con los nombres de archivo. Lo que sube Daniela se ubica solo por el nombre y queda "en curso"
+// (sin avisar a nadie) hasta que están todos: ahí pasa solo a revisión y le llega un único aviso a Pedro. Un archivo con el mismo nombre
+// reemplaza al anterior; lo puede cambiar o quitar en cualquier momento, también si ya está en revisión o aprobado (vuelve a revisión).
+const DZ_PARCIAL = 'parcial';
+function dzNomBase(n) { return String(n || '').trim().replace(/\.[a-z0-9]{2,5}$/i, '').replace(/\s*\(\d+\)$/, '').replace(/[-_ ]v\d+$/i, '').replace(/[\s-]+/g, '_').toUpperCase(); }
+function dzExt(n, def) { return ((String(n || '').match(/\.[a-z0-9]{2,5}$/i) || [def || ''])[0] || '').toLowerCase(); }
+function dzSlots(r) {
+  const m = String(r.guion || '').match(/\*\*Entreg[aá]s\*\*[^\n]*\n([\s\S]*?)(?:\n[ \t]*\n|$)/); if (!m) return [];
+  const out = [];
+  m[1].split('\n').forEach(l => {
+    const grp = (l.replace(/^[-•*\s]+/, '').split(/[:(]/)[0] || '').trim(); const med = ((l.match(/\(([^)]*)\)/) || [])[1] || '').replace(/\s*cada una/i, '').trim();
+    (l.match(/[A-Za-z0-9]+(?:_[A-Za-z0-9]+)+\.(?:jpe?g|png|webp|gif|pdf|mp4)/gi) || []).forEach(f => { const b = dzNomBase(f); if (!out.some(x => x.b === b)) out.push({ f, b, grp, med }); });
+  });
+  return out;
+}
+function dzArchsP(id) { return S.data.archivos.filter(a => a.pieza_id === id && ['diseno', 'final', DZ_PARCIAL].includes(a.tipo)); }
+// Cada archivo en su lugar (si hay dos con el mismo nombre, vale el más nuevo; el otro queda para borrar) y lo que no coincide con ninguno
+function dzEntregas(r, fs) {
+  const slots = dzSlots(r); if (!slots.length) return null;
+  const ord = [...fs].sort((a, b) => String(a.created || '').localeCompare(String(b.created || '')));
+  const por = {}, viejos = [], sueltos = [];
+  ord.forEach(a => { const b = dzNomBase(a.nombre); if (slots.some(x => x.b === b)) { if (por[b]) viejos.push(por[b]); por[b] = a; } else sueltos.push(a); });
+  const n = slots.filter(x => por[x.b]).length;
+  let tocados = false;
+  if (r.cambios_abiertos === '1') { const hs = histArr(r).filter(x => x.e === 'produccion'); const desde = hs.length ? hs[hs.length - 1].ts : ''; tocados = !!desde && Object.values(por).some(a => String(a.created || '') > desde); }
+  return { slots, por, viejos, sueltos, n, t: slots.length, completo: n === slots.length, tocados };
+}
+function dzRevDe(r) { return (!r.area || r.area === 'redes') && !soloPub(r.cliente_id) ? 'revision_paula' : 'revision_pedro'; }
+function dzQuienRev(r) { return dzRevDe(r) === 'revision_paula' ? 'Paula' : 'Pedro'; }
+async function dzBorrarArch(ids) { for (const id of ids) { const j = await api.post({ action: 'delete', col: 'archivos', id }); if (j && j.ok === false) throw new Error(j.error || 'No se pudo quitar'); S.data.archivos = S.data.archivos.filter(a => a.id !== id); } }
+async function dzAvisarCambio(r, nombres) {
+  try { await api.post({ action: 'upsert', col: 'notificaciones', row: { para: dzRevDe(r) === 'revision_paula' ? 'paula' : 'pedro', tipo: 'diseno_cargado', titulo: `${r.cliente_id ? cliN(r.cliente_id) + ': ' : ''}Daniela cambió archivos de "${r.titulo}"`, detalle: nombres.length ? 'Cambió: ' + nombres.join(' · ') : 'Hay una versión nueva para mirar.', cliente_id: r.cliente_id || '', pieza_id: r.id, vista: '', leida: '0', mail: '' } }); } catch (e) {}
+}
+// Después de subir, quitar o reubicar: borra lo reemplazado y, si ya están todos, lo pasa a revisión (o avisa del cambio si ya estaba ahí)
+async function dzCerrarEnt(r, o) {
+  o = o || {}; let en = dzEntregas(r, dzArchsP(r.id)); if (!en) return null;
+  if (en.viejos.length) { await dzBorrarArch(en.viejos.map(a => a.id)); en = dzEntregas(r, dzArchsP(r.id)); }
+  if (!en.completo) return en;
+  const conv = en.slots.map(x => en.por[x.b]).filter(a => a.tipo === DZ_PARCIAL);
+  if (conv.length) { await api.post({ action: 'upsert_many', col: 'archivos', rows: conv.map(a => ({ id: a.id, tipo: 'diseno' })) }); conv.forEach(a => { a.tipo = 'diseno'; }); }
+  if (r.cambios_abiertos === '1' && !o.mandar) return en; // con cambios pedidos lo manda ella cuando termina: así no sale a medias
+  const dest = dzRevDe(r); const pri = en.por[en.slots[0].b];
+  if (r.estado !== dest) {
+    const row = { id: r.id, estado: dest, responsable: dest === 'revision_paula' ? 'paula' : 'pedro', cambios_abiertos: '', archivo_url: pri ? pri.url : (r.archivo_url || '') };
+    await api.post({ action: 'upsert', col: 'piezas', row }); Object.assign(r, row); en.paso = true;
+  } else if (o.cambio || o.mandar) {
+    if (r.cambios_abiertos === '1') { await api.post({ action: 'upsert', col: 'piezas', row: { id: r.id, cambios_abiertos: '' } }); r.cambios_abiertos = ''; }
+    await dzAvisarCambio(r, (o.nuevos || []).map(a => a.nombre)); en.aviso = true;
+  }
+  return en;
+}
+async function dzSubirEnt(r, files, slot, st) {
+  const nuevos = [];
+  for (let n = 0; n < files.length; n++) {
+    let f = files[n];
+    if (slot) f = new File([f], slot.f.replace(/\.[a-z0-9]{2,5}$/i, '') + dzExt(f.name, dzExt(slot.f)), { type: f.type });
+    const pre = files.length > 1 ? (n + 1) + ' de ' + files.length + ' · ' : '';
+    st.textContent = `Subiendo ${pre}${f.name}… no cierres esta ventana.`;
+    const j = await subirAPieza(r.id, f, DZ_PARCIAL, '', pr => { st.textContent = `Subiendo ${pre}${f.name} · ${Math.round(pr * 100)}%`; });
+    if (j && j.ok === false) throw new Error(j.error || 'No se pudo subir');
+    if (j && j.archivo) { S.data.archivos.push(j.archivo); nuevos.push(j.archivo); }
+  }
+  st.textContent = 'Ordenando los archivos…';
+  return dzCerrarEnt(r, { cambio: true, nuevos });
+}
+function dzToastEnt(r, en, base) {
+  if (!en) return base || 'Listo ✓';
+  if (en.paso) return `Completo ✓ Le llegó a ${dzQuienRev(r)} para revisar.`;
+  if (!en.completo) return `${base || 'Guardado ✓'} Van ${en.n} de ${en.t}: faltan ${en.t - en.n}.`;
+  if (r.cambios_abiertos === '1') return 'Guardado ✓ Cuando termines los cambios, tocá «Listo, mandar a ' + dzQuienRev(r) + '».';
+  if (en.aviso) return `Guardado ✓ ${dzQuienRev(r)} ya tiene el aviso del cambio.`;
+  return base || 'Guardado ✓';
+}
+// La lista de entregables: editable para Daniela, solo lectura para quien revisa
+function dzEntHtml(r, en, editable) {
+  const th = a => `<a class="th" href="${h(a.url)}" target="_blank" rel="noopener">${esImagen(a) ? `<img src="${h(miniUrl(a.url, 160))}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'🖼'}))">` : '<span>📄</span>'}</a>`;
+  const fila = x => {
+    const a = en.por[x.b];
+    return `<div class="dz-slot ${a ? 'ok' : 'falta'}">${a ? th(a) : '<span class="th"><span>＋</span></span>'}<div class="t"><b>${h(x.f)}</b><small>${a ? `${a.tipo === DZ_PARCIAL ? 'Subido' : 'Entregado'} ${h(hace(a.created))}` : 'Falta'}</small></div>
+      ${editable ? `<label class="btn xs ${a ? '' : 'pri'}">${a ? 'Cambiar' : 'Subir'}<input type="file" accept="image/*,application/pdf" style="display:none" data-slot="${h(x.b)}"></label>${a ? `<button class="btn xs ghost" data-quitar="${h(a.id)}">Quitar</button>` : ''}` : `<span class="pill ${a ? 'good' : 'mute'}">${a ? '✓' : 'Falta'}</span>`}</div>`;
+  };
+  const grupos = []; en.slots.forEach(x => { const k = x.grp + '|' + x.med; let g = grupos.find(y => y.k === k); if (!g) grupos.push(g = { k, grp: x.grp, med: x.med, xs: [] }); g.xs.push(x); });
+  const sueltos = en.sueltos.map(a => `<div class="dz-slot suelto">${th(a)}<div class="t"><b>${h(a.nombre || 'Archivo')}</b><small>El nombre no coincide con ninguno de la lista</small></div>${editable ? `<select class="in" data-asig="${h(a.id)}"><option value="">Es el…</option>${en.slots.map(x => `<option value="${h(x.b)}">${h(x.f)}${en.por[x.b] ? ' (reemplaza)' : ''}</option>`).join('')}</select><button class="btn xs ghost" data-quitar="${h(a.id)}">Quitar</button>` : ''}</div>`).join('');
+  return `<div class="dz-ent"><div class="dz-ent-h"><b>Entregables</b><span class="pill ${en.completo ? 'good' : en.n ? 'usd' : 'mute'}">${en.n} de ${en.t}</span>${dzBar(en.n, en.t)}${editable ? `<label class="btn sm pri" style="margin-left:auto">Subir archivos<input type="file" multiple accept="image/*,application/pdf" style="display:none" data-hf></label>` : ''}</div>
+    ${grupos.map(g => `<div class="clb" style="margin:12px 0 2px">${h(g.grp)}${g.med ? ' · ' + h(g.med) : ''}</div>${g.xs.map(fila).join('')}`).join('')}
+    ${sueltos ? `<div class="clb" style="margin:12px 0 2px;color:var(--warn)">Sin ubicar · ${en.sueltos.length}</div>${sueltos}` : ''}</div>`;
+}
+function dzAyudaEnt(i) {
+  const q = dzQuienRev(i.r); const en = i.en;
+  if (i.r.cambios_abiertos === '1') return `Subí corregidos los que te pidieron, con el mismo nombre: reemplazan a los anteriores. Cuando termines, tocá «Listo, mandar a ${q}».`;
+  if (i.est === 'ok') return `Ya está aprobado. Si cambiás un archivo, vuelve a revisión de ${q}.`;
+  if (i.est === 'rev') return `Lo está revisando ${q}. Si corregís algo, subilo con el mismo nombre: reemplaza al anterior y le avisamos.`;
+  return `Podés elegir varios juntos: cada uno se ubica solo por su nombre. Si subís uno con el mismo nombre, reemplaza al anterior. Cuando estén los ${en.t}, le llega a ${q} solo.`;
+}
 
 VFN.trabajo = function () {
   const ap = S.rol === 'asistente'; const all = dzItems(); const hora = new Date().getHours(); const saludo = hora < 13 ? 'Buen día' : hora < 20 ? 'Buenas tardes' : 'Buenas noches';
@@ -3601,12 +3714,13 @@ function verDis(k, id, cola) {
   const reglas = ap && (c.no_decir || est) ? `<div class="banner" style="font-size:13px;margin-bottom:10px;line-height:1.5">${est ? `<b>Estilo de ${h(c.nombre)}:</b> ${h(est)}` : ''}${est && c.no_decir ? '<br>' : ''}${c.no_decir ? `<b>Reglas de ${h(c.nombre)}:</b> ${h(c.no_decir)}` : ''}</div>` : '';
   const tipoArch = k === 't' ? 'portada' : 'diseno'; const multi = k !== 't';
   const lista = i.est === 'ok' && !ap;
+  const ent = !!i.en && k === 'p' && !ap; const mandar = ent && i.en.completo && (r.cambios_abiertos === '1' || !['revision_paula', 'revision_pedro', 'cliente', ...DIS_FIN].includes(r.estado));
   const apz = apoyos(); const apHtml = dan && apz.length && i.cat !== 'proy' && !dzHecho(i) && i.apE !== 'revisar' ? (r.apoyo ? `<span class="pill usd">Con ${h(apoyoN(r.apoyo))}</span><button class="btn sm ghost" data-apsac>Sacárselo</button>` : `<button class="btn sm" data-appas>Pasar a ${h(apz[0].nombre)}</button>`) : '';
   const links = [c.canva ? `<a class="btn sm" href="${h(c.canva)}" target="_blank" rel="noopener">Canva ↗</a>` : '', c.drive ? `<a class="btn sm" href="${h(c.drive)}" target="_blank" rel="noopener">Drive ↗</a>` : '', proy && proy.brief_url ? `<a class="btn sm" href="${h(proy.brief_url)}" target="_blank" rel="noopener">Leer primero ↗</a>` : '', proy && proy.carpeta_url ? `<a class="btn sm" href="${h(proy.carpeta_url)}" target="_blank" rel="noopener">Carpeta ↗</a>` : ''].join('');
   const ov = modal(`<h2>${h(i.titulo)} <span class="pill mute">${h(i.cid ? cliN(i.cid) : (proy && proy.marca) || 'Proyecto aparte')}</span><span class="pill mute">${h(tipoN)}</span>${dzEstPill(i)}${cola.length ? `<span class="pill">quedan ${cola.length}</span>` : ''}<button class="x" data-x>×</button></h2>
     ${linea ? `<p class="mute" style="margin:-4px 0 10px;font-size:13.5px">${h(linea)}</p>` : ''}${revAp}${camb}${notaAp}${brief}${reglas}
-    <div class="hfiles"><b>${ap ? 'Lo que subiste' : k === 't' ? 'Tapa' : 'Diseños'}</b> <span class="pill mute">${i.fs.length}</span><label class="btn sm ${lista ? '' : 'pri'}" style="margin-left:auto">${i.fs.length ? 'Subir otra versión' : k === 't' ? 'Subir tapa' : 'Subir diseño'}<input type="file" ${multi ? 'multiple' : ''} accept="image/*,video/*,application/pdf" style="display:none" data-hf></label></div>${miniArchivos(i.fs)}
-    <p class="mute" data-st style="margin:8px 0 0;font-size:13px">${dzAyuda(i)}</p>
+    ${ent ? dzEntHtml(r, i.en, true) + (mandar ? `<div style="display:flex;justify-content:flex-end;margin:-2px 0 6px"><button class="btn pri" data-mandar>${r.cambios_abiertos === '1' ? 'Listo, mandar a ' : 'Mandar a '}${h(dzQuienRev(r))}</button></div>` : '') : `<div class="hfiles"><b>${ap ? 'Lo que subiste' : k === 't' ? 'Tapa' : 'Diseños'}</b> <span class="pill mute">${i.fs.length}</span><label class="btn sm ${lista ? '' : 'pri'}" style="margin-left:auto">${i.fs.length ? 'Subir otra versión' : k === 't' ? 'Subir tapa' : 'Subir diseño'}<input type="file" ${multi ? 'multiple' : ''} accept="image/*,video/*,application/pdf" style="display:none" data-hf></label></div>${miniArchivos(i.fs)}`}
+    <p class="mute" data-st style="margin:8px 0 0;font-size:13px">${ent ? dzAyudaEnt(i) : dzAyuda(i)}</p>
     <div class="ft"><div class="l">${links}${apHtml}</div><button class="btn ${cola.length ? 'ghost' : 'pri'}" data-x>${cola.length ? 'Terminar' : 'Cerrar'}</button>${cola.length ? '<button class="btn pri" data-sig>Siguiente ›</button>' : ''}</div>`);
   const md = ov.querySelector('.md'); md.style.width = 'min(780px,100%)';
   const re = () => { cerrar(ov); render(); verDis(k, id, cola); };
@@ -3618,6 +3732,7 @@ function verDis(k, id, cola) {
   const bo = ov.querySelector('[data-apok]'); if (bo) bo.onclick = async () => { bo.disabled = true; if (await dzApoyoOk(k, id)) { cerrar(ov); render(); if (cola.length) dzEmpezar(cola); } else bo.disabled = false; };
   const bc = ov.querySelector('[data-apc]'); if (bc) bc.onclick = () => pedir(`Pedirle un cambio a ${apoyoN(r.apoyo)}`, `<div class="fr one">${F('Qué tiene que cambiar', T('texto', '', 3))}</div>`, ov2 => { const t = fv(ov2, 'texto'); if (!t) { toast('Escribí qué cambiar', 'err'); return false; } dzApoyoCambio(k, id, t).then(ok => { if (ok) re(); }); });
   const st = ov.querySelector('[data-st]');
+  if (ent) { dzEntEventos(ov, r, st, re); return; }
   ov.querySelector('[data-hf]').onchange = async e => {
     const fs = [...e.target.files].sort((a, b) => a.name.localeCompare(b.name, 'es', { numeric: true })); if (!fs.length) return; let j = null;
     try {
@@ -3633,6 +3748,34 @@ function verDis(k, id, cola) {
       toast(dzToast(i, fs.length)); re();
     } catch (er) { st.textContent = 'No se pudo subir: ' + er.message + '. Probá de nuevo.'; }
   };
+}
+// Botones de la lista de entregables (subir varios, cambiar o quitar uno, ubicar uno que no coincide, mandar)
+function dzEntEventos(ov, r, st, re) {
+  let ocupado = false;
+  const run = async (fn, base) => {
+    if (ocupado) return; ocupado = true; $$('.dz-ent input,.dz-ent select,.dz-ent button,[data-mandar]', ov).forEach(x => { x.disabled = true; });
+    try { const en = await fn(); toast(dzToastEnt(r, en, base)); re(); }
+    catch (er) { ocupado = false; $$('.dz-ent input,.dz-ent select,.dz-ent button,[data-mandar]', ov).forEach(x => { x.disabled = false; }); st.textContent = 'No se pudo: ' + (er.message || er) + '. Probá de nuevo.'; toast('No se pudo: ' + (er.message || er), 'err'); }
+  };
+  const slotDe = b => (dzSlots(r).find(x => x.b === b));
+  const hf = ov.querySelector('.dz-ent [data-hf]');
+  if (hf) hf.onchange = e => { const fs = [...e.target.files].sort((a, b) => a.name.localeCompare(b.name, 'es', { numeric: true })); if (fs.length) run(() => dzSubirEnt(r, fs, null, st)); };
+  $$('[data-slot]', ov).forEach(inp => inp.onchange = e => { const f = e.target.files[0]; const x = slotDe(inp.dataset.slot); if (f && x) run(() => dzSubirEnt(r, [f], x, st)); });
+  $$('[data-quitar]', ov).forEach(b => b.onclick = () => {
+    const a = S.data.archivos.find(x => x.id === b.dataset.quitar); if (!a) return;
+    confirmar(`¿Quitar «${a.nombre || 'este archivo'}» de la entrega? Queda guardado en el Drive por las dudas.`, () => run(async () => { st.textContent = 'Quitando…'; await dzBorrarArch([a.id]); return dzEntregas(r, dzArchsP(r.id)); }, 'Quitado ✓'));
+  });
+  $$('[data-asig]', ov).forEach(sel => sel.onchange = () => {
+    const x = slotDe(sel.value); const a = S.data.archivos.find(y => y.id === sel.dataset.asig); if (!x || !a) return;
+    run(async () => {
+      st.textContent = 'Ubicando el archivo…';
+      const prev = dzEntregas(r, dzArchsP(r.id)).por[x.b]; if (prev && prev.id !== a.id) await dzBorrarArch([prev.id]);
+      const nombre = x.f.replace(/\.[a-z0-9]{2,5}$/i, '') + dzExt(a.nombre, dzExt(x.f));
+      await api.post({ action: 'upsert', col: 'archivos', row: { id: a.id, nombre } }); a.nombre = nombre;
+      return dzCerrarEnt(r, { cambio: true, nuevos: [a] });
+    });
+  });
+  const bm = ov.querySelector('[data-mandar]'); if (bm) bm.onclick = () => run(() => dzCerrarEnt(r, { mandar: true }));
 }
 function dzAyuda(i) {
   if (S.rol === 'asistente') return i.apE === 'revisar' ? 'Daniela ya tiene el aviso: lo mira y te avisa.' : 'Cuando lo subas, a Daniela le llega el aviso para revisarlo.' + (i.k !== 't' ? ' Si son varias imágenes, elegilas todas juntas.' : '');
@@ -3700,11 +3843,12 @@ function proyDaniela() {
     xs = sortBy(xs, orden); const he = xs.filter(dzHecho), pe = xs.filter(dzPend), ca = pe.filter(i => i.est === 'cambios'), rev = xs.filter(i => i.est === 'rev'), ok = xs.filter(i => i.est === 'ok');
     const resto = pe.filter(i => i.est !== 'cambios'); const cola = dzColaIds([...ca, ...resto]); const fin = pr.entrega || ''; const late = fin && fin < hoy() && pe.length;
     const marca = pr.cliente_id ? cliN(pr.cliente_id) : pr.marca || 'Sin marca';
-    return `<div class="card dz-proy"><div class="dz-ph"><span class="cdot" style="--cc:${h(pr.cliente_id ? cliColor(pr.cliente_id) : 'var(--lilac)')}"></span><div class="t"><b>${h(pr.nombre)}</b><small>${h(marca)}${pr.area ? ' · ' + h(AREA_PROY[pr.area] || pr.area) : ''}${fin ? ` · <span class="${late ? 'bad' : ''}">entrega ${h(fmtF(fin, { weekday: 'short', day: 'numeric', month: 'short' }))}</span>` : ''}</small></div><div class="dz-prog"><span><b class="num">${he.length}</b> de ${xs.length} entregados</span>${dzBar(he.length, xs.length)}</div></div>
+    const fa = xs.reduce((a, i) => a + (i.en ? i.en.n : 0), 0), ft = xs.reduce((a, i) => a + (i.en ? i.en.t : 0), 0);
+    return `<div class="card dz-proy"><div class="dz-ph"><span class="cdot" style="--cc:${h(pr.cliente_id ? cliColor(pr.cliente_id) : 'var(--lilac)')}"></span><div class="t"><b>${h(pr.nombre)}</b><small>${h(marca)}${pr.area ? ' · ' + h(AREA_PROY[pr.area] || pr.area) : ''}${fin ? ` · <span class="${late ? 'bad' : ''}">entrega ${h(fmtF(fin, { weekday: 'short', day: 'numeric', month: 'short' }))}</span>` : ''}</small></div><div class="dz-prog"><span><b class="num">${he.length}</b> de ${xs.length} entregados${ft ? ` <small class="mute">· ${fa} de ${ft} archivos</small>` : ''}</span>${dzBar(he.length, xs.length)}</div></div>
       ${pr.descripcion ? (String(pr.descripcion).includes('\n') ? `<details class="dt" style="margin-top:10px" ${he.length ? '' : 'open'}><summary>Leer primero: guía del proyecto</summary><div class="tbdesc" style="margin-top:8px">${tbMd(pr.descripcion)}</div></details>` : `<p style="margin:10px 0 0;font-size:14px;line-height:1.5">${h(pr.descripcion)}</p>`) : ''}
       <div class="dz-acts">${pe.length ? `<button class="btn sm pri" onclick="dzEmpezar(${h(idsJs(cola))})">${ca.length ? 'Empezar por los cambios' : 'Seguir con el próximo'}</button>` : ''}${pr.brief_url ? `<a class="btn sm" href="${h(pr.brief_url)}" target="_blank" rel="noopener">Leer primero ↗</a>` : ''}${pr.carpeta_url ? `<a class="btn sm" href="${h(pr.carpeta_url)}" target="_blank" rel="noopener">Carpeta de briefs ↗</a>` : ''}${pr.link_url ? `<a class="btn sm" href="${h(pr.link_url)}" target="_blank" rel="noopener">${h(pr.link_txt || 'Link')} ↗</a>` : ''}</div>
       ${ca.length ? `<div class="clb" style="margin:6px 0">Te pidieron cambios · ${ca.length}</div><div class="list">${ca.map(i => dzFila(i, cola)).join('')}</div>` : ''}
-      ${resto.length ? `<div class="clb" style="margin:12px 0 6px">Para diseñar · ${resto.length} <span class="mute" style="text-transform:none;font-weight:500;letter-spacing:0">en el orden de trabajo</span></div><div class="list dz-scroll">${resto.map(i => dzFila(i, cola)).join('')}</div>` : ''}
+      ${resto.length ? `<div class="clb" style="margin:12px 0 6px">${resto.some(i => i.est === 'curso') ? 'Para diseñar o completar' : 'Para diseñar'} · ${resto.length} <span class="mute" style="text-transform:none;font-weight:500;letter-spacing:0">en el orden de trabajo</span></div><div class="list dz-scroll">${resto.map(i => dzFila(i, cola)).join('')}</div>` : ''}
       ${rev.length ? `<details class="dt" style="margin-top:10px"><summary>Las está revisando Pedro · ${rev.length}</summary><div class="list">${rev.map(i => dzFila(i, [])).join('')}</div></details>` : ''}
       ${ok.length ? `<details class="dt" style="margin-top:10px"><summary>Aprobados · ${ok.length}</summary><div class="list">${ok.map(i => dzFila(i, [])).join('')}</div></details>` : ''}</div>`;
   };
