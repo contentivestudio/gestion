@@ -1572,9 +1572,14 @@ function cuentasDeRol(rol) { if (!['paula', 'victoria', 'daniela'].includes(rol)
 function piezasDe(rol) { const ok = rol !== S.rol ? cuentasDeRol(rol) : null; return piezasSel().filter(p => !ok || ok.includes(p.cliente_id)); }
 function historiasDe(rol) { const ok = rol !== S.rol ? cuentasDeRol(rol) : null; return S.data.historias.filter(x => esSel(x.cliente_id) && (!ok || ok.includes(x.cliente_id))); }
 function mesDe(p) { return p.mes || (p.fecha_publica || '').slice(0, 7); }
-function tareasDe(rol) {
+// Una tarea que se repite no aparece hasta que se acerca su fecha: así, al tildarla, la próxima no se ve al instante como si no se hubiera tildado
+const ANTICIPO_REP = { diaria: 0, semanal: 2, quincenal: 4, mensual: 7 };
+function diasRep(r) { return r === 'diaria' ? 1 : r === 'semanal' ? 7 : r === 'quincenal' ? 14 : 30; }
+function tareaAdelantada(x) { if (!x || !x.repetir || x.hecho === '1' || !x.vence) return false; const d = ANTICIPO_REP[x.repetir]; return x.vence > sumD(hoy(), d == null ? 7 : d); }
+function tareasDe(rol, conAdelantadas) {
   const n = (NOMBRES[rol] || rol).toLowerCase();
   return S.data.tareas.filter(x => {
+    if (!conAdelantadas && tareaAdelantada(x)) return false;
     if (!(esSel(x.cliente_id) || !x.cliente_id)) return false;
     if (x.por && ['pedro', 'victoria', 'daniela', 'paula'].includes(x.por) && x.por !== rol && rol !== 'paula') return (x.a_quien || '').toLowerCase().includes(n);
     if (rol === 'paula') return !x.por || x.por === 'paula' || (x.a_quien || '').toLowerCase().includes('paula') || !['pedro', 'victoria', 'daniela'].includes(x.por);
@@ -2000,7 +2005,7 @@ function cuentaCard(x) {
 let edCli = '', edMesAuto = true;
 function edElegir(cid) { edCli = cid; edMesAuto = true; render(); }
 function edMes(m) { edMesAuto = false; if (m === S.mes) return; S.mes = m; try { localStorage.setItem('pp_mes', m); } catch (e) {} if (S.rango && (m < S.rango.desde || m > S.rango.hasta)) cargarMesesExtra(m < S.rango.desde ? m : S.rango.desde, m > S.rango.hasta ? m : S.rango.hasta); render(); }
-function tareasEditor() { return S.data.tareas.filter(t => t.por === 'editor:' + S.cliente_id || (t.origen !== 'ciclo' && t.tipo !== 'mensaje')); }
+function tareasEditor() { return S.data.tareas.filter(t => !tareaAdelantada(t) && (t.por === 'editor:' + S.cliente_id || (t.origen !== 'ciclo' && t.tipo !== 'mensaje'))); }
 function hoyEditor() {
   const v = misVideos(); const pend = p => ['editar', 'cambios'].includes(edEst(p)); const mA = mesActual();
   const urg = sortBy(v.filter(pend), p => (edEst(p) === 'cambios' ? '0' : '1') + ordenGuia(p)); const prox = urg[0];
@@ -2155,6 +2160,7 @@ function tomarResultado(piezaId, j) {
   if (j.archivo.tipo === 'portada' && !p.portada_url) p.portada_url = j.archivo.url;
   if (j.estado && j.estado !== p.estado) { p.estado = j.estado; p.cambios_abiertos = ''; }
 }
+function quienRevisa(j) { return j && j.estado === 'revision_paula' ? 'Paula' : 'Pedro'; }
 function subirEdicion(id) {
   const p = S.data.piezas.find(x => x.id === id); if (!p) return;
   const tipo = S.rol === 'daniela' ? 'diseno' : S.rol === 'editor' ? 'editado' : 'final';
@@ -2169,12 +2175,18 @@ function subirEdicion(id) {
   ov.querySelector('[data-f]').onchange = async e => {
     const fs = [...e.target.files].sort((a, b) => a.name.localeCompare(b.name, 'es', { numeric: true })); if (!fs.length) return; bar.style.display = '';
     try { let j = null; for (let i = 0; i < fs.length; i++) { const pre = fs.length > 1 ? (i + 1) + ' de ' + fs.length + ' · ' : ''; st.textContent = 'Subiendo ' + pre + fs[i].name + '… no cierres esta ventana.'; j = await subirAPieza(id, fs[i], tipo, i ? '' : fv(ov, 'nota'), x => { barI.style.width = Math.round(x * 100) + '%'; st.textContent = 'Subiendo ' + pre + Math.round(x * 100) + '%'; }); tomarResultado(id, j); }
-      cerrar(ov); toast((fs.length > 1 ? fs.length + ' archivos subidos ✓ ' : 'Subido ✓ ') + (S.rol === 'editor' ? 'Pedro ya tiene el aviso.' : S.rol === 'daniela' && j && j.estado ? 'Ya le llegó a ' + (j.estado === 'revision_paula' ? 'Paula' : 'Pedro') + ' para revisar.' : '')); render(); }
+      cerrar(ov); toast((fs.length > 1 ? fs.length + ' archivos subidos ✓ ' : 'Subido ✓ ') + (S.rol === 'editor' ? quienRevisa(j) + ' ya tiene el aviso.' : S.rol === 'daniela' && j && j.estado ? 'Ya le llegó a ' + (j.estado === 'revision_paula' ? 'Paula' : 'Pedro') + ' para revisar.' : '')); render(); }
     catch (er) { st.textContent = 'No se pudo subir: ' + er.message + '. Probá de nuevo o pegá un link.'; }
   };
-  ov.querySelector('[data-lk]').onclick = async () => {
+  ov.querySelector('[data-lk]').onclick = async ev => {
+    const btn = ev.currentTarget; if (btn.disabled) return;
     const url = fv(ov, 'url'); if (!esUrl(url)) { toast('Pegá un link válido', 'err'); return; }
-    try { const j = await api.post({ action: 'archivo', pieza_id: id, tipo, url, nombre: url.split('/').pop().slice(0, 40), nota: fv(ov, 'nota') }); tomarResultado(id, j); cerrar(ov); toast('Link guardado ✓'); render(); } catch (er) { toast(er.message, 'err'); }
+    // el mismo link no se carga dos veces (antes, al tocar varias veces mientras guardaba, quedaba repetido)
+    const base = u => String(u || '').split('?')[0].replace(/\/+$/, '');
+    if (S.data.archivos.some(a => a.pieza_id === id && a.tipo === tipo && base(a.url) === base(url))) { cerrar(ov); toast('Ese link ya estaba cargado ✓'); return; }
+    const nombre = /drive\.google\.com\/file\/d\//.test(url) ? 'Link de Drive' : url.split('?')[0].split('/').filter(Boolean).pop().slice(0, 40);
+    btn.disabled = true; btn.textContent = 'Guardando…';
+    try { const j = await api.post({ action: 'archivo', pieza_id: id, tipo, url, nombre, nota: fv(ov, 'nota') }); tomarResultado(id, j); cerrar(ov); toast('Link guardado ✓' + (S.rol === 'editor' ? ' ' + quienRevisa(j) + ' ya tiene el aviso.' : '')); render(); } catch (er) { btn.disabled = false; btn.textContent = 'Guardar link'; toast(er.message, 'err'); }
   };
 }
 
@@ -3211,8 +3223,8 @@ let tarTodas = false;
 VFN.tareas = function () {
   const t = hoy(); const fin = sumD(t, 7);
   // las mismas que en Hoy (tuyas); Paula puede ver además las del resto del equipo
-  const ts = S.rol === 'editor' ? S.data.tareas : S.rol === 'pedro' || (S.rol === 'paula' && tarTodas) ? S.data.tareas.filter(x => esSel(x.cliente_id) || !x.cliente_id) : tareasDe(S.rol);
-  const pend = ts.filter(x => x.hecho !== '1');
+  const ts = S.rol === 'editor' ? S.data.tareas : S.rol === 'pedro' || (S.rol === 'paula' && tarTodas) ? S.data.tareas.filter(x => esSel(x.cliente_id) || !x.cliente_id) : tareasDe(S.rol, true);
+  const adel = sortBy(ts.filter(tareaAdelantada), x => x.vence); const pend = ts.filter(x => x.hecho !== '1' && !tareaAdelantada(x));
   const grupos = [['Vencidas', pend.filter(x => x.vence && x.vence < t)], ['Hoy', pend.filter(x => x.vence === t)], ['Esta semana', pend.filter(x => x.vence > t && x.vence <= fin)], ['Después', pend.filter(x => !x.vence || x.vence > fin)]];
   const hechas = sortBy(ts.filter(x => x.hecho === '1'), x => x.hecho_el || '', true).slice(0, 15);
   // lo mismo que aparece en Hoy y sale del contenido (no son tareas cargadas a mano)
@@ -3220,6 +3232,7 @@ VFN.tareas = function () {
   const autoHtml = auto.length ? `<div class="card" style="margin:14px 0"><h3>Del contenido <span class="pill mute sp">${auto.length}</span><small class="mute" style="font-weight:400;font-size:12.5px;margin-left:6px">se arman solas con lo que hay en Contenido · ✓ si ya está</small></h3><div class="acs">${auto.map(filaAccion).join('')}</div></div>` : '';
   return `<div class="chips"><button class="btn pri sm" onclick="nuevaTarea()">+ Tarea</button>${es('paula', 'pedro') ? '<button class="btn sm" onclick="tareasDelCiclo()">Generar tareas del ciclo mensual</button>' : ''}${S.rol === 'paula' ? `<button class="btn sm ${tarTodas ? 'pri' : 'ghost'}" onclick="tarTodas=!tarTodas;render()">${tarTodas ? 'Viendo las de todo el equipo' : 'Ver también las del equipo'}</button>` : ''}<span class="mute pc-only" style="margin-left:auto;font-size:13px">Lo vencido queda arriba hasta que lo resuelvas.</span></div>
   ${autoHtml}<div class="grid g2">${grupos.map(([n, arr]) => `<div class="card"><h3>${n} <span class="pill ${n === 'Vencidas' && arr.length ? 'bad' : 'mute'} sp">${arr.length}</span></h3><div class="list">${sortBy(arr, x => (x.vence || '9') + (x.hora || '') + (x.prioridad === 'alta' ? 0 : 1)).map(rowTarea).join('') || '<div class="empty">Nada.</div>'}</div></div>`).join('')}</div>
+  ${adel.length ? `<p class="mute" style="margin:12px 2px 0;font-size:13px">🔁 Vuelven más adelante: ${adel.map(x => `${h(x.texto)} (${h(fmtF(x.vence, { day: 'numeric', month: 'short' }))})`).join(' · ')}</p>` : ''}
   <div class="card" style="margin-top:14px"><h3>Hechas recientemente</h3><div class="list">${hechas.map(rowTarea).join('') || '<div class="empty">Todavía nada.</div>'}</div></div>`;
 };
 function rowTarea(x) {
@@ -3227,9 +3240,20 @@ function rowTarea(x) {
   return `<div class="row ${x.hecho === '1' ? 'done' : ''}"><button class="chk ${x.hecho === '1' ? 'on' : ''}" onclick="toggleTarea('${x.id}')">✓</button><div class="t click" onclick="editarTarea('${x.id}')"><b>${x.prioridad === 'alta' ? '<span class="bad">●</span> ' : ''}${h(x.texto)}</b><small>${x.vence ? (late ? '<span class="bad">venció ' : '') + h(fmtF(x.vence)) + (late ? '</span>' : '') : 'sin fecha'}${x.hora ? ' ' + h(x.hora) : ''}${x.cliente_id ? ' · ' + h(cliN(x.cliente_id)) : ''}${x.a_quien ? ' · a ' + h(x.a_quien) : ''}${x.repetir ? ' · 🔁 ' + h(x.repetir) : ''}${x.por === 'pedro' && S.rol !== 'pedro' ? ' · <span class="warn">te la dejó Pedro</span>' : ''}</small></div></div>`;
 }
 function toggleTarea(id) {
-  const x = S.data.tareas.find(z => z.id === id); const on = x.hecho !== '1';
+  const x = S.data.tareas.find(z => z.id === id); if (!x) return; const on = x.hecho !== '1';
   save('tareas', { id, hecho: on ? '1' : '0', hecho_el: on ? hoy() : '' }, true);
-  if (on && x.repetir) { const n = x.repetir === 'diaria' ? 1 : x.repetir === 'semanal' ? 7 : x.repetir === 'quincenal' ? 14 : 30; const nv = Object.assign({}, x, { id: '', hecho: '0', hecho_el: '', vence: sumD(x.vence || hoy(), n) }); delete nv.created; delete nv.updated; save('tareas', nv, true); }
+  if (x.repetir) {
+    const vn = sumD(x.vence || hoy(), diasRep(x.repetir));
+    const misma = z => z.id !== x.id && z.hecho !== '1' && z.repetir === x.repetir && (z.texto || '') === (x.texto || '') && (z.cliente_id || '') === (x.cliente_id || '') && (z.a_quien || '') === (x.a_quien || '');
+    if (on) {
+      // si ya hay una próxima abierta (por ejemplo, de un doble toque), no se arma otra
+      if (!S.data.tareas.some(z => misma(z) && (z.vence || '') >= (x.vence || ''))) { const nv = Object.assign({}, x, { id: '', hecho: '0', hecho_el: '', vence: vn }); delete nv.created; delete nv.updated; save('tareas', nv, true); }
+      toast(`Hecha ✓ · Vuelve el ${fmtF(vn, { day: 'numeric', month: 'long' })}`);
+    } else {
+      // destildada: la próxima que se había armado sola (y nadie tocó) se saca, para que no quede repetida
+      const prox = S.data.tareas.find(z => misma(z) && z.vence === vn); if (prox) del('tareas', prox.id);
+    }
+  }
   render();
 }
 function nuevaTarea(pre) { editarTarea(null, pre); }
@@ -3518,7 +3542,7 @@ function dzTitular(pend) {
   return 'Tenés ' + xs.join(' y ') + '.';
 }
 function dzOtras() {
-  const ts = sortBy(S.data.tareas.filter(x => x.hecho !== '1' && (x.por === 'daniela' || (x.origen !== 'ciclo' && x.tipo !== 'mensaje' && /daniela/i.test(x.a_quien || '')))), x => x.vence || '9');
+  const ts = sortBy(S.data.tareas.filter(x => x.hecho !== '1' && !tareaAdelantada(x) && (x.por === 'daniela' || (x.origen !== 'ciclo' && x.tipo !== 'mensaje' && /daniela/i.test(x.a_quien || '')))), x => x.vence || '9');
   return `<div class="card" style="margin-top:14px"><h3>Otras tareas <span class="pill mute sp">${ts.length}</span><button class="btn xs" style="margin-left:auto" onclick="nuevaTarea()">+ Anotar algo</button></h3>${ts.length ? `<div class="list">${ts.map(rowTarea).join('')}</div>` : '<p class="mute" style="margin:4px 0 0;font-size:13.5px">Lo que te pidan aparte del diseño (o lo que anotes vos) aparece acá.</p>'}</div>`;
 }
 function dzElegir(c) { dzCli = c; dzMes = ''; try { localStorage.setItem('pp_dz_cli', c); } catch (e) {} render(); }

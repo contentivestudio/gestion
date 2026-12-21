@@ -238,11 +238,13 @@ function tarjeta(p, hecho, esHist) {
   const [n, t] = numTit(p.titulo); const cp = carpetaDe(p.cliente_id, p.mes); const url = (!esHist && p.carpeta) || (cp && (esHist ? cp.historias : cp.reels));
   const conf = confirmando[p.id];
   let acts = '';
-  if (esHist) acts = url ? `<div class="acts"><a class="btn" href="${h(url)}" target="_blank" rel="noopener">Subir a Historias ↗</a></div>` : '';
+  const subirH = url ? `<a class="btn" href="${h(url)}" target="_blank" rel="noopener">Subir a Historias ↗</a>` : '';
+  if (esHist && hecho) acts = `<div class="acts">${subirH}${p.deshacer ? (conf === 'des' ? `<button class="btn" onclick="deshacerHist('${h(p.id)}')">Sí, todavía no la grabé</button><button class="btn" onclick="delete confirmando['${h(p.id)}'];pintar()">No, está bien</button>` : `<button class="btn link" onclick="confirmando['${h(p.id)}']='des';pintar()">Me equivoqué, no la grabé</button>`) : ''}</div>`;
+  else if (esHist) acts = `<div class="acts">${conf ? `<button class="btn ok" onclick="grabadaHist('${h(p.id)}')">Sí, ya la grabé y la subí ✓</button><button class="btn" onclick="delete confirmando['${h(p.id)}'];pintar()">Todavía no</button>` : `<button class="btn pri" onclick="confirmando['${h(p.id)}']=1;pintar()">Ya la grabé ✓</button>`}${subirH}</div>`;
   else if (hecho) acts = `<div class="acts">${url ? `<a class="btn" href="${h(url)}" target="_blank" rel="noopener">${p.carpeta ? 'Subir el material de este video ↗' : 'Subir el material ↗'}</a>` : ''}${p.deshacer ? (conf === 'des' ? `<button class="btn" onclick="deshacer('${h(p.id)}')">Sí, todavía no lo grabé</button><button class="btn" onclick="delete confirmando['${h(p.id)}'];pintar()">No, está bien</button>` : `<button class="btn link" onclick="confirmando['${h(p.id)}']='des';pintar()">Me equivoqué, no lo grabé</button>`) : ''}</div>`;
   else acts = `<div class="acts">${conf ? `<button class="btn ok" onclick="grabado('${h(p.id)}')">Sí, ya lo grabé ✓</button><button class="btn" onclick="delete confirmando['${h(p.id)}'];pintar()">Todavía no</button>` : `<button class="btn pri" onclick="confirmando['${h(p.id)}']=1;pintar()">Ya lo grabé ✓</button>`}${url ? `<a class="btn" href="${h(url)}" target="_blank" rel="noopener">${p.carpeta ? 'Subir el material de este video ↗' : 'Subir el material ↗'}</a>` : ''}</div>`;
   return `<div class="g ${hecho ? 'hecho' : ''}" id="g-${h(p.id)}"><div class="top">${n ? `<span class="num">${h(n)}</span>` : ''}<h3>${h(t)}</h3></div>
-    <div class="meta">${esHist ? 'Historia' : 'Reel'}${p.fecha ? ' · sale ' + h(fecha(p.fecha)) : ''}${hecho ? ' · ya grabado' : ''}</div>
+    <div class="meta">${esHist ? 'Historia' : 'Reel'}${p.fecha ? ' · sale ' + h(fecha(p.fecha)) : ''}${hecho ? (esHist ? ' · ya grabada' : ' · ya grabado') : ''}</div>
     ${p.guion ? `<details><summary>Ver guion</summary><div class="gu">${esHist ? historiaHtml(p.guion) : guionHtml(p.guion)}</div></details>` : '<div class="meta">El guion todavía no está cargado.</div>'}${acts}</div>`;
 }
 const ord = (a, b) => ((a.fecha || '9') + a.titulo).localeCompare((b.fecha || '9') + b.titulo);
@@ -257,11 +259,12 @@ function vista() {
   let mesesEnCurso = new Set([...pendT, ...hsT].filter(deMarca).map(x => x.mes).filter(Boolean));
   if (!mesesEnCurso.size) { const ms = D.piezas.filter(deMarca).map(x => x.mes).filter(Boolean).sort(); if (ms.length) mesesEnCurso = new Set([ms[ms.length - 1]]); }
   const hechos = D.piezas.filter(p => p.estado !== 'grabar' && mesesEnCurso.has(p.mes)).filter(deMarca).sort(ord);
+  const hsHechas = (D.historias || []).filter(x => x.estado !== 'grabar' && mesesEnCurso.has(x.mes)).filter(deMarca).sort(ord);
   const hs = hsT.filter(deMarca).sort(ord);
-  return { marcas, deMarca, pendT, hsT, pend, hs, hechos, mesesEnCurso };
+  return { marcas, deMarca, pendT, hsT, pend, hs, hechos, hsHechas, mesesEnCurso };
 }
 function pintar() {
-  const { marcas, pendT, hsT, pend, hs, hechos, mesesEnCurso } = vista();
+  const { marcas, pendT, hsT, pend, hs, hechos, hsHechas, mesesEnCurso } = vista();
   const cuenta = c => pendT.filter(x => x.cliente_id === c).length + hsT.filter(x => x.cliente_id === c).length;
   const filtro = Object.keys(marcas).length > 1 ? `<div class="mf"><button class="btn sm ${!marca ? 'on' : ''}" onclick="elegirMarca('')">Todas</button>${Object.entries(marcas).sort((a, b) => a[1].localeCompare(b[1])).map(([c, n]) => `<button class="btn sm ${marca === c ? 'on' : ''}" onclick="elegirMarca('${h(c)}')">${h(n)} <span class="mc">${cuenta(c)}</span></button>`).join('')}</div>` : '';
   const grupos = {}; const g = (x, k) => { const id = x.cliente_id + '|' + x.mes; (grupos[id] = grupos[id] || { cid: x.cliente_id, cli: x.cliente, mes: x.mes, reels: [], hist: [] })[k].push(x); };
@@ -270,13 +273,13 @@ function pintar() {
   const total = pend.length + hs.length;
   $('#app').innerHTML = `<header><img src="logo.png" alt=""><div><small>CONTENTIVE STUDIO</small></div></header>
     <h1>Hola, ${h(D.nombre)}</h1>
-    <p class="lead">Acá están los guiones aprobados que te tocan grabar, separados por marca y por mes. Cuando terminás un reel, tocá <b>Ya lo grabé</b> y subí el material con el botón <b>Subir el material de este video</b>: cada video tiene su propia carpeta dentro de su mes, así no se mezcla con otros. Lo de historias va en <b>Historias</b>.</p>
+    <p class="lead">Acá están los guiones aprobados que te tocan grabar, separados por marca y por mes. Cuando terminás un reel, tocá <b>Ya lo grabé</b> y subí el material con el botón <b>Subir el material de este video</b>: cada video tiene su propia carpeta dentro de su mes, así no se mezcla con otros. Las historias se suben con <b>Subir a Historias</b> y después tocás <b>Ya la grabé</b>.</p>
     <div class="dl"><button class="btn sm" id="btn-pdf" onclick="descargarPlan()">Descargar mis guiones (PDF) ↓</button><span>Para imprimirlos o tenerlos sin abrir el link${marca ? ' · solo ' + h(marcas[marca] || '') : ''}</span></div>
     <div class="hrow"><h2>Para grabar <span class="n">${total}</span></h2>${filtro}</div>
     ${orden.length ? orden.map(G => { const cp = carpetaDe(G.cid, G.mes); return `<section class="grp"><div class="gh"><div><small>${h(G.cli)}</small><b>${h(mesTxt(G.mes))}</b></div>${cp ? `<div class="carp"><a class="btn sm" href="${h(cp.reels)}" target="_blank" rel="noopener">Reels y posts ↗</a><a class="btn sm" href="${h(cp.historias)}" target="_blank" rel="noopener">Historias ↗</a></div>` : ''}</div>
       ${G.reels.length ? `<div class="cli">Reels · ${G.reels.length}</div>${G.reels.map(p => tarjeta(p, false)).join('')}` : ''}
       ${G.hist.length ? `<div class="cli">Historias · ${G.hist.length}</div>${G.hist.map(x => tarjeta(x, false, true)).join('')}` : ''}</section>`; }).join('') : '<div class="empty">No tenés guiones pendientes. Cuando el cliente apruebe nuevos, aparecen acá solos.</div>'}
-    ${hechos.length ? `<h2>Ya grabados <span style="color:var(--mute);font:600 13px Figtree">${h([...mesesEnCurso].sort().map(capM).join(' y '))}</span></h2>${hechos.map(p => tarjeta(p, true)).join('')}` : ''}
+    ${hechos.length || hsHechas.length ? `<h2>Ya grabados <span style="color:var(--mute);font:600 13px Figtree">${h([...mesesEnCurso].sort().map(capM).join(' y '))}</span></h2>${hechos.map(p => tarjeta(p, true)).join('')}${hsHechas.map(x => tarjeta(x, true, true)).join('')}` : ''}
     <footer>Este link es solo tuyo. No lo compartas.</footer>`;
 }
 // PDF con sus guiones (solo lo que graba esta persona, del mes en curso y de la marca elegida)
@@ -351,6 +354,15 @@ async function grabado(id) {
   const b = document.querySelector(`#g-${CSS.escape(id)} .btn.ok`); if (b) { b.disabled = true; b.textContent = 'Guardando…'; }
   try { await enviar('creador_grabado', id); const p = D.piezas.find(x => x.id === id); if (p) { p.estado = 'grabado'; p.deshacer = true; } delete confirmando[id]; pintar(); toast('¡Listo! Ya le avisamos al equipo ✓'); }
   catch (e) { toast(e.message); if (b) { b.disabled = false; b.textContent = 'Sí, ya lo grabé ✓'; } }
+}
+async function grabadaHist(id) {
+  const b = document.querySelector(`#g-${CSS.escape(id)} .btn.ok`); if (b) { b.disabled = true; b.textContent = 'Guardando…'; }
+  try { const j = await enviar('creador_historia', id); const x = (D.historias || []).find(z => z.id === id); if (x) { x.estado = 'grabado'; x.deshacer = true; } delete confirmando[id]; pintar(); toast(j && j.video === false ? '¡Listo! Ya le avisamos al equipo ✓ Si todavía no la subiste, subila a Historias.' : '¡Listo! Ya le avisamos al equipo ✓'); }
+  catch (e) { toast(e.message); if (b) { b.disabled = false; b.textContent = 'Sí, ya la grabé y la subí ✓'; } }
+}
+async function deshacerHist(id) {
+  try { await enviar('creador_historia_deshacer', id); const x = (D.historias || []).find(z => z.id === id); if (x) { x.estado = 'grabar'; x.deshacer = false; } delete confirmando[id]; pintar(); toast('Listo, volvió a "Para grabar"'); }
+  catch (e) { toast(e.message); }
 }
 async function deshacer(id) {
   try { await enviar('creador_deshacer', id); const p = D.piezas.find(x => x.id === id); if (p) { p.estado = 'grabar'; p.deshacer = false; } delete confirmando[id]; pintar(); toast('Listo, volvió a "Para grabar"'); }
