@@ -3524,6 +3524,7 @@ function dzBar(n, t) { return `<div class="dz-bar" title="${n} de ${t}"><i style
 // El brief trae un bloque "**Entregás**" con los nombres de archivo. Lo que sube Daniela se ubica solo por el nombre y queda "en curso"
 // (sin avisar a nadie) hasta que están todos: ahí pasa solo a revisión y le llega un único aviso a Pedro. Un archivo con el mismo nombre
 // reemplaza al anterior; lo puede cambiar o quitar en cualquier momento, también si ya está en revisión o aprobado (vuelve a revisión).
+// Lo reemplazado o quitado se va a la papelera de Drive (delete con drive: 'papelera', Apps Script v44): la carpeta queda solo con lo vigente.
 const DZ_PARCIAL = 'parcial';
 function dzNomBase(n) { return String(n || '').trim().replace(/\.[a-z0-9]{2,5}$/i, '').replace(/\s*\(\d+\)$/, '').replace(/[-_ ]v\d+$/i, '').replace(/[\s-]+/g, '_').toUpperCase(); }
 function dzExt(n, def) { return ((String(n || '').match(/\.[a-z0-9]{2,5}$/i) || [def || ''])[0] || '').toLowerCase(); }
@@ -3550,7 +3551,7 @@ function dzEntregas(r, fs) {
 }
 function dzRevDe(r) { return (!r.area || r.area === 'redes') && !soloPub(r.cliente_id) ? 'revision_paula' : 'revision_pedro'; }
 function dzQuienRev(r) { return dzRevDe(r) === 'revision_paula' ? 'Paula' : 'Pedro'; }
-async function dzBorrarArch(ids) { for (const id of ids) { const j = await api.post({ action: 'delete', col: 'archivos', id }); if (j && j.ok === false) throw new Error(j.error || 'No se pudo quitar'); S.data.archivos = S.data.archivos.filter(a => a.id !== id); } }
+async function dzBorrarArch(ids) { for (const id of ids) { const j = await api.post({ action: 'delete', col: 'archivos', id, drive: 'papelera' }); if (j && j.ok === false) throw new Error(j.error || 'No se pudo quitar'); S.data.archivos = S.data.archivos.filter(a => a.id !== id); } }
 async function dzAvisarCambio(r, nombres) {
   try { await api.post({ action: 'upsert', col: 'notificaciones', row: { para: dzRevDe(r) === 'revision_paula' ? 'paula' : 'pedro', tipo: 'diseno_cargado', titulo: `${r.cliente_id ? cliN(r.cliente_id) + ': ' : ''}Daniela cambió archivos de "${r.titulo}"`, detalle: nombres.length ? 'Cambió: ' + nombres.join(' · ') : 'Hay una versión nueva para mirar.', cliente_id: r.cliente_id || '', pieza_id: r.id, vista: '', leida: '0', mail: '' } }); } catch (e) {}
 }
@@ -3763,7 +3764,7 @@ function dzEntEventos(ov, r, st, re) {
   $$('[data-slot]', ov).forEach(inp => inp.onchange = e => { const f = e.target.files[0]; const x = slotDe(inp.dataset.slot); if (f && x) run(() => dzSubirEnt(r, [f], x, st)); });
   $$('[data-quitar]', ov).forEach(b => b.onclick = () => {
     const a = S.data.archivos.find(x => x.id === b.dataset.quitar); if (!a) return;
-    confirmar(`¿Quitar «${a.nombre || 'este archivo'}» de la entrega? Queda guardado en el Drive por las dudas.`, () => run(async () => { st.textContent = 'Quitando…'; await dzBorrarArch([a.id]); return dzEntregas(r, dzArchsP(r.id)); }, 'Quitado ✓'));
+    confirmar(`¿Quitar «${a.nombre || 'este archivo'}» de la entrega? Va a la papelera de Drive (se puede recuperar durante 30 días).`, () => run(async () => { st.textContent = 'Quitando…'; await dzBorrarArch([a.id]); return dzEntregas(r, dzArchsP(r.id)); }, 'Quitado ✓'));
   });
   $$('[data-asig]', ov).forEach(sel => sel.onchange = () => {
     const x = slotDe(sel.value); const a = S.data.archivos.find(y => y.id === sel.dataset.asig); if (!x || !a) return;
