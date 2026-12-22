@@ -28,7 +28,7 @@
     try {
       const b = Uint8Array.from(atob(k.slice(2).replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
       const d = JSON.parse(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text());
-      document.title = 'Plan de ' + String(d.cli || 'contenidos'); $('p').innerHTML = PLAN.html(d, { modo: 'previa', aviso: d.aviso }); PLAN.eventos($('p')); $('m').hidden = true; $('p').hidden = false;
+      document.title = (d.mes ? 'Plan de ' : '') + String(d.cli || 'contenidos'); $('p').innerHTML = PLAN.html(d, { modo: 'previa', aviso: d.aviso }); PLAN.eventos($('p')); $('m').hidden = true; $('p').hidden = false;
     } catch (e) { console.error(e); $('m').firstElementChild.textContent = 'No se pudo abrir esta vista previa. Vuelve al panel y ábrela otra vez.'; }
   }
 })();
