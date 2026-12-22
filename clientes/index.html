@@ -647,6 +647,7 @@ details.dt[open]>summary::before{content:'▾  '}
 <div id="toast"><i></i><span id="toastMsg"></span><button class="btn xs pri" id="toastBtn" style="display:none;margin-left:6px">Deshacer</button></div>
 <div id="modals"></div>
 
+<script src="/gestion/plan.js"></script>
 <script>
 // ═══════════════════════════════════════════════════════════════════════════
 // GESTIÓN CONTENTIVE · un solo archivo, vistas por rol · sin librerías
@@ -1243,6 +1244,7 @@ async function chequearVersion() {
 }
 function render() {
   if (!S.token) return;
+  if (planQuieto()) { try { badges(); } catch (e) {} return; } // el plan abierto no se redibuja si no cambió o si hay un video en marcha
   try { usoVistaCambio(); } catch (e) {}
   cliPorVista(); renderTop(); try { badges(); } catch (e) { console.error(e); }
   const ay = $('#ayudaLnk'); if (ay) ay.style.display = instrUrl() ? '' : 'none';
@@ -4877,7 +4879,34 @@ function abrirNotiProp(n) { // avisos de la propuesta: abren el documento en la 
 }
 
 // ─── PORTAL DEL CLIENTE ───────────────────────────────────────────────────
+// Plan final del mes: el cliente recibe todo junto, lo ve como un documento y aprueba pieza por pieza o todo. Al aprobarlo pasa a "Plan del mes".
+const PLC = { k: '', f: '' };
+function planClave(p) { return p.proyecto || p.tipo === 'ml' ? 'x' : mesDe(p) || 'x'; }
+function planGrupos() { return [...new Set(S.data.piezas.filter(p => p.estado === 'cliente').map(planClave))].sort(); }
+function planPiezas(k) { return S.data.piezas.filter(p => planClave(p) === k && p.tipo !== 'video_cliente' && (p.estado === 'cliente' || (p.decision_cliente === 'aprobado' && ['aprobado', 'programado'].includes(p.estado)) || (p.decision_cliente === 'cambios' && p.visible_cliente === '1' && !['aprobado', 'programado', 'publicado', 'medido'].includes(p.estado)))); }
+function planDrive(u) { const m = /\/folders\//.test(u || '') ? null : String(u || '').match(/[-\w]{25,}/); return m ? m[0] : ''; }
+function planDatosCli(k) {
+  const pz = planPiezas(k).map(p => { const dis = DISENO.includes(p.tipo); return { id: p.id, t: p.titulo, f: p.fecha_publica, h: p.hora, tp: p.tipo, r: redesArr(p.redes), c: p.copy, ht: p.hashtags, v: dis ? '' : planDrive(p.archivo_url), im: dis ? sortBy(S.data.archivos.filter(a => a.pieza_id === p.id && ['final', 'diseno'].includes(a.tipo) && /\.(png|jpe?g|webp)$/i.test(a.nombre || '')), a => a.nombre).map(a => a.file_id || planDrive(a.url)) : [], po: planDrive(p.portada_url), st: p.estado === 'cliente' ? '' : p.decision_cliente === 'cambios' ? 'ca' : 'ok' }; });
+  const hs = k === 'x' ? [] : S.data.historias.filter(x => String(x.fecha || '').startsWith(k) && ['lista', 'publicada'].includes(x.estado) && planDrive(x.archivo_url)).map(x => ({ f: x.fecha, t: x.titulo, s: x.sticker, g: planDrive(x.archivo_url), v: x.tipo === 'grabada' ? 1 : 0 }));
+  return { cli: S.nombre, mes: k === 'x' ? '' : k, nom: k === 'x' ? 'diseños' : '', pz, hs };
+}
+function planFirma(k) { return k + JSON.stringify(planDatosCli(k)); }
+function planQuieto() { const e = S.rol === 'cliente' && S.view === 'aprobar' ? document.querySelector('#planCli .plan') : null; if (!e || !planGrupos().includes(PLC.k)) return false; return !!e.querySelector('iframe') || PLC.f === planFirma(PLC.k); }
+window.after_aprobar = function () {
+  const el = document.getElementById('planCli'); if (!el) return; const d = planDatosCli(PLC.k); PLC.f = planFirma(PLC.k);
+  el.innerHTML = PLAN.html(d, { modo: 'cliente' });
+  const pz = id => S.data.piezas.find(x => x.id === id);
+  const manda = async (id, decision, comentario) => { const p = pz(id); const j = await api.post({ action: 'decision_cliente', pieza_id: id, decision, comentario: comentario || '' }); p.estado = j.estado; p.decision_cliente = decision === 'aprobar' ? 'aprobado' : 'cambios'; p.comentario_cliente = comentario || ''; PLAN.marca(el, id, decision === 'aprobar' ? 'ok' : 'ca'); PLC.f = planFirma(PLC.k); try { badges(); } catch (e) {} };
+  const cierre = () => { const n = S.data.piezas.filter(p => p.estado === 'cliente' && planClave(p) === PLC.k).length; const b = el.querySelector('[data-pl-todo]'); if (n) { if (b) b.textContent = n === 1 ? 'Aprobar la que falta' : 'Aprobar las ' + n + ' que faltan'; return; } const c = el.querySelector('[data-pl-fin]'); if (c) c.remove(); const t = el.querySelector('[data-pl-res]'); if (t) t.textContent = 'Ya nos respondiste todo. Nos ocupamos del resto.'; toast('Listo, tu plan quedó respondido ✓'); if (/^\d{4}-\d{2}$/.test(PLC.k)) setTimeout(() => { if (S.view === 'aprobar') { S.mes = PLC.k; location.hash = '#plan'; } }, 2600); };
+  PLAN.eventos(el, {
+    ok: async (id, b) => { b.disabled = true; b.textContent = 'Guardando…'; try { await manda(id, 'aprobar'); cierre(); } catch (e) { b.disabled = false; b.textContent = 'Aprobar'; toast(e.message, 'err'); } },
+    cambio: id => pedir('¿Qué cambiarías?', '', ov => { const c = fv(ov, 'comentario'); if (!c) { toast('Cuéntanos qué cambiar', 'err'); return false; } manda(id, 'cambios', c).then(cierre, e => toast(e.message, 'err')); }, `<div class="fr one">${F('Comentario', T('comentario', '', 4))}</div>`),
+    todo: b => { const ids = S.data.piezas.filter(p => p.estado === 'cliente' && planClave(p) === PLC.k).map(p => p.id); confirmar(ids.length === 1 ? 'Apruebas la publicación que falta.' : `Apruebas las ${ids.length} publicaciones del plan.`, async () => { b.disabled = true; let i = 0; try { for (const id of ids) { b.textContent = `Aprobando ${++i} de ${ids.length}…`; await manda(id, 'aprobar'); } } catch (e) { toast('No se pudo completar: ' + e.message + '. Prueba otra vez.', 'err'); } b.disabled = false; cierre(); }); }
+  });
+};
 VFN.aprobar = function () {
+  const gr = planGrupos();
+  if (gr.length) { if (!gr.includes(PLC.k)) PLC.k = gr[0]; const pp0 = propPendCli(); return `${pp0.length ? `<div class="banner info" style="cursor:pointer" onclick="location.hash='#propuesta'"><b>También tienes la propuesta del próximo mes para revisar</b> · Ver la propuesta →</div>` : ''}${gr.length > 1 ? `<div class="chips" style="margin-bottom:14px">${gr.map(k => `<button class="chip ${k === PLC.k ? 'on' : ''}" onclick="PLC.k='${h(k)}';PLC.f='';document.getElementById('planCli').innerHTML='';render()">${k === 'x' ? 'Diseños' : 'Plan de ' + h(nombreMes(k))}</button>`).join('')}</div>` : ''}<div id="planCli"></div>`; }
   const pend = sortBy(S.data.piezas.filter(p => p.estado === 'cliente'), p => p.fecha_publica || '9');
   const recientes = sortBy(S.data.piezas.filter(p => ['aprobado', 'programado', 'publicado', 'medido'].includes(p.estado) && p.decision_cliente), p => p.updated || '', true).slice(0, 8);
   const pp = propPendCli();
@@ -4910,10 +4939,10 @@ function decidir(id, decision) {
   else pedir('¿Qué cambiarías?', '', ov => { const c = fv(ov, 'comentario'); if (!c) { toast('Cuéntanos qué cambiar', 'err'); return false; } go(c); }, `<div class="fr one">${F('Comentario', T('comentario', '', 4))}</div>`);
 }
 VFN.plan = function () {
-  const pz = sortBy(S.data.piezas.filter(p => p.mes === S.mes && !soloProp(p) && p.tipo !== 'video_cliente'), p => (p.fecha_publica || '9') + (p.hora || '')); const hs = S.data.historias.filter(x => (x.fecha || '').startsWith(S.mes));
+  const nuevo = S.data.piezas.filter(p => p.mes === S.mes && p.estado === 'cliente').length; const pz = sortBy(S.data.piezas.filter(p => p.mes === S.mes && p.estado !== 'cliente' && !soloProp(p) && p.tipo !== 'video_cliente'), p => (p.fecha_publica || '9') + (p.hora || '')); const hs = S.data.historias.filter(x => (x.fecha || '').startsWith(S.mes));
   const camp = S.data.campanas.find(k => k.cliente_id === S.cliente_id && k.mes === S.mes);
-  return `${camp ? `<div class="card tint tint-l" style="margin-bottom:14px"><h3>Campaña del mes</h3><div style="font-family:var(--display);font-size:22px;font-weight:600">${h(camp.nombre)}</div><p style="margin:6px 0 0;color:var(--mute)">${h(camp.objetivo || '')}${camp.kpi ? ' · KPI: ' + h(camp.kpi) : ''}</p></div>` : ''}
-  <div class="tl" style="margin-bottom:14px"><div><b>${pz.length}</b>publicaciones</div><div><b>${pz.filter(p => ['publicado', 'medido'].includes(p.estado)).length}</b>ya publicadas</div><div><b>${pz.filter(p => p.estado === 'cliente').length}</b>para aprobar</div><div><b>${hs.length}</b>historias</div></div>
+  return `${nuevo ? `<div class="banner info" style="cursor:pointer" onclick="location.hash='#aprobar'"><b>Tienes el plan de ${h(nombreMes(S.mes))} para aprobar</b> · Ver el plan →</div>` : ''}${camp ? `<div class="card tint tint-l" style="margin-bottom:14px"><h3>Campaña del mes</h3><div style="font-family:var(--display);font-size:22px;font-weight:600">${h(camp.nombre)}</div><p style="margin:6px 0 0;color:var(--mute)">${h(camp.objetivo || '')}${camp.kpi ? ' · KPI: ' + h(camp.kpi) : ''}</p></div>` : ''}
+  <div class="tl" style="margin-bottom:14px"><div><b>${pz.length}</b>publicaciones</div><div><b>${pz.filter(p => ['publicado', 'medido'].includes(p.estado)).length}</b>ya publicadas</div><div><b>${pz.filter(p => ['aprobado', 'programado'].includes(p.estado)).length}</b>aprobadas</div><div><b>${hs.length}</b>historias</div></div>
   <div class="card"><div class="list">${pz.map(p => `<div class="row click" onclick="verPiezaCliente('${p.id}')"><span class="d"><small>${h(fmtF(p.fecha_publica, { weekday: 'short' }) || '—')}</small>${p.fecha_publica ? p.fecha_publica.slice(8) + '/' + p.fecha_publica.slice(5, 7) : 'sin fecha'}</span><div class="t"><b>${h(p.titulo)}</b><small>${h(TIPOS[p.tipo] || '')} · ${redesArr(p.redes).map(r => REDES[r]).join(', ')}</small></div><span class="pill ${p.estado === 'cliente' ? 'warn' : ['publicado', 'medido'].includes(p.estado) ? 'good' : 'mute'}">${p.estado === 'cliente' ? 'Para aprobar' : ['publicado', 'medido'].includes(p.estado) ? 'Publicada' : ['aprobado', 'programado'].includes(p.estado) ? 'Aprobada' : 'En producción'}</span></div>`).join('') || '<div class="empty">El plan de este mes todavía no está publicado.</div>'}</div></div>`;
 };
 
