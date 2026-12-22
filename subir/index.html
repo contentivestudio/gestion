@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Subir videos</title>
+<link rel="icon" href="/gestion/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Outfit:wght@500;600;700&family=Unbounded:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#F5F6F8;--mute:#A7B0BF;--ac:#FFC705;--good:#9BE86A;--bad:#FF9A9A;--line:rgba(255,255,255,.13);--c:#D9B45A}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;min-height:100%}
+body{background:#0D0F15;color:var(--ink);font:400 16px/1.5 Figtree,system-ui,sans-serif;-webkit-font-smoothing:antialiased;background-image:radial-gradient(60% 46% at 82% 0,rgba(217,180,90,.3),transparent 70%),radial-gradient(50% 44% at 0 100%,rgba(122,92,255,.22),transparent 70%);background-attachment:fixed}
+main{max-width:860px;margin:0 auto;padding:clamp(22px,5vw,56px) clamp(16px,4vw,32px) 60px}
+h1{font:500 clamp(23px,4.4vw,32px)/1.18 Unbounded,Outfit,sans-serif;letter-spacing:-.02em;margin:0 0 8px}
+.sub{color:var(--mute);margin:0 0 26px;max-width:60ch}
+button,a.b{font:600 15px Figtree,sans-serif;border:0;border-radius:99px;padding:12px 20px;min-height:46px;background:rgba(255,255,255,.1);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button:hover,a.b:hover{background:rgba(255,255,255,.17)}button.p,a.p{background:var(--ac);color:#14151A}button.p:hover,a.p:hover{background:#FFD438}button[disabled]{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--ac);outline-offset:3px}
+.z{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:38px 20px;border:2px dashed rgba(255,199,5,.5);border-radius:30px;background:radial-gradient(110% 130% at 50% 0,rgba(255,199,5,.14),rgba(255,255,255,.03) 62%);cursor:pointer;transition:border-color .18s,background .18s}
+.z:hover,.z.on,.z:focus-within{border-color:var(--ac);background:radial-gradient(110% 130% at 50% 0,rgba(255,199,5,.24),rgba(255,255,255,.05) 62%)}
+.z b{font:600 23px Outfit,sans-serif}.z span{color:var(--mute);font-size:15px}.z input{position:absolute;width:1px;height:1px;opacity:0}
+.z svg{width:50px;height:50px;stroke:var(--ac);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;margin-bottom:6px}
+.l{display:flex;flex-direction:column;gap:10px;margin:22px 0}
+.v{border:1px solid var(--line);border-radius:24px;background:linear-gradient(145deg,rgba(255,255,255,.09),rgba(255,255,255,.03));padding:16px 18px}
+.v.el{border-color:rgba(255,199,5,.6)}.v.ok{border-color:rgba(155,232,106,.5);background:linear-gradient(145deg,rgba(155,232,106,.13),rgba(255,255,255,.03))}
+.f{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.f .t{flex:1;min-width:190px}.f .t b{display:block;font:600 17px Outfit,sans-serif;overflow-wrap:anywhere}.f .t small{color:var(--mute);font-size:14px}
+.pi{font-size:13px;font-weight:600;padding:5px 12px;border-radius:99px;background:rgba(255,255,255,.1);white-space:nowrap}.pi.g{background:rgba(155,232,106,.18);color:#C4F4A6}.pi.a{background:rgba(255,199,5,.16);color:#FFDD66}
+.ar{display:flex;align-items:center;gap:12px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:14.5px;flex-wrap:wrap}.ar .n{flex:1;min-width:160px;overflow-wrap:anywhere}.ar .n small{color:var(--mute);display:block}
+.ar button{min-height:38px;padding:7px 14px;font-size:14px}
+.ba{height:10px;border-radius:9px;background:rgba(255,255,255,.12);overflow:hidden;flex:1 1 100%}.ba i{display:block;height:100%;border-radius:9px;background:var(--ac);width:0;transition:width .4s}
+select{font:500 15px Figtree,sans-serif;color:var(--ink);background:#1B1E28;border:1px solid var(--line);border-radius:14px;padding:10px 12px;min-height:44px;max-width:100%}
+.pie{position:sticky;bottom:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:#1A1D27;border:1px solid var(--line);border-radius:26px;padding:14px 16px;box-shadow:0 18px 50px rgba(0,0,0,.5)}.pie p{margin:0;flex:1;min-width:200px;font-size:15px}
+.no{border-radius:20px;padding:14px 18px;background:rgba(255,154,154,.13);border:1px solid rgba(255,154,154,.35);color:#FFC9C9;margin:0 0 16px}
+.fin{border-radius:30px;padding:26px;background:linear-gradient(150deg,rgba(155,232,106,.2),rgba(255,255,255,.04) 70%);border:1px solid rgba(155,232,106,.4);margin-bottom:22px}.fin h2{font:600 24px Outfit,sans-serif;margin:0 0 6px}.fin p{margin:0 0 16px;color:#DCE3EC}
+.fin textarea{width:100%;font:400 15px/1.5 Figtree,sans-serif;color:var(--ink);background:rgba(8,9,14,.5);border:1px solid var(--line);border-radius:18px;padding:14px;resize:vertical;min-height:168px;margin-bottom:12px}.fin .bt{display:flex;gap:10px;flex-wrap:wrap}
+@media (max-width:560px){.pie button{width:100%}.f .t{min-width:100%}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main id="m"><h1>Abriendo…</h1></main>
+<script>
+/* Sube los videos de un cliente de solo edición a su carpeta de Drive y los deja en Enviado. El permiso viene firmado en el link que arma el panel de Pedro. */
+const URL_S = 'https://script.google.com/macros/s/AKfycbzITD_3CtWQ3_JQnRmiOmcf5tiJ4kcvwJuPuGcHd6mKUNcEnaz4oBawiqKFzDEcsIFS/exec';
+const $ = s => document.querySelector(s), h = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const PARTE = 8 * 1024 * 1024, MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const mesN = m => MESES[+String(m).slice(5) - 1] || '', corto = t => String(t || '').replace(/^\s*\d+\s*·\s*/, ''), num = t => parseInt(String(t || ''), 10) || 0, peso = b => b > 1e9 ? (b / 1e9).toFixed(1).replace('.', ',') + ' GB' : Math.max(1, Math.round(b / 1e6)) + ' MB';
+const EST = { idea: 'Por empezar', crear: 'Por empezar', produccion: 'Por empezar', edicion: 'Editando', revision_pedro: 'Editando', enviado: 'Enviado', espera: 'Esperando aprobación', cliente: 'Esperando aprobación', aprobado: 'Aprobado' };
+const plano = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+let T = '', SOLO = '', I = null, sueltos = [], subiendo = false, hechos = [], falla = '';
+(() => { let k = location.hash.slice(1); try { if (/^t=/.test(k)) sessionStorage.setItem('sub', k); else k = sessionStorage.getItem('sub') || ''; } catch (e) {} if (location.hash) history.replaceState(null, '', location.pathname); const q = new URLSearchParams(k); T = q.get('t') || ''; SOLO = q.get('p') || ''; })();
+async function pide(b) { const r = await fetch(URL_S, { method: 'POST', body: JSON.stringify(Object.assign({ t: T }, b)) }); const j = await r.json(); if (!j.ok) { const e = new Error(j.error || 'No respondió'); e.code = j.code || 'srv'; throw e; } return j; }
+const cierre = t => `<h1>${h(t)}</h1><p class="sub">Abrila desde tu panel: Producción, Mayorista El Rey, Subir.</p>`;
+async function abrir() {
+  if (!T) { $('#m').innerHTML = cierre('Esta página se abre desde el panel'); return; }
+  try { I = await pide({ action: 'entrega_info' }); I.videos.forEach(v => v.f = null); if (SOLO && !I.videos.some(v => v.id === SOLO)) SOLO = ''; document.title = 'Subir videos · ' + I.cliente; pinta(); }
+  catch (e) { $('#m').innerHTML = e.code === 'vencido' ? cierre(e.message) : `<h1>No pude abrir los videos</h1><p class="sub">${h(e.message)}. Revisá la conexión.</p><button class="p" onclick="location.reload()">Probar otra vez</button>`; }
+}
+// A qué video corresponde cada archivo: por el número (V2, Video 02) o por el nombre
+function cual(n) { const a = String(n).match(/(?:^|[^a-z0-9])v(?:id(?:eo)?)?[\s_.-]*0?(\d{1,2})(?!\d)/i) || String(n).match(/^\s*0?(\d{1,2})(?!\d)/); const libres = I.videos.filter(v => !v.f || v.ok);
+  if (a) { const x = libres.filter(v => num(v.titulo) === +a[1]); const y = x.filter(v => v.mes === I.mes); if (y.length === 1) return y[0]; if (x.length === 1) return x[0]; }
+  const p = plano(n); let m = null, best = 0; libres.forEach(v => { const w = plano(corto(v.titulo)).split(' ').filter(z => z.length > 3); const c = w.filter(z => p.includes(z)).length; if (c && c === w.length && c > best) { best = c; m = v; } }); return m; }
+function toma(fs) { if (subiendo) return; falla = ''; [...fs].forEach(f => { if (!/^video\//.test(f.type) && !/\.(mp4|mov|m4v)$/i.test(f.name)) { falla = `"${f.name}" no es un video.`; return; }
+    const v = SOLO && fs.length === 1 ? I.videos.find(x => x.id === SOLO) : cual(f.name); if (v) { v.f = f; v.ok = 0; v.er = ''; } else sueltos.push(f); }); pinta(); }
+const texto = xs => { const nom = I.contacto ? 'Hola ' + I.contacto + '!' : 'Hola!'; if (xs.length === 1) { const v = xs[0]; return v.version > 1 ? `${nom} Ya está la versión nueva de «${corto(v.titulo)}» con los cambios que nos pasaron.\nLa ven acá: ${v.url}\n\n¿Nos confirman si queda aprobado?` : `${nom} Ya está listo el video «${corto(v.titulo)}».\nLo ven y lo bajan desde acá: ${v.url}\n\nSi quieren ajustar algo, pásennos todos los cambios juntos en un mismo mensaje. Y si está OK, avísennos así lo damos por cerrado.`; }
+  return `${nom} Ya están listos los videos de ${mesN(I.mes)}:\n\n${xs.map(v => `• «${corto(v.titulo)}»: ${v.url}`).join('\n')}\n\nSi quieren ajustar algo, pásennos todos los cambios juntos en un mismo mensaje. Y si están OK, avísennos así los damos por cerrados.`; };
+function fila(v) { const listo = v.ok, st = EST[v.estado] || 'Por empezar'; return `<div class="v ${v.f && !listo ? 'el' : ''} ${listo ? 'ok' : ''}" data-v="${h(v.id)}"><div class="f"><div class="t"><b>${h(v.titulo)}</b><small>${v.mes !== I.mes ? 'de ' + h(mesN(v.mes)) + (v.version ? ', ' : '') : ''}${v.version ? 'ya tiene la versión ' + v.version : v.mes !== I.mes ? '' : 'todavía sin archivo'}</small></div><span class="pi ${listo ? 'g' : v.cambios ? 'a' : ''}">${listo ? 'Enviado' : v.cambios ? 'Con cambios' : h(st)}</span>${!v.f && !subiendo ? `<button data-e="${h(v.id)}">Elegir archivo</button>` : ''}</div>
+  ${v.f && !listo ? `<div class="ar"><span class="n">${h(v.f.name)}<small data-s>${peso(v.f.size)}${v.version ? ', va a quedar como versión ' + (v.version + 1) : ''}</small></span>${subiendo ? '' : `<button data-q="${h(v.id)}">Quitar</button>`}${subiendo ? `<span class="ba" role="progressbar" aria-label="Subiendo ${h(v.titulo)}"><i style="width:${v.pct || 0}%"></i></span>` : ''}${v.er ? `<span style="color:var(--bad);flex:1 1 100%">${h(v.er)}</span>` : ''}</div>` : ''}</div>`; }
+function pinta() {
+  const cola = I.videos.filter(v => v.f && !v.ok), uno = SOLO && I.videos.find(v => v.id === SOLO), vs = uno && !I.todos && !sueltos.length && !hechos.some(x => x !== uno) ? [uno] : I.videos;
+  $('#m').innerHTML = `<h1>${uno && vs.length === 1 ? 'Subir ' + h(corto(uno.titulo)) : 'Subir videos de ' + h(mesN(I.mes))}</h1><p class="sub">${h(I.cliente)}. ${uno && vs.length === 1 ? 'Va directo a su carpeta «Videos entregados» y en tu panel queda' : 'Van directo a su carpeta «Videos entregados» y en tu panel quedan'} como <b>Enviado</b>.</p>
+  ${falla ? `<p class="no" role="alert">${h(falla)}</p>` : ''}
+  ${hechos.length && !subiendo ? `<section class="fin"><h2>${hechos.length === 1 ? 'Listo, ya está en su carpeta' : 'Listo, los ' + hechos.length + ' ya están en su carpeta'}</h2><p id="av">En tu panel ${hechos.length === 1 ? 'figura' : 'figuran'} como Enviado. Solo falta avisarle${I.contacto ? ' a ' + h(I.contacto) : ''}: al abrir o copiar el mensaje ${hechos.length === 1 ? 'pasa' : 'pasan'} a Esperando aprobación.</p><textarea id="tx" aria-label="Mensaje para el cliente">${h(texto(hechos))}</textarea><div class="bt">${I.wa ? '<a class="b p" id="wa" target="_blank" rel="noopener">Abrir WhatsApp con el mensaje</a>' : ''}<button id="cp">Copiar mensaje</button></div></section>` : ''}
+  ${!subiendo && !(hechos.length && vs.every(v => v.ok)) ? `<label class="z" id="z"><input type="file" accept="video/*,.mp4,.mov,.m4v" ${uno && vs.length === 1 ? '' : 'multiple'}><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="11" width="34" height="26" rx="5"/><path d="M24 31V19m-5.5 5.5L24 19l5.5 5.5"/></svg><b>${uno && vs.length === 1 ? 'Soltá el video acá' : 'Soltá los videos acá'}</b><span>${uno && vs.length === 1 ? 'O tocá para buscarlo. Sube en su calidad original.' : 'Uno o todos juntos: los reconoce por el número del nombre (V1, V2…).'}</span></label>` : ''}
+  ${sueltos.map((f, i) => `<div class="v el" style="margin-top:14px"><div class="f"><div class="t"><b>${h(f.name)}</b><small>¿A qué video corresponde?</small></div><select data-su="${i}" aria-label="A qué video corresponde"><option value="">Elegí…</option>${I.videos.filter(v => !v.f || v.ok).map(v => `<option value="${h(v.id)}">${h(v.titulo)}</option>`).join('')}</select><button data-sx="${i}">Quitar</button></div></div>`).join('')}
+  <div class="l">${vs.map(fila).join('') || '<p class="sub">No hay videos cargados en este mes. Creálos en tu panel.</p>'}</div>
+  ${uno && vs.length === 1 && I.videos.length > 1 && !subiendo && !cola.length ? '<button id="td">Subir otros también</button>' : ''}
+  ${cola.length || subiendo ? `<div class="pie"><p id="pt">${subiendo ? 'Subiendo. No cierres esta pestaña.' : cola.length === 1 ? `<b>${h(corto(cola[0].titulo))}</b>, ${peso(cola[0].f.size)}. Apenas sube, el cliente ya lo puede ver.` : `<b>${cola.length} videos</b>, ${peso(cola.reduce((a, v) => a + v.f.size, 0))} en total. Apenas suben, el cliente ya los puede ver.`}</p>${subiendo ? '' : `<button class="p" id="go">${cola.length === 1 ? 'Subir y marcar Enviado' : 'Subir los ' + cola.length + ' y marcar Enviado'}</button>`}</div>` : ''}`;
+  const z = $('#z'); if (z) { z.querySelector('input').onchange = e => toma(e.target.files); }
+  document.querySelectorAll('[data-e]').forEach(b => { b.onclick = e => { e.preventDefault(); const i = document.createElement('input'); i.type = 'file'; i.accept = 'video/*,.mp4,.mov,.m4v'; i.onchange = () => { const v = I.videos.find(x => x.id === b.dataset.e); if (i.files[0]) { v.f = i.files[0]; v.ok = 0; v.er = ''; pinta(); } }; i.click(); }; b.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') b.onclick(e); }; });
+  document.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { I.videos.find(x => x.id === b.dataset.q).f = null; pinta(); });
+  document.querySelectorAll('[data-su]').forEach(s => s.onchange = () => { const v = I.videos.find(x => x.id === s.value); if (v) { v.f = sueltos.splice(+s.dataset.su, 1)[0]; v.ok = 0; pinta(); } }); document.querySelectorAll('[data-sx]').forEach(b => b.onclick = () => { sueltos.splice(+b.dataset.sx, 1); pinta(); });
+  if ($('#td')) $('#td').onclick = () => { I.todos = 1; SOLO = ''; pinta(); }; if ($('#go')) $('#go').onclick = subir;
+  if ($('#tx')) { const tx = $('#tx'), wa = $('#wa'), up = () => { if (wa) wa.href = 'https://wa.me/' + I.wa + '?text=' + encodeURIComponent(tx.value); }; up(); tx.oninput = up; const avisado = () => { const ids = hechos.filter(v => v.estado === 'enviado').map(v => v.id); if (!ids.length) return; hechos.forEach(v => v.estado = 'espera'); pide({ action: 'entrega_aviso', ids }).then(() => { const n = $('#av'); if (n) n.textContent = 'En tu panel ' + (ids.length === 1 ? 'pasó' : 'pasaron') + ' a Esperando aprobación. Ya podés cerrar esta pestaña.'; }).catch(() => {}); }; if (wa) wa.onclick = avisado; $('#cp').onclick = async () => { avisado(); try { await navigator.clipboard.writeText(tx.value); } catch (e) { tx.select(); document.execCommand('copy'); } $('#cp').textContent = 'Copiado'; }; }
+}
+const b64 = b => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = () => no(new Error('No pude leer el archivo')); r.readAsDataURL(b); });
+async function subirUno(v) {
+  const f = v.f, mime = /^video\//.test(f.type) ? f.type : /\.mov$/i.test(f.name) ? 'video/quicktime' : 'video/mp4', t0 = Date.now(); const ini = await pide({ action: 'entrega_inicio', pieza_id: v.id, name: f.name, mime, size: f.size }); let desde = 0, j = null, mal = 0;
+  const ver = () => { v.pct = Math.min(99, Math.round(desde / f.size * 100)); const e = document.querySelector(`[data-v="${CSS.escape(v.id)}"]`); if (!e) return; const i = e.querySelector('.ba i'); if (i) i.style.width = v.pct + '%'; const s = (Date.now() - t0) / 1000, q = desde ? Math.round(s / desde * (f.size - desde)) : 0; e.querySelector('[data-s]').textContent = `${v.pct}% de ${peso(f.size)}` + (q > 3 ? `, falta ${q > 90 ? Math.round(q / 60) + ' min' : q + ' seg'}` : ''); };
+  ver(); while (true) {
+    try { j = await pide({ action: 'entrega_parte', pieza_id: v.id, sesion: ini.sesion, desde, total: f.size, mime, base64: await b64(f.slice(desde, Math.min(f.size, desde + PARTE))) }); mal = 0; }
+    catch (e) { if (++mal > 5 || e.code === 'vencido') throw e; await new Promise(r => setTimeout(r, 2000 * mal)); try { j = await pide({ action: 'entrega_parte', pieza_id: v.id, sesion: ini.sesion, total: f.size, consulta: 1 }); } catch (e2) { continue; } }
+    if (!j.sigue) break; desde = j.recibido; ver();
+  }
+  return j;
+}
+async function subir() {
+  subiendo = true; falla = ''; const cola = I.videos.filter(v => v.f && !v.ok); hechos = hechos.filter(x => !cola.includes(x)); let wl = null; try { wl = await navigator.wakeLock.request('screen'); } catch (e) {} pinta();
+  for (const v of cola) { try { const j = await subirUno(v); v.ok = 1; v.f = null; v.url = j.url; v.version = j.version; v.estado = 'enviado'; v.cambios = false; v.pct = 0; hechos.push(v); } catch (e) { v.er = (e.code === 'srv' || e.code === 'vencido' ? e.message : 'Se cortó la conexión') + '. No quedó cargado: probá otra vez.'; if (e.code === 'vencido') { falla = e.message; break; } } pinta(); }
+  subiendo = false; try { wl && wl.release(); } catch (e) {} pinta(); scrollTo({ top: 0, behavior: 'smooth' });
+}
+addEventListener('beforeunload', e => { if (subiendo) { e.preventDefault(); e.returnValue = ''; } });
+let dr = 0; addEventListener('dragenter', () => { dr++; const z = $('#z'); if (z) z.classList.add('on'); }); addEventListener('dragleave', () => { if (--dr <= 0) { dr = 0; const z = $('#z'); if (z) z.classList.remove('on'); } }); addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', e => { e.preventDefault(); dr = 0; if (I && e.dataTransfer.files.length) toma(e.dataTransfer.files); });
+abrir();
+</script>
+</body>
+</html>
