@@ -854,7 +854,11 @@ document.addEventListener('click', ev => {
 }, true);
 window.addEventListener('error', ev => { try { uso('error', String(ev.message || 'error') + (ev.lineno ? ' (línea ' + ev.lineno + ')' : '')); } catch (e) {} });
 window.addEventListener('unhandledrejection', ev => { try { const r = ev.reason; uso('error', 'promesa: ' + String(r && r.message || r)); } catch (e) {} });
-['get', 'post'].forEach(k => { const f = api[k]; api[k] = async function (p) { const t = Date.now(); try { return await f.call(api, p); } finally { const ms = Date.now() - t; if (ms > 6000) try { uso('lento', String((p && p.action) || '') + (p && p.col ? ' ' + p.col : ''), ms); } catch (e) {} } }; });
+// Lento = la persona esperó más de 6 s. Lo que la app hace sola (buscar novedades, refrescar la copia que ya está en pantalla, guardar en cola) se anota aparte como "fondo".
+// A una subida se le suma lo que tarda en viajar el archivo (1,5 s por MB), que depende de la conexión y tiene su barra de avance.
+let esperaMes = false;
+function usoFondo(p) { const a = (p && p.action) || ''; if (a === 'ver' || a === 'material_drive') return true; if (a === 'all') return !!S._raw && !esperaMes; return ['upsert', 'upsert_many', 'delete', 'notif_leidas'].includes(a); }
+['get', 'post'].forEach(k => { const f = api[k]; api[k] = async function (p) { const t = Date.now(); let fondo = false, mb = 0; try { fondo = usoFondo(p); mb = p && p.base64 ? p.base64.length * .75 / 1e6 : 0; } catch (e) {} try { return await f.call(api, p); } finally { const ms = Date.now() - t; if (ms > 6000 + mb * 1500) try { uso('lento', (fondo ? 'fondo · ' : '') + String((p && p.action) || '') + (p && p.col ? ' ' + p.col : '') + (mb ? ' ' + mb.toFixed(1) + ' MB' : ''), ms); } catch (e) {} } }; });
 setInterval(() => { try { usoFlush(); } catch (e) {} }, 45000);
 // "Contanos qué cambiarías": le llega directo a Pedro
 function sugerir() {
@@ -940,7 +944,7 @@ async function cargarTodo(silencioso) {
 function cacheKey() { return 'pp_data_' + S.rol + '_' + (S.cliente_id || ''); }
 function fixCli() { if (S.rol !== 'cliente' && S.cliente !== 'all' && (S.data.clientes || []).length && !S.data.clientes.some(c => c.id === S.cliente)) { S.cliente = 'all'; try { localStorage.setItem('pp_cli', 'all'); } catch (e) {} } }
 function ponerDatos(data) { const raw = JSON.stringify(data); const ch = raw !== S._raw; S._raw = raw; if (ch) { Object.assign(S.data, recortarPaula(data)); fixCli(); try { localStorage.setItem(cacheKey(), raw); } catch (e) {} if (S.rol) setTimeout(() => { try { autoTachar(); } catch (e) {} }, 80); } S.loaded = true; return ch; }
-async function cargarMesesExtra(desde, hasta) { if (desde < S.rango.desde) S.rango.desde = desde; if (hasta > S.rango.hasta) S.rango.hasta = hasta; await cargarTodo(true); render(); }
+async function cargarMesesExtra(desde, hasta) { if (desde < S.rango.desde) S.rango.desde = desde; if (hasta > S.rango.hasta) S.rango.hasta = hasta; esperaMes = true; try { await cargarTodo(true); } finally { esperaMes = false; } render(); }
 function leerArchivo(file) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(file); }); }
 async function subirArchivo(file, folder) { if (!file) return null; if (file.size > 25 * 1024 * 1024) throw new Error('Pesa más de 25 MB: subilo a Drive y pegá el link.'); const j = await api.post({ action: 'upload', folder: folder || 'archivos', name: file.name, mime: file.type, base64: await leerArchivo(file) }); return j.file; }
 
@@ -2171,7 +2175,7 @@ async function subirAPieza(piezaId, file, tipo, nota, onProg, migra) {
   return j;
 }
 function tomarResultado(piezaId, j) {
-  if (!j || !j.archivo) return; S.data.archivos.push(j.archivo); const p = S.data.piezas.find(x => x.id === piezaId); if (!p) return;
+  if (!j || !j.archivo) return; if (!S.data.archivos.some(a => a.id === j.archivo.id)) S.data.archivos.push(j.archivo); const p = S.data.piezas.find(x => x.id === piezaId); if (!p) return;
   if (['final', 'editado', 'diseno'].includes(j.archivo.tipo)) p.archivo_url = j.archivo.url;
   if (j.archivo.tipo === 'portada' && !p.portada_url) p.portada_url = j.archivo.url;
   if (j.estado && j.estado !== p.estado) { p.estado = j.estado; p.cambios_abiertos = ''; }
