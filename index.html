@@ -272,7 +272,7 @@ textarea.in{min-height:90px;resize:vertical;line-height:1.4}
 .pad button:active{background:var(--accent);color:var(--accent-ink);transform:scale(.95)}
 .pad button.e{background:transparent;border-color:transparent}
 .pad button.del{font-size:18px;color:var(--mute)}
-.who{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}
+.who{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}.top .who{display:inline-flex;gap:8px;margin:0;white-space:nowrap}
 .who button{height:54px;border-radius:18px;border:1px solid var(--line);background:rgba(255,255,255,.07);font-weight:600;font-size:15.5px;color:var(--ink);transition:background .12s,transform .1s}
 .who button:active{background:var(--accent);color:var(--accent-ink);transform:scale(.97)}
 .who button.cli{grid-column:1/-1;background:transparent;color:var(--mute);font-weight:500;font-size:14px;height:46px}
@@ -586,6 +586,7 @@ details.dt[open]>summary::before{content:'▾  '}
 .cr-prog{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin:12px 0}.cr-n{display:flex;flex-direction:column;gap:2px}.cr-n b{font:700 17px var(--display)}.cr-n span{color:var(--mute);font-size:13.5px}.cr-n span b{font:inherit;color:var(--ink);font-weight:700}
 .cr-bar{flex:1;min-width:140px;height:8px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}.cr-bar i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .4s}
 .cr-est{display:flex;flex-wrap:wrap;gap:6px;width:100%}
+.cr-traer{display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin:14px 0;padding:24px;border:2px dashed rgba(255,199,5,.45);background:radial-gradient(90% 160% at 0 0,rgba(255,199,5,.16),rgba(255,255,255,.03) 60%)}.cr-traer.on{border-color:var(--accent)}.cr-traer svg{width:52px;height:52px;flex:none;stroke:var(--accent);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.cr-traer>div:nth-of-type(1){flex:1;min-width:230px}.cr-traer h3{font:700 21px var(--display);margin:0 0 4px;color:var(--ink)}.cr-tb .btn{justify-content:center}.cr-traer p{margin:0;color:var(--mute);font-size:14.5px;line-height:1.5}.cr-tb{display:flex;flex-direction:column;gap:6px;align-items:stretch}@media (max-width:640px){.cr-traer{padding:18px}.cr-tb{width:100%}}
 .cr-ctx{margin:12px 0;gap:12px;align-items:start}.cr-ctx.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.cr-sec{margin-top:14px}.cr-sec h3{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .cs-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-top:10px}
 .cs{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);border-radius:16px;padding:12px 12px 12px 50px;min-height:92px;cursor:pointer;font:inherit;transition:border-color .15s,background .15s}
@@ -1660,14 +1661,14 @@ function accionesDe(rol) {
     const camb = abiertas.filter(p => ['idea', 'crear'].includes(p.estado || 'idea') && planEst(p) !== 'cambios' && (p.decision_cliente === 'cambios' || p.cambios_abiertos === '1'));
     if (camb.length) add({ p: 1, urg: 1, t: `Te pidieron cambios en ${plural(camb.length, 'pieza')}`, d: chipsCli(camb) + `<span>${h(ultimoCambio(camb[0]) || camb[0].comentario_cliente || '')}</span>`, ok: `yaEsta('cambios',${idsJs(camb)})`, okT: 'Ya hice los cambios', b: 'Corregir', go: `escribir(${idsJs(camb)})` });
     const dd = new Date().getDate(); const ma = mesActual(); const pm = mesSig(ma, 1);
-    const falta = (cid, m) => { const pz = piezasProp(cid, m); const cup = cupoDe(cid); const sl = slotsDe(cid, m, pz); return { pz, cup, sl, inc: pz.filter(p => planEst(p) === 'borrador' && !fichaLista(p)), vac: sl.vids.concat(sl.dis).filter(x => !x.p).length, hsF: cup.historias ? Math.max(0, cup.historias - histProp(cid, m).length) : 0 }; };
+    const falta = (cid, m) => { const pz = piezasProp(cid, m); const cup = cupoDe(cid, m); const sl = slotsDe(cid, m, pz); return { pz, cup, sl, inc: pz.filter(p => planEst(p) === 'borrador' && !fichaLista(p)), vac: sl.vids.concat(sl.dis).filter(x => !x.p).length, hsF: cup.historias ? Math.max(0, cup.historias - histProp(cid, m).length) : 0 }; };
     cuentasVic().filter(c => esSel(c.id)).forEach(c => [ma, pm, mesSig(pm, 1)].forEach(m => {
       const { pz, cup, sl, inc, vac, hsF } = falta(c.id, m);
       if (m === ma ? !inc.length : !(inc.length || vac || hsF)) return;
       if (m > pm) { const a = falta(c.id, pm); if (a.inc.length || a.vac || a.hsF || (!pz.length && dd < 15)) return; } // el mes siguiente recién cuando el que viene está completo
       const tot = cup.reel + cup.carrusel; const ok = tot ? sl.vids.concat(sl.dis).filter(x => x.p && (planEst(x.p) !== 'borrador' || fichaLista(x.p))).length : pz.length - inc.length;
       const bj = m !== ma && !bajadaDe(c.id, m) && !pz.some(p => planEst(p) !== 'borrador');
-      add({ p: 2, urg: m === ma || (m === pm && dd >= 20) ? 1 : 0, t: `${m === ma ? 'Terminar' : 'Armar'} el contenido de ${cliN(c.id)} · ${mesCorto(m)}`, d: `<span>${tot ? `${ok} de ${tot} piezas completas` : plural(inc.length, 'pieza a medias', 'piezas a medias')}${cup.historias ? ` · historias ${cup.historias - hsF} de ${cup.historias}` : ''}</span>${bj ? `<span>${soloPub(c.id) ? 'empezá por la bajada' : 'todavía sin la bajada de Paula'}</span>` : ''}`, b: 'Seguir', go: `irCrear('${c.id}','${m}')` });
+      add({ p: 2, urg: m === ma || (m === pm && dd >= 20) ? 1 : 0, t: `${m === ma ? 'Terminar' : 'Armar'} el contenido de ${cliN(c.id)} · ${mesCorto(m)}`, d: `<span>${tot ? `${ok} de ${tot} piezas completas` : plural(inc.length, 'pieza a medias', 'piezas a medias')}${cup.historias ? ` · historias ${cup.historias - hsF} de ${cup.historias}` : ''}</span>${bj ? `<span>${soloPub(c.id) ? 'empezá por la bajada' : 'todavía sin la bajada de Paula'}</span>` : ''}`, b: !pz.length && hsF ? 'Cargar el mes' : 'Seguir', go: !pz.length && hsF ? `irCrear('${c.id}','${m}');cargarElMes('${c.id}','${m}')` : `irCrear('${c.id}','${m}')` });
     }));
   }
   if (rol === 'daniela') {
@@ -4276,7 +4277,7 @@ const DIS_T = ['carrusel', 'post'];
 const HT_IC = { diseno: '🎨', grabada: '🎥', repost: '🔁', encuesta: '📊' };
 const HT_N = { diseno: 'Diseño', grabada: 'Grabada', repost: 'Repost', encuesta: 'Encuesta / sticker' };
 function cuposCfg() { try { return JSON.parse(cfg('cupos_plan', '{}')) || {}; } catch (e) { return {}; } }
-function cupoDe(cid) { const c = cuposCfg()[cid] || {}; return { reel: +c.reel || 0, carrusel: +c.carrusel || 0, historias: +c.historias || 0 }; }
+function cupoDe(cid, mes) { const c = cuposCfg()[cid] || {}; let hs = +c.historias || 0; if (hs && /^\d{4}-\d{2}$/.test(mes || '')) hs = Math.min(hs, new Date(+mes.slice(0, 4), +mes.slice(5), 0).getDate()); return { reel: +c.reel || 0, carrusel: +c.carrusel || 0, historias: hs }; } // una por día: en febrero son 28
 function cuentasVic() { const ok = cuentasRol('victoria'); return clientesActivos().filter(c => !ok || ok.includes(c.id)); }
 function cliCorto(id) { const c = cli(id); return c && c.nombre ? (/donna/i.test(id) ? 'Donna' : c.nombre) : id; }
 function esFichaPieza(p) { return !!p && !p.adicional && !p.proyecto && p.tipo !== 'video_cliente' && (p.area || 'redes') === 'redes' && (VID_T.includes(p.tipo) || DIS_T.includes(p.tipo)); }
@@ -4285,6 +4286,14 @@ function irMesVista(mes, hash) {
   const ya = location.hash === hash; location.hash = hash; if (ya) render();
 }
 let crearDoc = false;
+// Cargar el mes completo desde Word, PDF o pegado (cargar.js se trae recién cuando hace falta)
+const CARGA_V = '1';
+async function traerCarga() { if (window.cmCargado) return true; try { await new Promise((ok, mal) => { const e = document.createElement('script'); e.src = 'cargar.js?v=' + CARGA_V; e.onload = ok; e.onerror = () => { e.remove(); mal(); }; document.head.appendChild(e); }); window.cmCargado = 1; return true; } catch (e) { toast('No pude abrir la carga del mes. Revisá la conexión y probá otra vez.', 'err'); return false; } }
+async function cargarElMes(cid, mes, file) { if (await traerCarga()) cmAbrir(cid, mes, file); }
+async function promptDelMes(cid, mes) { if (await traerCarga()) cmCopiarPrompt(cid, mes); }
+async function deshacerElMes(cid, mes) { if (await traerCarga()) cmDeshacer(cid, mes); }
+function ultimaCarga(cid, mes) { try { const u = JSON.parse(localStorage.getItem('cm_ult_' + cid + '_' + mes) || 'null'); return u && Date.now() - u.t < 24 * 36e5 && (u.p.length || u.h.length) ? u : null; } catch (e) { return null; } }
+function soltarMes(ev, cid, mes) { ev.preventDefault(); ev.currentTarget.classList.remove('on'); const f = ev.dataTransfer && ev.dataTransfer.files[0]; if (f) cargarElMes(cid, mes, f); }
 function irCrear(cid, mes, pid) {
   crearDoc = false; if (cid) { S.cliUno = cid; S.cliente = cid; try { localStorage.setItem('pp_cli1', cid); } catch (e) {} }
   irMesVista(mes || S.mes, '#crear');
@@ -4360,16 +4369,17 @@ function editarBajada(cid, mes) {
 function pedirBajada(cid, mes) { avisarA(['paula'], 'bajada_pedido', `Victoria te pide la bajada de ${mesCorto(mes)} de ${cliN(cid)}`, 'La necesita para armar el contenido del mes. La escribís en Propuesta.', cid, bajadaId(cid, mes)); toast('Listo ✓ Le llegó a Paula'); }
 
 // ─── Revisión de cada ficha: lo que falta y las reglas de la marca ───
-const RX_VOSEO = /(?<![\p{L}])(vos|sos|ten[eé]s|quer[eé]s|pod[eé]s|sab[eé]s|ven[ií]s|hac[eé]|mir[aá]|prob[aá]|ven[ií]|and[aá]|dec[ií]|ped[ií]|compr[aá]|eleg[ií]|aprovech[aá]|disfrut[aá]|reserv[aá]|encarg[aá]|pas[aá]|busc[aá]|llev[aá]|descubr[ií]|conoc[eé]|contanos|escribinos|seguinos|llamanos|visitanos|acercate|animate|sumate|probalo|pedilo)(?![\p{L}])/iu;
+// con tilde es voseo (llevá), sin tilde es tuteo correcto (lleva)
+const RX_VOSEO = /(?<![\p{L}])(vos|sos|ten[eé]s|quer[eé]s|pod[eé]s|sabés|ven[ií]s|hacés?|mirá|prob[aá]|ven[ií]|andá|dec[ií]|ped[ií]|comprá|eleg[ií]|aprovechá|disfrutá|reservá|encargá|pasá|buscá|llevá|descubr[ií]|conocé|contanos|escribinos|seguinos|llamanos|visitanos|acercate|animate|sumate|probalo|pedilo)(?![\p{L}])/iu;
 const RX_TUTEO = /(?<![\p{L}])(tú|tienes|puedes|quieres|eres|sabes|necesitas|haces|cuéntanos|escríbenos|síguenos|llámanos|visítanos|acércate|anímate|súmate|pruébalo|pídelo)(?![\p{L}])/iu;
 function reglasTexto(cid, o, err, ojo) {
-  const v = s => String(s || ''); const pub = [o.titulo, o.copy, o.hashtags].map(v).join('\n'); const todo = pub + '\n' + v(o.guion);
+  const v = s => String(s || '').replace(/https?:\/\/\S+|@[\w.]+/g, ''); const pub = [o.titulo, o.copy, o.hashtags].map(v).join('\n'); const todo = pub + '\n' + v(o.guion);
   const nom = (cli(cid) || {}).nombre || cid;
   if (/—/.test(todo)) err.push('Tiene rayas (—): cambialas por comas o puntos');
   if (/tecno\s*tips/i.test(todo.replace(/TecnoTips/g, ''))) err.push('"TecnoTips" va en una palabra, con T mayúscula');
   if (/plot media/i.test(todo)) err.push('No se menciona "Plot Media"');
   if (/(?<![\p{L}])pedro(?![\p{L}])/iu.test(v(o.copy))) err.push('En el copy no va "Pedro": se dice "el equipo de Contentive"');
-  if (v(o.copy).length > 2200) err.push(`El copy pasa los 2200 caracteres de Instagram (tiene ${v(o.copy).length})`);
+  if (String(o.copy || '').length > 2200 && !o.esHist) err.push(`El copy pasa los 2200 caracteres de Instagram (tiene ${String(o.copy).length})`);
   if (cid === 'seklou' && /\$\s?\d/.test(todo)) err.push('En Seklou el precio no aparece nunca');
   if (cid === 'seklou' && o.tipo === 'carrusel' && (o.placas || 0) > 7) err.push(`Los carruseles de Seklou van de 6 o 7 pantallas como máximo (tiene ${o.placas})`);
   if (cid === 'donna') {
@@ -4387,11 +4397,11 @@ function revFicha(p) {
   const B = gbLeerTexto(p.guion || ''); const v = s => String(s || '').trim(); const f = [], e = [], o = [];
   if (!v(numTit(p)[1])) f.push('el título');
   if (VID_T.includes(p.tipo)) {
-    if (!v(B.c.idea) && !v(B.c.deque)) f.push('la idea');
+    if (!v(B.c.idea) && !v(B.c.deque) && !B.escenas.some(es => es.items.some(it => v(it.t)))) f.push('la idea'); // con el guion escrito, la idea es opcional
     if (p.tipo !== 'youtube' && !v(B.c.tapa) && tapaConTexto(p.cliente_id)) f.push('el texto de la tapa');
     if (!B.escenas.some(es => es.items.some(it => v(it.t))) && !v(B.libre)) f.push('el guion');
   } else if (DIS_T.includes(p.tipo)) {
-    if (!v(B.c.idea) && !v(B.c.deque)) f.push('la idea');
+    if (!v(B.c.idea) && !v(B.c.deque) && B.placas.filter(x => v(x)).length < 2) f.push('la idea');
     const pl = B.placas.filter(x => v(x)).length; if (p.tipo === 'carrusel' && pl < 2) f.push('las placas (al menos 2)'); if (p.tipo === 'post' && !pl) f.push('el texto de la placa');
   } else if (!v(p.guion)) f.push('el guion o brief');
   if (!v(p.copy)) f.push('el copy');
@@ -4461,7 +4471,7 @@ function funcionoHtml(cid, mes) {
 VFN.crear = function () {
   const mios = cuentasVic().map(c => c.id); const c = cli(S.cliente);
   if (!c || !c.id || !mios.includes(c.id)) return '<div class="empty">Elegí una cuenta arriba.</div>';
-  const cid = c.id, mes = S.mes, spc = soloPub(cid), cup = cupoDe(cid);
+  const cid = c.id, mes = S.mes, spc = soloPub(cid), cup = cupoDe(cid, mes);
   const pz = piezasProp(cid, mes); const hs = histProp(cid, mes); const sl = slotsDe(cid, mes, pz);
   const conCup = cup.reel + cup.carrusel > 0;
   const borr = pz.filter(p => planEst(p) === 'borrador'); const listos = borr.filter(p => fichaLista(p)); const aMedias = borr.filter(p => !fichaLista(p));
@@ -4469,6 +4479,7 @@ VFN.crear = function () {
   const cargadas = sl.vids.filter(s => s.p).length + sl.dis.filter(s => s.p).length; const totalCup = cup.reel + cup.carrusel;
   const hsOk = hs.filter(x => fichaLista(x, true) || ['lista', 'publicada'].includes(x.estado)).length;
   const b = [];
+  const vacio = !pz.length && !hs.length; if (!crearDoc && !vacio && (cargadas < totalCup || hs.length < cup.historias || borr.length)) b.push(`<button class="btn sm" onclick="cargarElMes('${cid}','${mes}')">⬆ Cargar el mes</button>`);
   if (!crearDoc) {
     if (!spc) b.push(`<button class="btn pri sm" ${listos.length ? '' : 'disabled'} onclick="pasarPaula('${cid}','${mes}')">Pasar a Paula${listos.length ? ' (' + listos.length + ')' : ''}</button>`);
     else b.push(`<button class="btn pri sm" ${listos.length || enPaula.length ? '' : 'disabled'} onclick="mandarCliente('${cid}','${mes}')">Mandar al cliente${listos.length + enPaula.length ? ' (' + (listos.length + enPaula.length) + ')' : ''}</button>`);
@@ -4482,8 +4493,9 @@ VFN.crear = function () {
     b.push(`<button class="btn sm" onclick="pedirDiseno({cliente_id:'${cid}'})">Pedir diseño a Daniela</button>`);
   }
   if (mes <= mesActual()) b.push(`<button class="btn sm ghost" onclick="irCrear('${cid}','${mesSig(mes, 1)}')">Ir a ${h(mesCorto(mesSig(mes, 1)))} ›</button>`);
+  const uC = !crearDoc && ultimaCarga(cid, mes); if (uC) b.push(`<button class="btn sm ghost" onclick="deshacerElMes('${cid}','${mes}')" title="Saca del panel lo que cargaste recién">Deshacer la carga de ${h(hace(new Date(uC.t).toISOString()))}</button>`);
   const destino = spc ? 'mandarla al cliente' : 'pasarla a Paula';
-  const ahora = camb.length ? `${c.nombre} pidió cambios en ${plural(camb.length, 'pieza')}. Abrila, corregí y tocá "Ya la corregí".`
+  const ahora = vacio ? '' : camb.length ? `${c.nombre} pidió cambios en ${plural(camb.length, 'pieza')}. Abrila, corregí y tocá "Ya la corregí".`
     : aMedias.length || (conCup && cargadas < totalCup) ? `Completá los casilleros en orden. Cuando una pieza queda "Completa ✓", ya la podés ${destino}.`
     : listos.length ? `Todo completo: ya podés ${destino}.`
     : enPaula.length ? (spc ? 'Lista para mandar al cliente.' : 'Paula la está revisando: ella la manda al cliente.')
@@ -4499,7 +4511,8 @@ VFN.crear = function () {
   const bjH = bajadaDe(cid, mes) || pendiente ? bajadaHtml(cid, mes, false) : '';
   const ctx = (spc ? [funcionoHtml(cid, mes), fxTira(mes, cid)] : [bjH, fxTira(mes, cid)]).filter(Boolean);
   const nV = sl.vids.filter(s => s.p).length, nD = sl.dis.filter(s => s.p).length;
-  return head + `${spc && bjH ? `<div class="cr-ctx">${bjH}</div>` : ''}${ctx.length ? `<div class="grid ${ctx.length > 1 ? 'g2' : ''} cr-ctx">${ctx.join('')}</div>` : ''}
+  const traer = vacio ? `<div class="card cr-traer" ondragover="event.preventDefault();this.classList.add('on')" ondragleave="this.classList.remove('on')" ondrop="soltarMes(event,'${cid}','${mes}')"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M28 5H13a3 3 0 0 0-3 3v32a3 3 0 0 0 3 3h22a3 3 0 0 0 3-3V15z"/><path d="M28 5v10h10"/><path d="M24 36V23m-6 6 6-6 6 6"/></svg><div><h3>Traé ${h(mesCorto(mes))} ya armado</h3><p>Subí el Word del mes, o pegá lo que te dio ChatGPT. La app lo separa sola en reels, carruseles e historias.</p></div><div class="cr-tb"><button class="btn pri" onclick="cargarElMes('${cid}','${mes}')">Cargar el mes</button><button class="btn sm ghost" onclick="promptDelMes('${cid}','${mes}')">Copiar el prompt para ChatGPT</button></div></div>` : '';
+  return head + traer + `${spc && bjH ? `<div class="cr-ctx">${bjH}</div>` : ''}${ctx.length ? `<div class="grid ${ctx.length > 1 ? 'g2' : ''} cr-ctx">${ctx.join('')}</div>` : ''}
     ${camb.length ? `<div class="banner" style="margin:12px 0"><b>${h(c.nombre)} pidió cambios:</b> ${camb.map(p => `<a href="javascript:void 0" onclick="fichaPieza({id:'${p.id}'},${h(JSON.stringify(camb.map(x => x.id).filter(x => x !== p.id)))})">${h(numTit(p)[1] || p.titulo)}</a>`).join(' · ')}</div>` : ''}
     ${cup.reel ? `<div class="card cr-sec"><h3>Reels y videos <span class="pill mute sp">${nV} de ${cup.reel}</span><button class="btn xs" onclick="seguirCrear('${cid}','${mes}')">Seguir donde quedé ›</button></h3><div class="cs-grid">${sl.vids.map(s => slotHtml(s, cid, mes)).join('')}</div></div>` : ''}
     ${cup.carrusel ? `<div class="card cr-sec"><h3>Carruseles y posts <span class="pill mute sp">${nD} de ${cup.carrusel}</span></h3><div class="cs-grid">${sl.dis.map(s => slotHtml(s, cid, mes)).join('')}</div></div>` : ''}
@@ -4521,7 +4534,7 @@ function editarHistoriaFull(id) { editarHistoria._full = 1; try { return editarH
 function salirFicha(ov) { if (ov._dirty) confirmar('Tenés cambios sin guardar. ¿Cerrar igual? Quedan guardados en este navegador por si querés recuperarlos.', () => cerrar(ov)); else cerrar(ov); }
 // Lo que falta del mes para el aviso antes de pasar o mandar
 function faltaMes(cid, mes) {
-  const cup = cupoDe(cid); const sl = slotsDe(cid, mes, piezasProp(cid, mes)); const out = [];
+  const cup = cupoDe(cid, mes); const sl = slotsDe(cid, mes, piezasProp(cid, mes)); const out = [];
   const vV = sl.vids.filter(s => !s.p).length, vD = sl.dis.filter(s => !s.p).length;
   if (vV) out.push(plural(vV, 'casillero de reels vacío', 'casilleros de reels vacíos')); if (vD) out.push(plural(vD, 'casillero de carruseles vacío', 'casilleros de carruseles vacíos'));
   const inc = piezasProp(cid, mes).filter(p => planEst(p) === 'borrador' && !fichaLista(p)); if (inc.length) out.push(plural(inc.length, 'pieza a medias queda', 'piezas a medias quedan') + ' como borrador');
@@ -4751,7 +4764,7 @@ function fichaHistoria(o, cola) {
   ov.querySelector('[data-gs]').onclick = () => {
     const id = guardar(); if (!id) return; cerrar(ov); render();
     if (cola && cola.length) return setTimeout(() => fichaHistoria({ id: cola[0] }, cola.slice(1)), 80);
-    const mes = st.fecha.slice(0, 7); const cup = cupoDe(cid); const [y, m] = mes.split('-').map(Number); const dias = new Date(y, m, 0).getDate(); const diario = cup.historias >= dias - 1;
+    const mes = st.fecha.slice(0, 7); const cup = cupoDe(cid, mes); const [y, m] = mes.split('-').map(Number); const dias = new Date(y, m, 0).getDate(); const diario = cup.historias >= dias - 1;
     const hs = histProp(cid, mes); let f = st.fecha;
     while ((f = sumD(f, 1)).startsWith(mes)) {
       const xs = hs.filter(z => z.fecha === f); const inc = xs.find(z => !fichaLista(z, true) && !['lista', 'publicada'].includes(z.estado));
