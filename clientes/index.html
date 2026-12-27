@@ -51,8 +51,8 @@ a{color:var(--accent)}img{display:block}
 .lg{width:min(420px,100%);padding:38px 34px 34px;border-radius:34px;border:1px solid var(--line);background:var(--glass),rgba(16,18,26,.6);backdrop-filter:blur(40px);-webkit-backdrop-filter:blur(40px);box-shadow:0 30px 90px rgba(0,0,0,.45),var(--edge)}
 .lg>img{width:104px;margin:0 0 22px -4px}.lg h1{font-size:26px}.lg p{color:var(--mute);margin:8px 0 22px}
 .lg label{display:block;font-weight:600;font-size:14px;margin-bottom:8px}
-.lg input{width:100%;height:62px;border-radius:20px;border:1px solid var(--line);background:rgba(8,10,16,.55);padding:0 20px;font:600 26px/1 var(--display);letter-spacing:.32em}
-.lg input:focus{outline:3px solid var(--accent);outline-offset:0;border-color:transparent}
+.lg input,.ca input{width:100%;height:56px;border-radius:18px;border:1px solid var(--line);background:rgba(8,10,16,.55);padding:0 18px;font:600 18px/1 var(--body);color:var(--ink)}.lg [hidden]{display:none}.lg .cp{margin-bottom:16px}.lg .cv{position:relative}.lg .cv input{padding-right:92px}.lg .cv button{position:absolute;right:6px;top:6px;height:44px;padding:0 14px;border:0;border-radius:13px;background:none;color:var(--mute);font:600 14px var(--body)}.lg .cv button:hover{color:var(--ink)}#lgR{margin-top:16px}#lgO{margin:16px 0 0;font-size:14px;text-align:center}#lgO button{background:none;border:0;padding:8px;color:var(--mute);font:600 14px var(--body);text-decoration:underline;text-underline-offset:3px}.ca{display:block;font-weight:600;font-size:14px;margin-bottom:14px}.ca input{margin-top:8px}
+.lg input:focus,.ca input:focus{outline:3px solid var(--accent);outline-offset:0;border-color:transparent}
 .lg .btn{width:100%;margin-top:14px;min-height:54px;font-size:17px}.perr{min-height:24px;margin-top:10px;color:var(--bad);font-weight:600;font-size:15px}
 
 /* Estructura */
@@ -68,7 +68,7 @@ main{display:flex;flex-direction:column;min-width:0;overflow:hidden}
 .nav a{display:flex;align-items:center;gap:13px;min-height:48px;padding:0 14px;border-radius:18px;color:#CBD1DB;text-decoration:none;font-weight:600}
 .nav a:hover{background:var(--panel);color:var(--ink)}.nav a.on{background:var(--ink);color:#12131A}.nav .badge{margin-left:auto}
 .yo{margin-top:auto;display:flex;align-items:center;gap:11px;padding:16px 8px 4px}.yo i{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--accent-ink);font:700 16px var(--body);flex:none}
-.yo b{display:block;line-height:1.2}.yo button{background:none;border:0;padding:4px 0;color:var(--mute);font-size:14px;text-decoration:underline;text-underline-offset:3px}.yo button:hover{color:var(--ink)}
+.yo b{display:block;line-height:1.2}.yo button+button{margin-left:12px}.yo button{background:none;border:0;padding:4px 0;color:var(--mute);font-size:14px;text-decoration:underline;text-underline-offset:3px}.yo button:hover{color:var(--ink)}
 
 /* Selector de cuentas */
 .sel{display:flex;flex-direction:column;gap:8px}.sel>small{color:var(--mute);font-size:13.5px;font-weight:600;padding:0 8px 2px}
@@ -244,7 +244,7 @@ main{display:flex;flex-direction:column;min-width:0;overflow:hidden}
 </head>
 <body>
 <div id="dir" hidden></div>
-<div id="login" hidden><form class="lg" id="lgF"><img src="/gestion/logo.png" alt="Contentive Studio"><h1 id="lgT">Tu panel</h1><p id="lgP"></p><label for="pin" id="lgL">Código de acceso</label><input id="pin" name="codigo" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8"><div class="perr" id="perr" role="alert"></div><button class="btn pri" id="lgB">Entrar</button></form></div>
+<div id="login" hidden><form class="lg" id="lgF"><img src="/gestion/logo.png" alt="Contentive Studio"><h1 id="lgT">Tu panel</h1><p id="lgP"></p><div class="cp" id="lgN"><label for="nom">Tu nombre</label><input id="nom" name="username" type="text" autocomplete="username" autocapitalize="words" spellcheck="false" maxlength="40"></div><label for="pin" id="lgL">Clave</label><div class="cv"><input id="pin" name="password" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" maxlength="20"><button type="button" id="lgV" data-lg="ver" aria-pressed="false">Ver</button></div><div id="lgR" hidden><label for="pin2">Otra vez, para confirmar</label><input id="pin2" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false" maxlength="20"></div><div class="perr" id="perr" role="alert"></div><button class="btn pri" id="lgB">Entrar</button><p id="lgO"></p></form></div>
 <div id="app" hidden>
   <aside class="side"><img class="lo" src="/gestion/logo.png" alt="Contentive Studio"><div id="selS"></div><nav class="nav" id="nav" aria-label="Secciones"></nav><div class="yo" id="yo"></div></aside>
   <main><div class="top" id="top"></div><div id="view"></div></main>
@@ -320,7 +320,7 @@ function selHtml() {
 }
 
 // ─── servidor ─────────────────────────────────────────────────────────────
-async function pide(url, op) { let r; try { r = await fetch(url, op); } catch (e) { throw new Error('No hay conexión. ' + vz('Probá', 'Prueba') + ' de nuevo en un momento.'); } const j = await r.json(); if (!j.ok) { if (j.error === 'SESION') vencida(); const e = new Error(j.error === 'SESION' ? 'La sesión venció.' : j.error || 'Algo falló.'); e.code = j.code; throw e; } return j; }
+async function pide(url, op) { let r; try { r = await fetch(url, op); } catch (e) { throw new Error('No hay conexión. ' + vz('Probá', 'Prueba') + ' de nuevo en un momento.'); } const j = await r.json(); if (!j.ok) { const f = j.error === 'SESION' || j.code === 'cambiar'; if (f) vencida(); const e = new Error(f ? 'Hay que volver a entrar.' : j.error || 'Algo falló.'); e.code = j.code; throw e; } return j; }
 const api = {
   get(p) { const u = new URL(SCRIPT_URL); u.searchParams.set('token', S.tok); Object.entries(p).forEach(([k, v]) => u.searchParams.set(k, v)); return pide(u.toString(), { cache: 'no-store' }); },
   post(b) { return pide(SCRIPT_URL, { method: 'POST', body: JSON.stringify(Object.assign({ token: S.tok }, b)) }); }
@@ -331,19 +331,49 @@ async function trae() { const j = await api.get({ action: 'all', desde: S.rango.
 function vencida() { guarda('ppc_tok', null); try { sessionStorage.removeItem('ppc_dir'); } catch (e) {} setTimeout(() => location.reload(), 1200); }
 
 // ─── entrada ──────────────────────────────────────────────────────────────
-let dirId = null; // acceso que quiere mirar la dirección
+let dirId = null, nueva = null; // acceso que quiere mirar la dirección · entrada a medio hacer: puso la temporal y le falta crear su clave
+const lgMal = t => { $('#perr').textContent = t || ''; };
+function lgPone(modo, o) { // modos: entrar (nombre + clave), dir (clave master), crear (primera vez)
+  $('#app').hidden = true; $('#dir').hidden = true; $('#login').hidden = false; document.body.classList.remove('dir'); lgMal();
+  const cr = modo === 'crear', t = o || {}; $('#lgF').dataset.m = modo; $('#lgN').hidden = modo !== 'entrar'; $('#lgR').hidden = !cr; $('#lgO').hidden = modo === 'dir';
+  $('#lgT').textContent = t.t; $('#lgP').textContent = t.p; $('#lgL').textContent = t.l; $('#lgB').textContent = cr ? 'Guardar y entrar' : 'Entrar';
+  $('#lgO').innerHTML = cr ? '<button type="button" data-lg="volver">Volver</button>' : '¿Olvidaste tu clave? Te damos una nueva por WhatsApp.';
+  const i = $('#pin'), r = $('#pin2'); i.value = r.value = ''; i.type = r.type = 'password'; i.autocomplete = cr ? 'new-password' : 'current-password'; $('#lgV').textContent = 'Ver'; $('#lgV').setAttribute('aria-pressed', 'false');
+}
 function pantalla(dir) {
-  dirId = dir || null; $('#app').hidden = true; $('#dir').hidden = true; $('#login').hidden = false; document.body.classList.remove('dir');
-  $('#lgT').textContent = dir ? 'Vista de dirección' : 'Tu panel'; $('#lgP').textContent = dir ? 'Con la clave master ves el panel tal como lo ve el cliente.' : 'El contenido de tu marca, en un solo lugar.'; $('#lgL').textContent = dir ? 'Clave master' : 'Código de acceso';
-  const i = $('#pin'); i.value = ''; if (matchMedia('(min-width:861px)').matches) i.focus(); fetch(SCRIPT_URL + '?action=ping').catch(() => {});
+  dirId = dir || null; nueva = null; const n = $('#nom');
+  lgPone(dir ? 'dir' : 'entrar', dir ? { t: 'Vista de dirección', p: 'Con la clave master ves el panel tal como lo ve el cliente.', l: 'Clave master' } : { t: 'Tu panel', p: 'El contenido de tu marca, en un solo lugar.', l: 'Clave' });
+  const u = (new URLSearchParams(location.search).get('u') || '').replace(/[^\p{L}\p{N} .-]/gu, '').slice(0, 40); if (!dir) n.value = lee('ppc_nom') || (u && u[0].toUpperCase() + u.slice(1)) || '';
+  if (matchMedia('(min-width:861px)').matches) (dir || n.value ? $('#pin') : n).focus(); fetch(SCRIPT_URL + '?action=ping').catch(() => {});
+}
+function crea(j, temp) {
+  nueva = { j, temp }; const vos = j.voz === 'vos';
+  lgPone('crear', { t: 'Hola, ' + j.nombre, p: `${vos ? 'Elegí' : 'Elige'} una clave fácil de recordar, de 4 a 20 letras o números. Desde ahora ${vos ? 'entrás' : 'entras'} con tu nombre y esa clave.`, l: 'Tu clave nueva' });
+  $('#pin').focus();
 }
 async function entra(ev) {
-  ev.preventDefault(); const pin = $('#pin').value.replace(/\D/g, ''), b = $('#lgB'); if (pin.length < 4) { $('#perr').textContent = 'Faltan números.'; return; }
-  b.disabled = true; b.textContent = 'Entrando…'; $('#perr').textContent = '';
-  let dev = lee('pp_dev'); if (!dev) { dev = Math.random().toString(36).slice(2) + Date.now().toString(36); guarda('pp_dev', dev); }
-  try { const j = await pide(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'login', usuario: dirId ? 'cliente_' + dirId : 'cliente', pin, dev, desde: S.rango.desde, hasta: S.rango.hasta }) }); abre(j); }
-  catch (e) { $('#perr').textContent = e.message; $('#pin').select(); }
-  b.disabled = false; b.textContent = 'Entrar';
+  ev.preventDefault(); const b = $('#lgB'), pin = $('#pin').value.trim(), nom = $('#nom').value.trim(), txt = b.textContent; lgMal();
+  if (!dirId && !nueva && !nom) { lgMal('Falta tu nombre.'); $('#nom').focus(); return; } if (pin.length < 4) { lgMal(pin ? 'La clave es más larga.' : 'Falta la clave.'); $('#pin').focus(); return; }
+  if (nueva && pin.toLowerCase() !== $('#pin2').value.trim().toLowerCase()) { lgMal('Las dos claves no son iguales.'); $('#pin2').select(); return; }
+  b.disabled = true; b.textContent = nueva ? 'Guardando…' : 'Entrando…';
+  try {
+    if (nueva) { const { j, temp } = nueva; await pide(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'cambiar_clave', token: j.token, actual: temp, nueva: pin }) }); nueva = null; guarda('ppc_nom', j.nombre); abre(j); toast('Listo, esa es tu clave ✓'); }
+    else {
+      let dev = lee('pp_dev'); if (!dev) { dev = Math.random().toString(36).slice(2) + Date.now().toString(36); guarda('pp_dev', dev); }
+      const j = await pide(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'login', usuario: 'cliente_' + (dirId || nom), pin, dev, desde: S.rango.desde, hasta: S.rango.hasta }) });
+      if (j.cambiar) { b.disabled = false; return crea(j, pin); } if (!j.master) guarda('ppc_nom', j.nombre); abre(j);
+    }
+  } catch (e) { lgMal(e.message); b.textContent = txt; $('#pin').select(); }
+  b.disabled = false;
+}
+$('#login').addEventListener('click', e => { const b = e.target.closest('[data-lg]'); if (!b) return; if (b.dataset.lg === 'volver') { const t = nueva && nueva.j.token; if (t) fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'logout', token: t }) }).catch(() => {}); pantalla(); } if (b.dataset.lg === 'ver') { const v = $('#pin').type === 'password'; $('#pin').type = $('#pin2').type = v ? 'text' : 'password'; b.textContent = v ? 'Ocultar' : 'Ver'; b.setAttribute('aria-pressed', v); $('#pin').focus(); } });
+// Ya adentro: cambiar la clave o salir
+function cuenta() { if (S.yo.master) return salir(); const o = ventana(S.yo.nombre, `<p>${vz('Entrás', 'Entras')} con tu nombre y tu clave.</p><div class="ft"><button type="button" class="btn" data-a="clave">Cambiar clave</button><button type="button" class="btn" data-a="salir">Salir</button></div>`); return o; }
+function cambiaClave() {
+  if (S.yo.master) { toast('La clave la cambia ' + S.yo.nombre + ' desde su panel.', 1); return; }
+  const c = (k, t, a) => `<label class="ca">${t}<input type="password" name="${k}" autocomplete="${a}" autocapitalize="none" spellcheck="false" maxlength="20"></label>`;
+  const o = ventana('Cambiar clave', `<form novalidate>${c('a', 'Tu clave de ahora', 'current-password')}${c('n', 'La nueva, de 4 a 20 letras o números', 'new-password')}${c('r', 'La nueva, otra vez', 'new-password')}<div class="perr" role="alert"></div><div class="ft"><button type="button" class="btn" data-a="cierra">Cancelar</button><button class="btn pri">Guardar</button></div></form>`), f = $('form', o), b = $('.pri', f), er = $('.perr', f); f.a.focus();
+  f.onsubmit = async e => { e.preventDefault(); const v = k => f[k].value.trim(); er.textContent = !v('a') ? 'Falta tu clave de ahora.' : v('n').length < 4 ? 'La clave nueva es más larga.' : v('n').toLowerCase() !== v('r').toLowerCase() ? 'Las dos claves nuevas no son iguales.' : ''; if (er.textContent) return; b.disabled = true; b.textContent = 'Guardando…'; try { await api.post({ action: 'cambiar_clave', actual: v('a'), nueva: v('n') }); cierra(); toast('Listo, clave cambiada ✓'); } catch (x) { er.textContent = x.message; b.disabled = false; b.textContent = 'Guardar'; } };
 }
 function abre(j) {
   if (!j.data && !j.sesion) S.d = null;
@@ -392,9 +422,9 @@ function marco() {
   const n = docsPend(S.cta === 'todas' ? '' : S.cta).length;
   $('#selS').innerHTML = S.d ? selHtml() : '';
   $('#nav').innerHTML = NAV.map(([k, t, i]) => `<a href="#${k}" class="${S.view === k ? 'on' : ''}"${S.view === k ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${i}</svg><span>${t}</span>${k === 'aprobar' ? `<span class="badge">${n || ''}</span>` : ''}</a>`).join('');
-  $('#yo').innerHTML = `<i aria-hidden="true">${h(S.yo.nombre.slice(0, 1).toUpperCase())}</i><div><b>${h(S.yo.nombre)}</b><button type="button" data-a="salir">Salir</button></div>`;
+  $('#yo').innerHTML = `<i aria-hidden="true">${h(S.yo.nombre.slice(0, 1).toUpperCase())}</i><div><b>${h(S.yo.nombre)}</b>${S.yo.master ? '' : '<button type="button" data-a="clave">Cambiar clave</button>'}<button type="button" data-a="salir">Salir</button></div>`;
   const u = S.d ? avisosG().filter(x => x.leida !== '1').length : 0, t = { inicio: 'Hola, ' + S.yo.nombre, aprobar: 'Para aprobar', contenido: 'Contenido', resultados: 'Resultados' }[S.view];
-  $('#top').innerHTML = `<h1>${h(t)}</h1><button type="button" class="ib" data-a="avisos" aria-label="Avisos${u ? ', ' + u + ' sin leer' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 20.500h4"/></svg><span class="badge">${u || ''}</span></button><button type="button" class="ib mob" data-a="salir" aria-label="Salir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 8l4 4-4 4M19 12H9"/></svg></button>${S.d ? selHtml() : ''}`;
+  $('#top').innerHTML = `<h1>${h(t)}</h1><button type="button" class="ib" data-a="avisos" aria-label="Avisos${u ? ', ' + u + ' sin leer' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 20.500h4"/></svg><span class="badge">${u || ''}</span></button><button type="button" class="ib mob" data-a="cuenta" aria-label="Tu cuenta"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.500" r="4"/><path d="M4.500 20.500a7.500 7.500 0 0 1 15 0"/></svg></button>${S.d ? selHtml() : ''}`;
 }
 const VISTAS = {};
 function ruta() { const k = location.hash.slice(1).split('/')[0]; S.view = VISTAS[k] ? k : 'inicio'; dibuja(); }
@@ -700,7 +730,7 @@ function avisos() { const xs = avisosG().slice(0, 30), nl = xs.filter(n => n.lei
 // ─── botones ──────────────────────────────────────────────────────────────
 const irA = v => { if (location.hash === '#' + v) { S.view = v; dibuja(); } else location.hash = '#' + v; };
 const ACC = {
-  cta(v) { elegir(v); dibuja(); }, salir, cierra, avisos, mes: v => cambiaMes(+v), modo(v) { S.modo = v; dibuja(true); }, red(v) { S.red = v; dibuja(true); }, pieza: verPieza, hist: verHist,
+  cta(v) { elegir(v); dibuja(); }, salir, cuenta, clave: cambiaClave, cierra, avisos, mes: v => cambiaMes(+v), modo(v) { S.modo = v; dibuja(true); }, red(v) { S.red = v; dibuja(true); }, pieza: verPieza, hist: verHist,
   ir(v, b) { if (b.dataset.c) elegir(b.dataset.c); S.mes = mesActual(); irA(v); }, doc(v) { S.doc = v; cierra(); irA('aprobar'); }, fl: (v, b) => flecha(b, +v),
   aviso(v) { const n = S.d.notificaciones.find(x => x.id === v); cierra(); if (n && n.cliente_id && S.cta !== 'todas') elegir(n.cliente_id); const p = n && S.d.piezas.find(x => x.id === n.pieza_id), ds = n ? docsPend(n.cliente_id) : [], d = (p && ds.find(x => x.m === claveP(p))) || ds[0]; if (d) { S.doc = d.id; irA('aprobar'); } else irA('contenido'); },
   planver(v) { const [c, m] = v.split('|'); const o = ventana('Plan de ' + mesCorto(m) + ' · ' + nomC(c), '<div data-plan-v></div>', 1), e = $('[data-plan-v]', o); e.innerHTML = planHtml(c, m, 'previa'); PLAN.eventos(e, {}); },
