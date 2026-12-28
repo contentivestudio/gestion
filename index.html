@@ -3453,7 +3453,7 @@ function tareasDelCiclo() {
     }
     cicloDe(c, m).forEach(x => base.push(x));
   });
-  if (S.rol === 'paula') base.push({ texto: 'Cargar la factura del mes en el panel', vence: d(new Date(y, mm, 0).getDate() - 2), tipo: 'otro', prioridad: 'alta' });
+  if (S.rol === 'paula' && !S.data.tareas.some(x => x.hecho !== '1' && x.texto === 'Cargar la factura del mes en el panel' && (x.vence || '').startsWith(m))) base.push({ texto: 'Cargar la factura del mes en el panel', vence: d(new Date(y, mm, 0).getDate() - 2), tipo: 'otro', prioridad: 'alta' });
   // No duplica: saltea las que ya existen (mismo texto y mismo vencimiento) y el status semanal si ya hay uno que se repite
   const textoHoy = s => String(s || '').replace('enviar plan al cliente y pedir devoluciones', 'mandar la propuesta del mes al cliente y pedir devoluciones').replace('lo que Pedro ya aprobó del', 'lo que el cliente ya aprobó del'); // las creadas antes de cambiar el texto
   const ya = new Set(S.data.tareas.map(x => textoHoy(x.texto) + '|' + (x.vence || '')));
@@ -4664,7 +4664,7 @@ function wtTexto(id) { // ventana de Victoria: solo el texto
 }
 function wtSubir(id) { // Paula: el cliente ya lo aprobó, falta que lo suba
   const p = S.data.piezas.find(x => x.id === id); if (!p) return; const d = wtDato(p, 'DÓNDE').replace('Web', 'la web').replace('Mercado Libre', 'la tienda de Mercado Libre'); const f = x => fmtF(x, { day: 'numeric', month: 'long' });
-  const txt = `Hola! Ya está listo el banner de ${mesCorto(wtMes(p))} para ${d}. Lo descargan desde su panel, en Redes, abajo de todo donde dice Diseños: https://contentivestudio.com/gestion/clientes/ Tiene que estar arriba del ${f(wtDato(p, 'DESDE'))} al ${f(wtDato(p, 'HASTA'))}. Avísennos cuando lo suban, así lo revisamos. Gracias!`;
+  const tx = wtTextoDe(p); const txt = `Hola! Ya está listo el banner de ${mesCorto(wtMes(p))} para ${d}. Lo descargan desde su panel, en Redes, abajo de todo donde dice Diseños: https://contentivestudio.com/gestion/clientes/ Tiene que estar arriba del ${f(wtDato(p, 'DESDE'))} al ${f(wtDato(p, 'HASTA'))}.${/web/i.test(wtDato(p, 'DÓNDE')) && tx.titulo ? ` En la web, la imagen va con este texto: "${tx.titulo}"${tx.linea ? ` y abajo "${tx.linea}"` : ''}.` : ''} Avísennos cuando lo suban, así lo revisamos. Gracias!`;
   const ov = modal(`<h2>Que lo suban · ${h(cliN(p.cliente_id))}<button class="x" data-x>×</button></h2><p class="mute" style="margin:-4px 0 10px">La web y Mercado Libre los maneja el cliente. Mandales este mensaje al grupo y, cuando lo veas arriba, tocá "Ya está arriba".</p><textarea class="in" rows="6" data-m>${h(txt)}</textarea><div class="ft"><button class="btn" data-c>Copiar mensaje</button><button class="btn pri" data-ok>Ya está arriba ✓</button></div>`);
   ov.querySelector('[data-x]').onclick = () => cerrar(ov); ov.querySelector('[data-c]').onclick = () => { const e = ov.querySelector('[data-m]'); e.select(); try { navigator.clipboard.writeText(e.value).then(() => toast('Copiado ✓')); } catch (x) { document.execCommand('copy'); toast('Copiado ✓'); } };
   ov.querySelector('[data-ok]').onclick = () => { save('piezas', { id, estado: 'publicado', publicado_el: hoy() }, true); cerrar(ov); toast('Listo ✓'); render(); };
