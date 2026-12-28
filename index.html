@@ -633,6 +633,8 @@ details.dt[open]>summary::before{content:'▾  '}
 .camg{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 10px;margin-bottom:8px;scroll-snap-type:x proximity}.camg a{flex:none;scroll-snap-align:start;text-decoration:none;color:var(--mute);font-size:12.5px}.camg img{height:min(46vh,380px);width:auto;max-width:78vw;border-radius:14px;display:block;background:rgba(255,255,255,.06);margin-bottom:6px}.camg .no{height:min(46vh,380px);width:240px;border-radius:14px;background:rgba(255,255,255,.06);display:grid;place-items:center;font-size:30px;margin-bottom:6px}
 .pp-cam .caml{margin-top:6px}.pp-cam .caml li b{font-weight:700}
 @media (max-width:760px){.camr{padding:11px 12px;gap:11px}.camv{width:50px;height:63px}.md .camf{margin:14px -14px -16px;padding:12px 14px 16px;bottom:-16px}.md .camf [data-q]{order:-1;flex:1 0 100%}}
+.nt{align-items:center;gap:12px}.nt .t{flex:1;min-width:0}.nt .t.click,.ac .t.click{cursor:pointer}.nt .t b,.nt .t small{white-space:normal;overflow:visible;text-overflow:clip}.ntm{display:block;white-space:pre-line;margin-top:2px}.nth{display:flex;justify-content:flex-end;margin:-2px 0 10px}.ntb{display:flex;gap:6px;align-items:center;flex:none}.ntl{color:var(--lime,#A9D98F)}
+@media(max-width:620px){.nt{flex-wrap:nowrap}.ntb{flex-direction:column;align-items:stretch;gap:4px}.ntb .btn{justify-content:center}}
 </style>
 </head>
 <body>
@@ -1206,7 +1208,7 @@ function badges() {
   set('crear', S.rol === 'victoria' ? S.data.piezas.filter(p => p.plan_estado === 'cambios' || (p.cambios_abiertos === '1' && ['idea', 'crear'].includes(p.estado))).length : 0);
   set('videos', S.rol === 'editor' ? S.data.piezas.filter(p => p.editor === S.cliente_id && p.estado === 'edicion').length : 0);
   set('hoy', S.rol !== 'cliente' && S.rol !== 'editor' ? accionesDe(S.rol).filter(a => a.urg).length : 0);
-  const nl = notisMias().filter(n => n.leida !== '1').length; const bell = $('#bellN'); if (bell) bell.textContent = nl || '';
+  const nl = notisNuevas().length; const bell = $('#bellN'); if (bell) bell.textContent = nl || '';
   const bm = $('#bd-mas'); if (bm) bm.textContent = navExtras().reduce((a, v) => a + (Number(($('#bd-' + v) || {}).textContent) || 0), 0) || '';
 }
 function notisMias() { const yo = S.rol === 'cliente' ? 'cliente:' + S.cliente_id : S.rol === 'editor' ? 'editor:' + S.cliente_id : S.rol === 'asistente' ? 'asistente:' + S.cliente_id : S.rol; return sortBy(S.data.notificaciones.filter(n => n.para === yo), n => n.created, true); }
@@ -1315,16 +1317,92 @@ function setCli(c) { S.cliente = c; if (grupoCli() === 'uno') { S.cliUno = c; lo
 function setMes(n) { S.mes = mesSig(S.mes, n); localStorage.setItem('pp_mes', S.mes); if (S.mes < S.rango.desde || S.mes > S.rango.hasta) cargarMesesExtra(S.mes < S.rango.desde ? S.mes : S.rango.desde, S.mes > S.rango.hasta ? S.mes : S.rango.hasta); render(); }
 
 // ─── notificaciones (campana) ─────────────────────────────────────────────
-function verNotis() {
-  const ns = notisMias().slice(0, 60);
-  const ov = modal(`<h2>Avisos<button class="x" data-x>×</button></h2>
-    <div class="list">${ns.map(n => `<div class="row click ${n.leida === '1' ? 'done' : ''}" onclick="abrirNoti('${n.id}')"><span class="d ${n.leida === '1' ? '' : 'acc'}"><small>${h(n.created.slice(5, 10))}</small>${h(n.created.slice(11, 16))}</span><div class="t"><b>${h(n.titulo)}</b><small${/\n/.test(n.detalle || '') ? ' style="white-space:pre-line"' : ''}>${h(n.detalle || '')}${n.por && n.por !== 'sistema' ? ' · ' + h(quien(n.por)) : ''}</small></div></div>`).join('') || '<div class="empty">Sin avisos.</div>'}</div>
-    <div class="ft"><button class="btn sm ghost" data-all>Marcar todo como leído</button></div>`);
-  ov.querySelector('[data-x]').onclick = () => cerrar(ov);
-  ov.querySelector('[data-all]').onclick = () => { marcarLeidas(ns.filter(n => n.leida !== '1').map(n => n.id)); cerrar(ov); };
+// ─── Avisos (28/12/2026) ───
+// · Tocar un aviso, o su botón, abre DIRECTO lo que hay que ver o hacer. Ninguno lleva a una pantalla general si existe algo puntual.
+// · «Listo» lo da por leído. «Marcar todos» marca todos los que haya, no solo los que entran en la ventana. Se guarda también en este navegador: si llega una respuesta vieja del servidor, no vuelven.
+// · Lo que pedía el aviso ya se hizo (la pieza avanzó): no cuenta como nuevo y queda en «Ya resueltos y leídos».
+const NOTI_ESPERA = { para_editar: ['idea', 'crear', 'produccion', 'edicion'], material: ['idea', 'crear', 'produccion', 'edicion'], sin_editor: ['edicion'], asignada: ['idea', 'crear', 'produccion'], piezas_para_crear: ['idea', 'crear'], en_produccion: ['idea', 'crear', 'produccion'], grabado: ['produccion', 'edicion'], revision_paula: ['revision_paula'], diseno_cargado: ['revision_paula'], editados_listos: ['revision_paula', 'revision_pedro'], cliente_aprobo: ['aprobado'], listo_publicar: ['aprobado'], tapa_lista: ['aprobado'], cambios: ['crear', 'produccion', 'edicion'], para_aprobar: ['cliente'] };
+function notiCosa(n) { const id = n.pieza_id; return (id && (S.data.piezas.find(p => p.id === id) || S.data.historias.find(x => x.id === id))) || null; }
+function notiResuelta(n) {
+  if (n.tipo === 'insiste') return !insMias(INS_DIAS).length;
+  if (n.tipo === 'apoyo_asignado' && !n.pieza_id) return S.rol === 'asistente' && !dzItems().some(i => i.apE === 'asignado');
+  const x = notiCosa(n); if (!x) return false; if (esHist(x)) return x.estado === 'publicada';
+  if (n.tipo === 'metricool_error') return x.metricool !== 'error'; if (n.tipo === 'diseno_cargado' && soloPub(x.cliente_id)) return false;
+  const e = NOTI_ESPERA[n.tipo]; return !!e && !e.includes(x.estado || 'idea');
 }
-function marcarLeidas(ids) { if (!ids.length) return; ids.forEach(id => { const n = S.data.notificaciones.find(x => x.id === id); if (n) n.leida = '1'; }); enviar({ action: 'notif_leidas', ids }); badges(); }
-function abrirNoti(id) { const n = S.data.notificaciones.find(x => x.id === id); if (!n) return; marcarLeidas([id]); cerrarTodo(); if (n.tipo === 'insiste') { location.hash = S.rol === 'daniela' ? '#trabajo' : '#hoy'; setTimeout(() => { try { route(); const c = $('.ins'); if (c) c.scrollIntoView({ block: 'start' }); } catch (e) {} }, 60); return; } if (/^wt_/.test(n.pieza_id || '')) return insAbrir('p', n.pieza_id); if (n.pieza_id && S.rol === 'victoria' && camPend(S.data.piezas.find(p => p.id === n.pieza_id), 'txt').length) return camTexto([n.pieza_id]); if (n.tipo === 'cambio_hecho' && S.rol === 'paula' && (S.data.piezas.find(p => p.id === n.pieza_id) || {}).estado === 'revision_paula') return revisarCola([n.pieza_id]); if (/^bj_/.test(n.pieza_id || '')) { const m = n.pieza_id.slice(-7); if (S.rol === 'victoria') return irCrear(n.cliente_id, m); irProp(n.cliente_id, m); if (es('paula', 'pedro')) setTimeout(() => editarBajada(n.cliente_id, m), 350); return; } if (/^fx_\d{4}-\d{2}$/.test(n.pieza_id || '')) return irMesVista(n.pieza_id.slice(3), '#calendario'); if (es('daniela', 'asistente') && n.pieza_id) { const p = S.data.piezas.find(z => z.id === n.pieza_id); if (p) return dzAbrir(DZ_TAPA_T.includes(p.tipo) ? 't' : 'p', p.id); if (S.data.historias.some(z => z.id === n.pieza_id)) return dzAbrir('h', n.pieza_id); } if (abrirNotiProp(n)) return; if (n.pieza_id && S.data.piezas.find(p => p.id === n.pieza_id)) { if (S.rol === 'cliente') verPiezaCliente(n.pieza_id); else if (S.rol === 'editor') verGuion(n.pieza_id); else editarPieza(n.pieza_id); } else if (n.tipo === 'factura' || n.tipo === 'pago') location.hash = '#facturas'; else render(); }
+function notiK() { return 'pp_leidos_' + S.rol + '_' + (S.cliente_id || ''); }
+function notiGuardados() { if (S._leidos && S._leidosK === notiK()) return S._leidos; let v = {}; try { v = JSON.parse(localStorage.getItem(notiK()) || '{}') || {}; } catch (e) {} S._leidosK = notiK(); return S._leidos = v; }
+function notiLeida(n) { return n.leida === '1' || !!notiGuardados()[n.id]; }
+// Varios avisos de lo mismo (dos versiones de un archivo, o «llegó material» y «tenés para editar» de un video) son uno solo: queda el más nuevo y al leerlo se leen todos
+function notiGrupo(n) { return n.tipo === 'insiste' ? 'insiste' : n.pieza_id ? n.pieza_id + '|' + (['para_editar', 'material'].includes(n.tipo) ? 'edit' : ['revision_paula', 'diseno_cargado', 'editados_listos'].includes(n.tipo) ? 'rev' : n.tipo) : n.id; }
+function notisNuevas() { const v = new Set(); return notisMias().filter(n => { if (notiLeida(n) || notiResuelta(n)) return false; const g = notiGrupo(n); if (v.has(g)) return false; v.add(g); return true; }); }
+function marcarLeidas(ids) {
+  const v = notiGuardados(); const gs = new Set(ids.map(id => S.data.notificaciones.find(x => x.id === id)).filter(Boolean).map(notiGrupo)); const xs = notisMias().filter(n => !notiLeida(n) && gs.has(notiGrupo(n))); if (!xs.length) return;
+  xs.forEach(n => { n.leida = '1'; v[n.id] = Date.now(); }); const ks = Object.keys(v); if (ks.length > 600) ks.sort((a, b) => v[a] - v[b]).slice(0, ks.length - 600).forEach(k => delete v[k]);
+  try { localStorage.setItem(notiK(), JSON.stringify(v)); } catch (e) {}
+  const is = xs.map(n => n.id); for (let i = 0; i < is.length; i += 80) enviar({ action: 'notif_leidas', ids: is.slice(i, i + 80) }); badges();
+}
+// Una vista que muestra una cuenta por vez, ya parada en la cuenta (y el mes) que corresponde
+function irVistaCli(cid, hash, mes) { if (cid) { S.cliUno = cid; S.cliente = cid; try { localStorage.setItem('pp_cli1', cid); } catch (e) {} } irMesVista(mes || S.mes, hash); }
+function notiMes(n) { const ms = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']; const i = ms.findIndex(m => new RegExp('\\b' + m + '\\b', 'i').test(n.titulo + ' ' + n.detalle)); if (i < 0) return ''; const c = String(n.created || hoy()); let y = +c.slice(0, 4); if (i + 1 < +c.slice(5, 7) - 5) y++; return y + '-' + String(i + 1).padStart(2, '0'); }
+// Qué abre cada aviso: { b: texto del botón, f: función } o { b, u: link }. null: el aviso ya dice todo
+function notiDir(n) {
+  const id = n.pieza_id || '', p = S.data.piezas.find(x => x.id === id), x = !p && S.data.historias.find(z => z.id === id), R = S.rol;
+  if (R === 'cliente') { if (/^plan_/.test(n.tipo || '') || (n.tipo === 'para_aprobar' && !id)) return { b: 'Ver', f: () => abrirNotiProp(n) }; return p ? { b: n.tipo === 'para_aprobar' && p.estado === 'cliente' ? 'Ver y aprobar' : 'Ver', f: () => verPiezaCliente(id) } : null; }
+  if (n.tipo === 'insiste') return insMias(INS_DIAS).length ? { b: 'Ver qué es', f: insLista5 } : null; // recordatorios que insisten: la lista, y cada renglón abre lo suyo
+  if (/^wt_/.test(id)) return p ? { b: 'Ver', f: () => insAbrir('p', id) } : null;
+  if (R === 'victoria' && p && camPend(p, 'txt').length) return { b: 'Corregir', f: () => camTexto([id]) };
+  if (/^bj_/.test(id)) { const m = id.slice(-7); return { b: 'Ver la bajada', f: () => { if (R === 'victoria') return irCrear(n.cliente_id, m); irProp(n.cliente_id, m); if (es('paula', 'pedro')) setTimeout(() => editarBajada(n.cliente_id, m), 350); } }; }
+  if (/^fx_\d{4}-\d{2}$/.test(id)) return { b: 'Ver las fechas', f: () => irMesVista(id.slice(3), '#calendario') };
+  if (/^plan_/.test(n.tipo || '')) return { b: 'Ver', f: () => abrirNotiProp(n) };
+  if (es('daniela', 'asistente')) {
+    if (p || x) { const k = x ? 'h' : DZ_TAPA_T.includes(p.tipo) ? 't' : 'p'; return dzDe(k, id) ? { b: 'Ver', f: () => dzAbrir(k, id) } : null; }
+    if (n.tipo === 'apoyo_asignado') { const c = dzItems().filter(i => i.apE === 'asignado').map(i => i.k + ':' + i.id); return c.length ? { b: 'Empezar', f: () => dzEmpezar(c) } : null; }
+    if (n.tipo === 'proyecto' && R === 'daniela') return { b: 'Ver el proyecto', f: () => irMesVista(S.mes, '#proyectos') };
+  }
+  if (R === 'editor') return p ? { b: 'Abrir', f: () => verGuion(id) } : null;
+  if (R === 'paula' && p && p.estado === 'revision_paula' && !camPend(p).length) return { b: 'Revisar', f: () => revisarCola([id]) };
+  if (n.tipo === 'metricool_error' && p) return { b: 'Resolver', f: () => abrirLista([id], 'No se pudo programar') };
+  if (p) return { b: 'Ver', f: () => editarPieza(id) }; if (x) return { b: 'Ver', f: () => editarHistoria(id) };
+  if (n.tipo === 'factura' || n.tipo === 'pago') return { b: 'Ver', f: () => { location.hash = '#facturas'; } };
+  if (n.tipo === 'grabado' && n.cliente_id && /historia/i.test(n.titulo)) return { b: 'Ver historias', f: () => irVistaCli(n.cliente_id, '#historias', notiMes(n)) };
+  if (n.tipo === 'material' && n.cliente_id && esUrl(cli(n.cliente_id).drive)) return { b: 'Abrir Drive', u: cli(n.cliente_id).drive };
+  return null;
+}
+function abrirNoti(id) { const n = S.data.notificaciones.find(x => x.id === id); if (!n) return; const d = notiDir(n); marcarLeidas([id]); if (!d) { if ($('.ov[data-avisos]')) return; return render(); } if (d.u) { window.open(d.u, '_blank', 'noopener'); return; } cerrarTodo(); d.f(); }
+function notiLista(id) { marcarLeidas([id]); render(); }
+function notiTodas() { const xs = notisMias().filter(n => !notiLeida(n)); if (!xs.length) return; marcarLeidas(xs.map(n => n.id)); cerrarTodo(); render(); toast(xs.length === 1 ? 'Aviso leído ✓' : 'Avisos leídos ✓'); }
+function verNotis() {
+  const todas = notisMias(); const nv = notisNuevas(); const gn = new Set(nv.map(notiGrupo)); const ya = todas.filter(n => !gn.has(notiGrupo(n))).slice(0, 30);
+  const fila = (n, nuevo) => { const d = notiDir(n); return `<div class="row nt ${nuevo ? '' : 'done'}" data-n="${h(n.id)}"><div class="t ${d ? 'click' : ''}" ${d ? 'data-ver' : ''}><b>${h(n.titulo)}</b><small>${h(fmtF(n.created.slice(0, 10)) + ' ' + n.created.slice(11, 16))}${n.detalle ? (/\n/.test(n.detalle) ? '<span class="ntm">' + h(n.detalle) + '</span>' : ' · ' + h(n.detalle)) : ''}${nuevo && n.por && n.por !== 'sistema' && quien(n.por) !== S.nombre ? ' · ' + h(quien(n.por)) : ''}</small></div><div class="ntb">${d ? `<button class="btn sm" data-ver>${h(d.b)}</button>` : ''}${nuevo ? '<button class="btn sm ghost ntl" data-lis>✓ Listo</button>' : ''}</div></div>`; };
+  const ov = modal(`<h2>Avisos${nv.length ? ` <span class="pill acc">${nv.length}</span>` : ''}<button class="x" data-x>×</button></h2>
+    ${nv.length > 1 ? `<div class="nth"><button class="btn sm pri" data-all>Marcar los ${nv.length} como leídos</button></div>` : ''}${nv.length ? `<div class="list">${nv.map(n => fila(n, 1)).join('')}</div>` : '<div class="empty">No hay avisos nuevos.</div>'}
+    ${ya.length ? `<details class="dt" style="margin-top:12px"><summary>Ya resueltos y leídos</summary><div class="list" style="margin-top:8px">${ya.map(n => fila(n)).join('')}</div></details>` : ''}
+    <div class="ft"><button class="btn sm ghost" data-x>Cerrar</button></div>`);
+  ov.dataset.avisos = '1';
+  // lo que ya se resolvió solo se da por leído al abrir (menos cuando se entra con la clave master, que es para mirar)
+  if (!S.master) marcarLeidas(todas.filter(n => !notiLeida(n) && notiResuelta(n)).map(n => n.id));
+  $$('[data-x]', ov).forEach(b => b.onclick = () => { cerrar(ov); render(); });
+  const all = ov.querySelector('[data-all]'); if (all) all.onclick = notiTodas;
+  $$('.nt', ov).forEach(f => { const id = f.dataset.n;
+    $$('[data-ver]', f).forEach(b => b.onclick = () => abrirNoti(id));
+    const l = f.querySelector('[data-lis]'); if (l) l.onclick = () => { marcarLeidas([id]); f.remove(); const q = $$('[data-lis]', ov).length; if (!q) { cerrar(ov); return render(); } if (all) { if (q === 1) all.parentNode.remove(); else all.textContent = `Marcar los ${q} como leídos`; } const pl = ov.querySelector('h2 .pill'); if (pl) pl.textContent = q; }; });
+}
+function insLista5() {
+  const xs = insMias(INS_DIAS); if (!xs.length) return toast('Ya está todo listo ✓');
+  const ov = modal(`<h2>${xs.length === 1 ? 'Sale en estos días y depende de vos' : `${xs.length} cosas salen en estos días y dependen de vos`}<button class="x" data-x>×</button></h2><div class="list">${xs.map(x => insFila(x)).join('')}</div><div class="ft"><button class="btn sm ghost" data-x>Cerrar</button>${insMc(xs)}</div>`);
+  $$('[data-x]', ov).forEach(b => b.onclick = () => cerrar(ov));
+}
+// Historias puntuales en una ventana: ver el archivo, abrir la ficha o marcarla como subida
+function verHistoriasDe(ids, titulo) {
+  const hs = sortBy(ids.map(i => S.data.historias.find(x => x.id === i)).filter(Boolean), x => cliN(x.cliente_id) + (x.hora || '')); if (!hs.length) return toast('Ya están todas');
+  const ov = modal(`<h2>${h(titulo)} <span class="pill mute">${hs.length}</span><button class="x" data-x>×</button></h2><div class="list">${hs.map(x => `<div class="row nt" data-h="${h(x.id)}"><div class="t click" data-ab><b>${h(x.titulo || 'Historia')}</b><small>${h(cliN(x.cliente_id))}${x.hora ? ' · ' + h(x.hora) : ''}${x.sticker ? ' · Sticker: ' + h(x.sticker) : ''}${esUrl(x.archivo_url) ? '' : ' · <span class="warn">' + h(quienHistTexto(x) || 'todavía sin archivo') + '</span>'}</small></div><div class="ntb">${esUrl(x.archivo_url) ? `<a class="btn sm" href="${h(x.archivo_url)}" target="_blank" rel="noopener">Ver ↗</a>` : ''}<button class="btn sm ghost ntl" data-pu>✓ Ya la subí</button></div></div>`).join('')}</div><div class="ft"><button class="btn sm ghost" data-x>Cerrar</button></div>`);
+  $$('[data-x]', ov).forEach(b => b.onclick = () => { cerrar(ov); render(); });
+  $$('[data-h]', ov).forEach(f => { const id = f.dataset.h; f.querySelector('[data-ab]').onclick = () => { cerrar(ov); editarHistoria(id); }; f.querySelector('[data-pu]').onclick = () => { marcarHistoria(id); f.remove(); if (!$$('[data-h]', ov).length) cerrar(ov); }; });
+}
+// Recordatorios que se pueden sacar de Hoy con ✓ aunque no los resuelva la app. Los pedidos de cambio y el trabajo pendiente no: esos se van cuando se hacen
+function recSacados() { try { return JSON.parse(localStorage.getItem('pp_rec_' + S.rol) || '{}') || {}; } catch (e) { return {}; } }
+function sacarRec(k) { const v = recSacados(); v[k] = hoy(); Object.keys(v).forEach(x => { if (diasEntre(v[x], hoy()) > 90) delete v[x]; }); const g = o => { try { localStorage.setItem('pp_rec_' + S.rol, JSON.stringify(o)); } catch (e) {} }; g(v); render(); toast('Listo, no te lo muestro más ✓', '', { label: 'Deshacer', fn: () => { const o = recSacados(); delete o[k]; g(o); render(); } }); }
 
 // ─── modal ────────────────────────────────────────────────────────────────
 function modal(html, opts = {}) {
@@ -1645,9 +1723,9 @@ function accionesDe(rol) {
   }
   if (rol === 'paula') {
     const sinMcP = clientesActivos().filter(c => esSel(c.id) && (cuentasRol('paula') || [c.id]).includes(c.id) && !c.metricool_id);
-    if (sinMcP.length) add({ p: 1, urg: 1, t: `Conectar Metricool en ${plural(sinMcP.length, 'cuenta')}`, d: sinMcP.map(c => `<span class="cc" style="--cc:${h(c.color)}">${h(c.nombre.split(' ').slice(-1)[0])}</span>`).join('') + '<span>así las piezas listas se programan solas</span>', b: 'Conectar', go: `conectarMetricool()` });
+    if (sinMcP.length) add({ p: 1, urg: 1, t: `Conectar Metricool en ${plural(sinMcP.length, 'cuenta')}`, d: sinMcP.map(c => `<span class="cc" style="--cc:${h(c.color)}">${h(c.nombre.split(' ').slice(-1)[0])}</span>`).join('') + '<span>así las piezas listas se programan solas</span>', b: 'Conectar', go: `conectarMetricool()`, rec: 'mc' + sinMcP.map(c => c.id).join() });
     const hs = historiasDe(rol).filter(x => x.fecha === t && x.estado !== 'publicada');
-    if (hs.length) add({ p: 1, urg: 1, t: `Publicar ${plural(hs.length, 'historia')} de hoy`, d: chipsCli(hs), ok: `yaEsta('historias',${idsJs(hs)})`, okT: 'Ya las subí', b: 'Ya salieron', go: `marcarHistoriasHoy()`, b2: 'Ver', go2: `location.hash='#historias'` });
+    if (hs.length) add({ p: 1, urg: 1, t: `Publicar ${plural(hs.length, 'historia')} de hoy`, d: chipsCli(hs), ok: `yaEsta('historias',${idsJs(hs)})`, okT: 'Ya las subí', b: 'Ver', go: `verHistoriasDe(${idsJs(hs)},'Historias de hoy')` });
     const hoyP = abiertas.filter(p => p.fecha_publica === t && !CERRADO.includes(p.estado));
     if (hoyP.length) add({ p: 1, urg: 1, t: `${plural(hoyP.length, 'publicación de hoy', 'publicaciones de hoy')} sin programar`, d: chipsCli(hoyP), ok: `yaEsta('programado',${idsJs(hoyP)})`, okT: 'Ya están programadas', b: 'Resolver', go: `abrirLista(${idsJs(hoyP)},'Salen hoy')` });
     const atr = abiertas.filter(p => p.fecha_publica && p.fecha_publica < t && !CERRADO.includes(p.estado));
@@ -1670,8 +1748,8 @@ function accionesDe(rol) {
     const copyMal = abiertas.filter(p => !p.proyecto && ['cliente', 'aprobado'].includes(p.estado) && revisarCopy(p).length);
     if (copyMal.length) add({ p: 4, t: `Corregir el copy de ${plural(copyMal.length, 'pieza')}`, d: chipsCli(copyMal) + `<span>${h(revisarCopy(copyMal[0])[0] || '')}</span>`, ok: `yaEsta('copy',${idsJs(copyMal)})`, okT: 'Está bien así: saca el aviso', b: 'Corregir', go: `escribir(${idsJs(copyMal)})` });
     const d = new Date();
-    if (d.getDate() >= 25 && !S.data.facturas.find(f => f.periodo === mesActual())) add({ p: 4, t: 'Cargar tu factura del mes', d: '<span>Pedro la recibe apenas la subís</span>', b: 'Cargar', go: `location.hash='#facturas'` });
-    clientesActivos().filter(c => esSel(c.id)).forEach(c => { const n = historiasDe(rol).filter(x => x.cliente_id === c.id && x.fecha > t && x.fecha <= sumD(t, 7)).length; if (!n && S.data.historias.some(x => x.cliente_id === c.id)) add({ p: 5, t: `${c.nombre}: no hay historias para los próximos 7 días`, d: '', b: 'Ir a historias', go: `location.hash='#historias'` }); });
+    if (d.getDate() >= 25 && !S.data.facturas.find(f => f.periodo === mesActual())) add({ p: 4, t: 'Cargar tu factura del mes', d: '<span>Pedro la recibe apenas la subís</span>', b: 'Cargar', go: `nuevaFactura('${mesActual()}')`, rec: 'fac' + mesActual() });
+    clientesActivos().filter(c => esSel(c.id)).forEach(c => { const n = historiasDe(rol).filter(x => x.cliente_id === c.id && x.fecha > t && x.fecha <= sumD(t, 7)).length; if (!n && S.data.historias.some(x => x.cliente_id === c.id)) add({ p: 5, t: `${c.nombre}: no hay historias para los próximos 7 días`, d: '', b: 'Ir a historias', go: `irVistaCli('${c.id}','#historias')`, rec: 'his' + c.id + lunesDe(t) }); });
   }
   if (rol === 'victoria') {
     const ctx = camTextos(); if (ctx.length) add({ p: 1, urg: 1, t: ctx.length === 1 ? 'Te pidieron un cambio en el texto de una publicación' : `Te pidieron cambios en el texto de ${ctx.length} publicaciones`, d: chipsCli(ctx) + `<span>${h(camTxt(camPend(ctx[0], 'txt')[0]))}</span>`, b: 'Corregir', go: `camTexto(${idsJs(ctx)})` });
@@ -1716,7 +1794,8 @@ function accionesDe(rol) {
   accionesProp(rol).forEach(add);
   if (tVenc.length) add({ p: 4, urg: tVenc.some(x => diasEntre(x.vence, t) > 3) ? 1 : 0, t: `${plural(tVenc.length, 'tarea vencida', 'tareas vencidas')}: ¿ya las hiciste?`, d: '<span>se repasan de a una: hecha, para hoy o para mañana</span>', src: 'tareas', ok: `yaEsta('tareas',${idsJs(tVenc)})`, okT: 'Ya las hice todas', b: 'Repasar', go: `repasarTareas('vencidas')` });
   if (tHoy.length) add({ p: 3, t: tHoy.length === 1 ? tHoy[0].texto : `${plural(tHoy.length, 'tarea')} para hoy`, d: tHoy.length === 1 && tHoy[0].cliente_id ? chipsCli([tHoy[0]]) : '', src: 'tareas', ok: `yaEsta('tareas',${idsJs(tHoy)})`, okT: tHoy.length === 1 ? 'Ya la hice' : 'Ya las hice todas', b: tHoy.length === 1 ? 'Hecha' : 'Ver', go: tHoy.length === 1 ? `toggleTarea('${tHoy[0].id}')` : `repasarTareas('hoy')` });
-  return sortBy(out, a => a.p * 10 - (a.urg ? 1 : 0));
+  const sac = recSacados(); out.forEach(a => { if (a.rec && !a.ok) { a.ok = `sacarRec('${a.rec}')`; a.okT = 'Listo: no me lo muestres más'; } });
+  return sortBy(out.filter(a => !a.rec || !sac[a.rec]), a => a.p * 10 - (a.urg ? 1 : 0));
 }
 // Lo que está en manos de otros (para que no lo pierdas de vista)
 function esperandoOtros(rol) {
@@ -1749,7 +1828,7 @@ function esperandoOtros(rol) {
   const mA = t.slice(0, 7); return out.map((x, i) => [x, i]).sort((a, b) => ((a[0].mes || mA) > mA) - ((b[0].mes || mA) > mA) || a[1] - b[1]).map(x => x[0]);
 }
 function filaAccion(a, i) {
-  return `<div class="ac ${a.urg ? 'urg' : ''}"><span class="n dot" aria-hidden="true"></span><div class="t"><b>${h(a.t)}</b>${a.d ? `<small>${a.d}</small>` : ''}</div><div class="bt">${a.go2 ? `<button class="btn sm" onclick="${h(a.go2)}">${h(a.b2)}</button>` : ''}<button class="btn sm" onclick="${h(a.go)}">${h(a.b)}</button>${a.ok ? `<button class="okc" title="${h(a.okT || 'Ya está')}" aria-label="${h(a.okT || 'Ya está')}" onclick="${h(a.ok)}">✓</button>` : '<span class="okc ph" aria-hidden="true"></span>'}</div></div>`;
+  return `<div class="ac ${a.urg ? 'urg' : ''}"><span class="n dot" aria-hidden="true"></span><div class="t ${a.b === 'Hecha' ? '' : 'click'}" ${a.b === 'Hecha' ? '' : `onclick="${h(a.go2 || a.go)}"`}><b>${h(a.t)}</b>${a.d ? `<small>${a.d}</small>` : ''}</div><div class="bt">${a.go2 ? `<button class="btn sm" onclick="${h(a.go2)}">${h(a.b2)}</button>` : ''}<button class="btn sm" onclick="${h(a.go)}">${h(a.b)}</button>${a.ok ? `<button class="okc" title="${h(a.okT || 'Ya está')}" aria-label="${h(a.okT || 'Ya está')}" onclick="${h(a.ok)}">✓</button>` : '<span class="okc ph" aria-hidden="true"></span>'}</div></div>`;
 }
 // ✓ "ya está": resuelve la acción de una, con Deshacer
 function yaEsta(tipo, ids) {
@@ -1779,8 +1858,8 @@ function semana7() {
   return `<section class="blk"><h3 class="bt">📅 Tu semana <small>tareas por día · tocá uno para verlo</small></h3><div class="wk7">${dias.map((f, i) => { const n = cuenta(f); return `<button class="${i === 0 ? 'on' : ''} ${n ? '' : 'libre'}" onclick="semIni=lunesDe('${f}');location.hash='#semana'"><span class="dn">${h(i === 0 ? 'Hoy' : fmtF(f, { weekday: 'short' }).replace('.', ''))}</span><span class="df">${h(fmtF(f, { day: 'numeric', month: 'short' }).replace('.', ''))}</span><b>${n}</b>${n ? (n === 1 ? 'tarea' : 'tareas') : 'libre'}${!es('pedro', 'cliente') && agendaPedro(f).length ? `<span class="wnd" title="Pedro ocupado ${h(agendaPedro(f).map(agHora).join(', '))}">Pedro ocupado</span>` : ''}</button>`; }).join('')}</div></section>`;
 }
 function avisosHoy() {
-  const ns = notisMias().filter(n => n.leida !== '1').slice(0, 3); if (!ns.length) return '';
-  return `<section class="blk"><h3 class="bt">🔔 Avisos nuevos <button class="btn xs ghost" style="margin-left:auto" onclick="verNotis()">Ver todos</button></h3><div class="acs">${ns.map(n => `<div class="ac wait click" onclick="abrirNoti('${n.id}')"><span class="n">•</span><div class="t"><b>${h(n.titulo)}</b><small><span${/\n/.test(n.detalle || '') ? ' style="white-space:pre-line"' : ''}>${h(n.detalle || '')}</span><span>${h(hace(n.created))}</span></small></div></div>`).join('')}</div></section>`;
+  const nv = notisNuevas(); if (!nv.length) return '';
+  return `<section class="blk"><h3 class="bt">🔔 Avisos nuevos ${nv.length > 3 ? `<span class="pill acc">${nv.length}</span>` : ''}<span style="margin-left:auto;display:flex;gap:4px"><button class="btn xs ghost" onclick="verNotis()">Ver todos</button><button class="btn xs ghost" onclick="notiTodas()">Marcar ${nv.length === 1 ? 'leído' : 'todos'}</button></span></h3><div class="acs">${nv.slice(0, 3).map(n => { const d = notiDir(n); return `<div class="ac wait"><span class="n">•</span><div class="t ${d ? 'click' : ''}" ${d ? `onclick="abrirNoti('${n.id}')"` : ''}><b>${h(n.titulo)}</b><small><span${/\n/.test(n.detalle || '') ? ' style="white-space:pre-line"' : ''}>${h(n.detalle || '')}</span><span>${h(hace(n.created))}</span></small></div><div class="bt">${d ? `<button class="btn sm" onclick="abrirNoti('${n.id}')">${h(d.b)}</button>` : ''}<button class="okc" title="Listo" aria-label="Listo, sacar el aviso" onclick="notiLista('${n.id}')">✓</button></div></div>`; }).join('')}</div></section>`;
 }
 function equipoHoy() {
   const t = hoy(); const cards = [];
@@ -2183,7 +2262,7 @@ function hoyEditor() {
   if (!cids.includes(edCli)) { edCli = prox ? prox.cliente_id : cids[0]; edMesAuto = true; }
   const delCli = v.filter(p => p.cliente_id === edCli); const meses = [...new Set(delCli.map(mesDe))].sort();
   if (edMesAuto) { edMesAuto = false; const m = (prox && prox.cliente_id === edCli ? mesDe(prox) : '') || meses.find(x => delCli.some(p => mesDe(p) === x && pend(p))) || (meses.includes(S.mes) ? S.mes : meses.find(x => x >= mA) || meses[meses.length - 1]);
-    if (m && m !== S.mes) { S.mes = m; try { localStorage.setItem('pp_mes', m); } catch (e) {} if (S.rango && (m < S.rango.desde || m > S.rango.hasta)) cargarMesesExtra(m < S.rango.desde ? m : S.rango.desde, m > S.rango.hasta ? m : S.rango.hasta); setTimeout(renderTop, 0); } }
+    if (m && m !== S.mes) { S.mes = m; try { localStorage.setItem('pp_mes', m); } catch (e) {} if (S.rango && (m < S.rango.desde || m > S.rango.hasta)) cargarMesesExtra(m < S.rango.desde ? m : S.rango.desde, m > S.rango.hasta ? m : S.rango.hasta); setTimeout(() => { renderTop(); try { badges(); } catch (e) {} }, 0); } }
   const tabs = `<div class="seg edtabs">${cids.map(id => { const n = v.filter(p => p.cliente_id === id && pend(p)).length; return `<button data-c="1" style="--cc:${h(cliColor(id))}" class="${id === edCli ? 'on' : ''}" onclick="edElegir('${h(id)}')">${h(cliN(id))}${n ? `<span class="edbd">${n}</span>` : ''}</button>`; }).join('')}</div>`;
   const chipsMes = meses.length > 1 || !meses.includes(S.mes) ? `<div class="edmeses">${meses.map(m => { const xs = delCli.filter(p => mesDe(p) === m); const n = xs.filter(pend).length, e = xs.filter(edHecho).length; return `<button class="${m === S.mes ? 'on' : ''}" onclick="edMes('${m}')"><b>${h(nombreMes(m))}</b><small>${n ? `${n} para editar` : e === xs.length ? 'todo editado ✓' : `${e} de ${xs.length} editados`}</small></button>`; }).join('')}</div>` : '';
   const pz = sortBy(delCli.filter(p => mesDe(p) === S.mes), ordenGuia);
@@ -4707,7 +4786,7 @@ function insLista(dias) { // todo lo del equipo que sale en los próximos días 
 function insYo() { return S.rol === 'editor' ? 'editor:' + S.cliente_id : S.rol; }
 function insQuien(q) { return q.startsWith('editor:') ? editorN(q.slice(7)) : NOMBRES[q] || q; }
 function insCuando(f) { const n = diasEntre(hoy(), f); return n <= 0 ? 'sale HOY' : n === 1 ? 'sale mañana' : 'sale en ' + n + ' días'; }
-function insAbrir(k, id) { cerrarTodo(); if (/^wt_/.test(id)) { const p = S.data.piezas.find(x => x.id === id) || {}; if (S.rol === 'victoria') return wtTexto(id); if (S.rol === 'paula' && p.estado === 'aprobado') return wtSubir(id); } if (S.rol === 'daniela') return verDis(k === 't' ? 't' : k, id, []); if (k === 'h') return editarHistoria(id); const p = S.data.piezas.find(x => x.id === id) || {}; if (S.rol === 'paula' && p.estado === 'revision_paula') return revisarCola([id]); if (S.rol === 'paula' && p.estado === 'aprobado') return mandarMetricool([id]); if (S.rol === 'editor') { location.hash = '#hoy'; return editarPieza(id); } editarPieza(id); }
+function insAbrir(k, id) { cerrarTodo(); if (/^wt_/.test(id)) { const p = S.data.piezas.find(x => x.id === id) || {}; if (S.rol === 'victoria') return wtTexto(id); if (S.rol === 'paula' && p.estado === 'aprobado') return wtSubir(id); } if (S.rol === 'daniela') return verDis(k === 't' ? 't' : k, id, []); if (k === 'h') return editarHistoria(id); const p = S.data.piezas.find(x => x.id === id) || {}; if (S.rol === 'paula' && p.estado === 'revision_paula') return revisarCola([id]); if (S.rol === 'paula' && p.estado === 'aprobado') return cli(p.cliente_id).metricool_id ? mandarMetricool([id]) : abrirLista([id], 'Programala en Metricool y marcala acá'); if (S.rol === 'editor') { location.hash = '#hoy'; return editarPieza(id); } editarPieza(id); }
 function insFila(x, conQ) { const n = diasEntre(hoy(), x.f); return `<div class="row click insr" onclick="insAbrir('${x.k}','${h(x.id)}')"><span class="d ${n <= 1 ? 'bad' : n <= INS_URG ? 'acc' : ''}"><small>${h(fmtF(x.f, { weekday: 'short' }))}</small>${x.f.slice(8)}/${x.f.slice(5, 7)}</span><div class="t"><b>${h(x.t)}</b><small>${h(cliN(x.cid))} · ${conQ ? `<b>${h(insQuien(x.q))}</b>: ` : ''}${h(x.falta)}</small></div><span class="pill ${n <= INS_URG ? 'bad' : 'warn'}">${h(x.w ? (n <= 0 ? 'es HOY' : n === 1 ? 'es mañana' : 'en ' + n + ' días') : insCuando(x.f))}</span></div>`; }
 function insMias(dias) { const yo = insYo(); return insLista(dias).filter(x => x.q === yo && esSelTodo(x.cid)); }
 function esSelTodo(cid) { const ok = cuentasDeRol(S.rol); return !ok || ok.includes(cid); }

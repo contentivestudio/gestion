@@ -784,7 +784,7 @@ function avisosG() {
   o.forEach(x => { if (x.p) { const k = claveP(x.p), nom = k === 'x' ? 'Diseños' : 'Plan de ' + mesCorto(k); x.t = nom + (varias() ? ' de ' + nomC(x.c) : '') + ': ' + (k === 'x' ? plural(x.n, 'diseño', 'diseños') : plural(x.n, 'publicación', 'publicaciones')) + ' para aprobar'; } });
   return o;
 }
-function avisos() { const xs = avisosG().slice(0, 30), nl = xs.filter(n => n.leida !== '1').flatMap(n => n.ids);
+function avisos() { const g = avisosG(), xs = g.filter((n, i) => i < 30 || n.leida !== '1'), nl = g.filter(n => n.leida !== '1').flatMap(n => n.ids); // los nuevos entran todos, así ninguno queda sin leer
   ventana('Avisos', xs.map(n => `<button type="button" class="nt ${n.leida === '1' ? 'le' : ''}" data-a="aviso" data-v="${h(n.id)}">${mini1(n.c)}<b>${h(n.t)}</b><small>${h(may(fecha(n.f, { day: 'numeric', month: 'long' })))}</small></button>`).join('') || `<p class="mute">${vz('No tenés', 'No tienes')} avisos.</p>`);
   if (nl.length && !S.yo.master) { api.post({ action: 'notif_leidas', ids: nl }).then(() => { S.d.notificaciones.forEach(n => { if (nl.includes(n.id)) n.leida = '1'; }); marco(); }).catch(() => {}); } }
 
