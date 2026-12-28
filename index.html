@@ -581,6 +581,7 @@ details.dt[open]>summary::before{content:'▾  '}
 .mini img,.mini span{width:92px;height:120px;object-fit:cover;border-radius:10px;background:rgba(255,255,255,.07);display:flex;align-items:center;justify-content:center;font-size:26px;color:var(--ink);border:1px solid rgba(255,255,255,.08)}
 .mini small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mini:hover img,.mini:hover span{border-color:var(--accent)}
+.mini-w{width:92px;display:flex;flex-direction:column;gap:5px}.mini-w .btn{justify-content:center;width:100%}.mini-w:has(.ant) .mini img,.mini-w:has(.ant) .mini span{opacity:.45}.mini-w .ant{font-size:11px;font-weight:700;color:var(--warn);line-height:1.2}
 .hfiles{display:flex;align-items:center;gap:8px;margin:4px 0 2px;font-size:13px}
 /* ─── Victoria: Crear contenido, fichas, bajada y fechas importantes ─── */
 .cr-prog{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin:12px 0}.cr-n{display:flex;flex-direction:column;gap:2px}.cr-n b{font:700 17px var(--display)}.cr-n span{color:var(--mute);font-size:13.5px}.cr-n span b{font:inherit;color:var(--ink);font-weight:700}
@@ -761,7 +762,8 @@ function miniUrl(url, w) { const id = /drive\.google\.com|googleusercontent/.tes
 function esImagen(a) { return /\.(png|jpe?g|webp|gif|heic)$/i.test(a.nombre || '') || /image\//.test(a.mime || ''); }
 function esVideo(a) { return /\.(mp4|mov|m4v|webm)$/i.test(a.nombre || ''); }
 function ordenArch(arr) { return [...arr].sort((a, b) => String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es', { numeric: true }) || String(a.created || '').localeCompare(String(b.created || ''))); }
-function miniArchivos(arr) { if (!arr.length) return ''; arr = ordenArch(arr); return `<div class="minis">${arr.map(a => `<a class="mini" href="${h(a.url)}" target="_blank" rel="noopener" title="${h(a.nombre || '')}">${esImagen(a) ? `<img src="${h(miniUrl(a.url, 300))}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'🖼'}))">` : `<span>${esVideo(a) ? '▶' : '📄'}</span>`}<small>${h((a.nombre || '').replace(/\.[a-z0-9]+$/i, '').slice(0, 22))}</small></a>`).join('')}</div>`; }
+// pie(a): lo que va debajo de cada miniatura (ej. el botón Borrar de Daniela)
+function miniArchivos(arr, pie) { if (!arr.length) return ''; arr = ordenArch(arr); return `<div class="minis">${arr.map(a => `${pie ? '<div class="mini-w">' : ''}<a class="mini" href="${h(a.url)}" target="_blank" rel="noopener" title="${h(a.nombre || '')}">${esImagen(a) ? `<img src="${h(miniUrl(a.url, 300))}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'🖼'}))">` : `<span>${esVideo(a) ? '▶' : '📄'}</span>`}<small>${h((a.nombre || '').replace(/\.[a-z0-9]+$/i, '').slice(0, 22))}</small></a>${pie ? pie(a) + '</div>' : ''}`).join('')}</div>`; }
 function driveView(url) { const m = String(url || '').match(/[-\w]{25,}/); return m ? 'https://drive.google.com/uc?export=view&id=' + m[0] : url; }
 function linkDrivePublico(url) { const m = String(url || '').match(/[-\w]{25,}/); return m ? 'https://drive.google.com/uc?export=download&id=' + m[0] : url; }
 function esUrl(s) { return /^https?:\/\//i.test(String(s || '')); }
@@ -1214,8 +1216,10 @@ const VFN = {};
 function instrUrl() { const u = (S.rol === 'editor' && cfg('instructivo_editor_' + S.cliente_id, '')) || (S.rol === 'asistente' && cfg('instructivo_asistente_' + S.cliente_id, '')) || cfg('instructivo_' + S.rol, ''); return /^https?:\/\//.test(u) ? u : ''; }
 function abrirInstructivo() {
   const u = instrUrl(); if (!u) return toast('Todavía no hay instructivo para tu usuario', 'warn');
-  try { localStorage.setItem('pp_instr', u); } catch (e) {}
-  const a = document.createElement('a'); a.href = u; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove();
+  const ir = l => { try { localStorage.setItem('pp_instr', u); } catch (e) {} const a = document.createElement('a'); a.href = l; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); };
+  if (!/drive\.google\.com/.test(u)) return ir(u);
+  // El visor de Drive a veces no lo muestra (depende del navegador y de las cuentas abiertas): la descarga directa no pasa por el visor
+  hoja('Tu instructivo (PDF)', [{ label: 'Verlo en pantalla', pri: true, fn: () => ir(u) }, { label: 'Descargarlo (si no se ve en pantalla)', fn: () => ir(linkDrivePublico(u)) }]);
 }
 function avisoInstructivo() {
   const u = instrUrl(); if (!u || $('.ov')) return;
@@ -1822,11 +1826,11 @@ function verHistoriaDis(id, cola) {
     <p class="mute" style="margin:-4px 0 10px;font-size:13.5px">Sale el ${h(fmtF(x.fecha, { weekday: 'long', day: 'numeric', month: 'long' }))}${x.hora ? ' · ' + h(x.hora) : ''}${x.notas ? ' · ' + h(x.notas) : ''}${x.sticker ? ' · Sticker: ' + h(x.sticker) : ''}</p>
     ${x.copy ? `<div class="tbdesc" style="max-height:44vh;overflow:auto;margin-bottom:10px">${tbMd(x.copy)}</div>` : '<div class="empty" style="margin-bottom:10px">Esta historia no tiene brief cargado. Pedíselo a Victoria.</div>'}
     ${c.no_decir ? `<div class="banner" style="font-size:13px;margin-bottom:10px"><b>Reglas de ${h(c.nombre)}:</b> ${h(c.no_decir)}</div>` : ''}
-    <div class="hfiles"><b>Tus diseños</b> <span class="pill mute">${arch.length}</span><label class="btn sm pri" style="margin-left:auto">${arch.length ? 'Subir otra versión' : 'Subir diseño'}<input type="file" multiple accept="image/*,video/*,application/pdf" style="display:none" data-hf></label></div>${miniArchivos(arch)}
+    <div class="hfiles"><b>Tus diseños</b> <span class="pill mute">${arch.length}</span><label class="btn sm pri" style="margin-left:auto">${arch.length ? 'Subir otra versión' : 'Subir diseño'}<input type="file" multiple accept="image/*,video/*,application/pdf" style="display:none" data-hf></label></div>${archMinis(arch)}
     <p class="mute" data-st style="margin:8px 0 0;font-size:13px">${arch.length ? 'Ya está lista para que Paula la suba el día que sale.' : 'Si son varias imágenes, elegilas todas juntas: se ordenan por nombre (1, 2, 3…).'}</p>
     <div class="ft"><div class="l">${c.canva ? `<a class="btn sm" href="${h(c.canva)}" target="_blank" rel="noopener">Canva ↗</a>` : ''}${c.drive ? `<a class="btn sm" href="${h(c.drive)}" target="_blank" rel="noopener">Drive ↗</a>` : ''}</div><button class="btn ${cola.length ? 'ghost' : 'pri'}" data-x>${cola.length ? 'Terminar' : 'Cerrar'}</button>${cola.length ? '<button class="btn pri" data-sig>Siguiente ›</button>' : ''}</div>`);
   const md = ov.querySelector('.md'); md.style.width = 'min(760px,100%)';
-  $$('[data-x]', ov).forEach(b => b.onclick = () => cerrar(ov));
+  $$('[data-x]', ov).forEach(b => b.onclick = () => cerrar(ov)); ov._re = () => { cerrar(ov); render(); verHistoriaDis(id, cola); };
   const sig = ov.querySelector('[data-sig]'); if (sig) sig.onclick = () => { cerrar(ov); verHistoriaDis(cola[0], cola.slice(1)); };
   const st = ov.querySelector('[data-st]');
   ov.querySelector('[data-hf]').onchange = async e => {
@@ -2124,7 +2128,7 @@ function verGuion(id) {
 }
 const MAT_VACIO = '<div class="empty">Todavía no hay material cargado en esta pieza.</div>';
 function filasMaterial(id) {
-  return ordenArch(S.data.archivos.filter(a => a.pieza_id === id)).map(a => `<div class="row"><span class="d">${h(TIPO_ARCHIVO[a.tipo] || a.tipo)}<small>v${h(a.version)}</small></span><div class="t"><b><a href="${h(a.url)}" target="_blank" rel="noopener">${h(a.nombre || 'Archivo')} ↗</a></b><small>${h(quien(a.por))} · ${h(hace(a.created))}${a.nota ? ' · ' + h(a.nota) : ''}</small></div></div>`).join('');
+  const xs = ordenArch(S.data.archivos.filter(a => a.pieza_id === id)); return xs.map(a => archFila(a, xs, 1)).join('');
 }
 function verMaterial(id) {
   const p = S.data.piezas.find(x => x.id === id); if (!p) return; const c = cli(p.cliente_id);
@@ -2135,6 +2139,7 @@ function verMaterial(id) {
     <div class="ft"><button class="btn ghost" data-x>Cerrar</button></div>`);
   $$('[data-x]', ov).forEach(b => b.onclick = () => cerrar(ov));
   ov.querySelector('[data-carp]').onclick = () => abrirCarpetaVideo(id);
+  ov._re = () => { const l = ov.querySelector('[data-lista]'); if (l) l.innerHTML = filasMaterial(id) || MAT_VACIO; render(); };
   if (p.carpeta) sincMaterial(id, ov);
 }
 // Trae lo que se subió directo a la carpeta de Drive (sin pasar por la app) y lo suma a la lista
@@ -2181,6 +2186,8 @@ function tomarResultado(piezaId, j) {
   if (j.archivo.tipo === 'portada' && !p.portada_url) p.portada_url = j.archivo.url;
   if (j.estado && j.estado !== p.estado) { p.estado = j.estado; p.cambios_abiertos = ''; }
 }
+// Lo que esa persona ya subió y todavía puede borrar (al subir una edición o un diseño)
+function misSubidas(id) { const xs = ordenArch(S.data.archivos.filter(a => a.pieza_id === id)); const mios = xs.filter(archBorrable); return mios.length ? `<div class="clb" style="margin:14px 0 2px">Lo que ya subiste</div><div class="list">${mios.map(a => archFila(a, xs, 1)).join('')}</div>` : ''; }
 function quienRevisa(j) { return j && j.estado === 'revision_paula' ? 'Paula' : 'Pedro'; }
 function subirEdicion(id) {
   const p = S.data.piezas.find(x => x.id === id); if (!p) return;
@@ -2188,10 +2195,12 @@ function subirEdicion(id) {
   const ov = modal(`<h2>${S.rol === 'daniela' ? 'Subir diseño' : 'Subir edición'} · ${h(p.titulo)}<button class="x" data-x>×</button></h2>
     <label class="drop"><input type="file" style="display:none" data-f ${S.rol === 'editor' ? 'accept="video/*"' : S.rol === 'daniela' ? 'multiple' : ''}><b>${S.rol === 'daniela' ? 'Tocá para elegir los archivos' : 'Tocá para elegir el archivo'}</b><br><small class="mute">${S.rol === 'daniela' ? 'Si son varias placas, elegilas todas juntas: se ordenan por nombre (1, 2, 3…). Van a la carpeta de esta pieza, en su mes.' : 'Va a la carpeta de este video, en su mes. Puede pesar lo que sea.'}</small></label>
     <div class="prog2" style="display:none"><i></i></div><p class="mute" data-st style="margin:8px 0 0;font-size:13px"></p>
+    <div data-lista>${misSubidas(id)}</div>
     <details class="dt"><summary>Prefiero pegar un link de Drive</summary>${F('Link', I('url', '', 'url', 'placeholder="https://drive.google.com/…"'))}<button class="btn sm" data-lk>Guardar link</button></details>
     ${F(S.rol === 'daniela' ? 'Nota para quien lo revisa (opcional)' : 'Nota para Pedro (opcional)', I('nota', ''))}
     <div class="ft"><button class="btn ghost" data-x>Cerrar</button></div>`, { sm: true });
   $$('[data-x]', ov).forEach(b => b.onclick = () => cerrar(ov));
+  ov._re = () => { ov.querySelector('[data-lista]').innerHTML = misSubidas(id); render(); };
   const st = ov.querySelector('[data-st]'), bar = ov.querySelector('.prog2'), barI = bar.querySelector('i');
   ov.querySelector('[data-f]').onchange = async e => {
     const fs = [...e.target.files].sort((a, b) => a.name.localeCompare(b.name, 'es', { numeric: true })); if (!fs.length) return; bar.style.display = '';
@@ -2754,9 +2763,8 @@ function editarPieza(id, pre) {
     <details class="dt" ${['produccion', 'edicion'].includes(p.estado) ? 'open' : ''}><summary>Quién lo hace</summary>
       <div class="fr">${F('Lo tiene ahora', SEL('responsable', RESP, p.responsable))}${F('Creador/a', I('creador', p.creador))}${F('Editor/a', SEL('editor', edOpts, p.editor || (['reel', 'video_ia', 'youtube'].includes(p.tipo || 'reel') ? editorCli(p.cliente_id) : '')))}${F('Entrega de la edición', I('entrega', p.entrega, 'date'))}</div>
     </details>
-    ${id ? `<div class="card" style="padding:12px 14px;margin:8px 0 10px"><h3>Archivos <span class="pill mute">${archs.length}</span><button class="btn xs sp" type="button" onclick="abrirCarpetaVideo('${id}')">Carpeta ↗</button><label class="btn xs">Subir archivo<input type="file" style="display:none" data-upa></label><button class="btn xs" data-link>Pegar link</button></h3>
-      ${(() => { const en = dzEntregas(p, dzArchsP(id)); return en ? dzEntHtml(p, en, false) : ''; })()}${miniArchivos(archs.filter(a => esImagen(a) || esVideo(a)))}
-      <div class="files" id="files">${archs.map(a => `<div class="row"><span class="d">${h(TIPO_ARCHIVO[a.tipo] || a.tipo)}<small>v${h(a.version)}</small></span><div class="t"><b><a href="${h(a.url)}" target="_blank" rel="noopener">${h(a.nombre || a.url)}</a></b><small>${h(quien(a.por))} · ${h(hace(a.created))}${a.nota ? ' · ' + h(a.nota) : ''}</small></div></div>`).join('') || '<div class="empty" style="padding:8px">Todavía sin archivos. Subí el crudo, el editado, la portada o el diseño.</div>'}</div></div>` : ''}
+    ${id ? `<div class="card" style="padding:12px 14px;margin:8px 0 10px"><h3>Archivos <span class="pill mute" data-narch>${archs.length}</span><button class="btn xs sp" type="button" onclick="abrirCarpetaVideo('${id}')">Carpeta ↗</button><label class="btn xs">Subir archivo<input type="file" style="display:none" data-upa></label><button class="btn xs" data-link>Pegar link</button></h3>
+      <div data-archs>${archsFicha(p)}</div></div>` : ''}
     <details class="dt" ${['aprobado', 'programado'].includes(p.estado) || p.metricool ? 'open' : ''}><summary>Publicación</summary>
       ${metricoolHtml(p)}
       <div class="fr">${F('Link al archivo final', I('archivo_url', p.archivo_url, 'url', 'placeholder="https://"'))}${F('Portada', I('portada_url', p.portada_url, 'url', 'placeholder="https://"'))}${F('Link publicado', I('link_publicado', p.link_publicado, 'url'))}</div>
@@ -2768,6 +2776,7 @@ function editarPieza(id, pre) {
     </details>
     <div class="ft"><div class="l">${id ? `${es('paula', 'pedro') ? '<button class="btn sm ghost danger" data-del>Borrar</button>' : ''}${es('paula', 'pedro', 'victoria') ? '<button class="btn sm" data-dup>Duplicar</button><button class="btn sm" data-copy>Copiar copy</button>' : ''}${es('paula', 'pedro') && ['revision_pedro', 'revision_paula'].includes(p.estado) ? '<button class="btn sm" data-rev>Revisar</button>' : ''}${soloLectura ? '' : '<button class="btn sm" data-mover>Cambiar paso…</button>'}` : ''}</div>${soloLectura ? `<button class="btn" data-sub>Subir diseño</button><button class="btn pri" data-ok>${quedan ? 'Siguiente' : 'Cerrar'}</button>` : `<button class="btn ghost" data-x>Cancelar</button><button class="btn pri" data-ok>${quedan ? 'Guardar y seguir' : 'Guardar'}</button>`}</div>`);
   $$('[data-x]', ov).forEach(b => b.onclick = () => { S._cola = null; cerrar(ov); });
+  if (id) ov._re = a => { const q = S.data.piezas.find(z => z.id === id) || p; archRepintar(ov, q, a, () => archsFicha(q)); const n = ov.querySelector('[data-narch]'); if (n) n.textContent = S.data.archivos.filter(z => z.pieza_id === id).length; };
   if (soloLectura) $$('input,select,textarea', ov).forEach(e => { if (!e.hasAttribute('data-upa')) e.disabled = true; });
   const bArm = ov.querySelector('[data-armar]'); if (bArm) bArm.onclick = () => armarGuion(ov);
   const siguiente = () => { if (S._cola && S._cola.length) { const nx = S._cola.shift(); setTimeout(() => editarPieza(nx), 60); } else S._cola = null; };
@@ -2940,18 +2949,24 @@ function autoHistorias() {
   if (!rows.length) return toast('El mes ya está cubierto', 'warn');
   confirmar(`Voy a crear ${rows.length} historias planificadas para ${nombreMes(S.mes, true)} según la cadencia de cada cliente (sin huecos largos). Después les cambiás el tema.`, () => { rows.forEach(r => S.data.historias.push(r)); enviar({ action: 'upsert_many', col: 'historias', rows }); toast(rows.length + ' historias creadas ✓'); render(); });
 }
-function editarHistoria(id, pre) { if (S.rol === 'daniela' && id) return verDis('h', id, []); if (S.rol === 'victoria' && !editarHistoria._full) return id ? fichaHistoria({ id }) : fichaHistoria({ cid: (pre || {}).cliente_id, fecha: (pre || {}).fecha }); const ov = editarHistoria0(id, pre); if (ov) { const md = ov.querySelector('.md'); md.classList.remove('sm'); md.style.width = 'min(760px,100%)'; } }
+// Archivos dentro de la ficha de una pieza
+function archsFicha(p) {
+  const archs = ordenArch(S.data.archivos.filter(a => a.pieza_id === p.id)); const en = dzEntregas(p, dzArchsP(p.id));
+  return `${en ? dzEntHtml(p, en, false) : ''}${miniArchivos(archs.filter(a => esImagen(a) || esVideo(a)))}
+      <div class="files" id="files">${archs.map(a => archFila(a, archs)).join('') || '<div class="empty" style="padding:8px">Todavía sin archivos. Subí el crudo, el editado, la portada o el diseño.</div>'}</div>`;
+}
+function editarHistoria(id, pre) { if (S.rol === 'daniela' && id) return verDis('h', id, []); if (S.rol === 'victoria' && !editarHistoria._full) return id ? fichaHistoria({ id }) : fichaHistoria({ cid: (pre || {}).cliente_id, fecha: (pre || {}).fecha }); const ov = editarHistoria0(id, pre); if (ov) { const md = ov.querySelector('.md'); md.classList.remove('sm'); md.style.width = 'min(760px,100%)'; if (id) ov._re = a => { const xs = S.data.archivos.filter(z => z.pieza_id === id); archRepintar(ov, S.data.historias.find(z => z.id === id) || {}, a, () => archMinis(xs)); const n = ov.querySelector('[data-narch]'); if (n) n.textContent = xs.length; render(); }; } }
 function editarHistoria0(id, pre) {
   const x = id ? S.data.historias.find(z => z.id === id) : Object.assign({ cliente_id: S.cliente !== 'all' ? S.cliente : (clientesActivos()[0] || {}).id, fecha: hoy(), tipo: 'diseno', estado: 'plan', hora: '' }, pre || {});
   if (!x) return;
   return pedir(id ? 'Historia' : 'Nueva historia',
     F('Cliente', SEL('cliente_id', selCliOpts(), x.cliente_id)) + F('Fecha', I('fecha', x.fecha, 'date')) + F('Hora', I('hora', x.hora, 'time')) + F('Tipo', SEL('tipo', { diseno: 'Diseño', grabada: 'Grabada', repost: 'Repost / reel al story', encuesta: 'Encuesta / sticker' }, x.tipo)) + F('Estado', SEL('estado', { plan: 'Planificada', lista: 'Lista para publicar', publicada: 'Publicada' }, x.estado)),
     ov => { const row = { id: x.id }; ['cliente_id', 'fecha', 'hora', 'tipo', 'estado', 'titulo', 'copy', 'sticker', 'archivo_url', 'notas'].forEach(k => row[k] = fv(ov, k)); if (row.estado === 'publicada' && !x.publicado_el) row.publicado_el = hoy(); save('historias', row); render(); },
-    `<div class="fr one">${F('Título / tema', I('titulo', x.titulo, 'text', 'autofocus'))}</div>${x.copy ? `<div class="tbdesc" style="max-height:360px;overflow:auto;margin-bottom:10px">${tbMd(x.copy)}</div>` : ''}${id ? `<div class="hfiles"><b>Archivos</b> <span class="pill mute">${S.data.archivos.filter(a => a.pieza_id === id).length}</span><label class="btn xs" style="margin-left:auto">Subir archivo<input type="file" style="display:none" onchange="subirArchivoHistoria('${id}',this)"></label></div>${miniArchivos(S.data.archivos.filter(a => a.pieza_id === id))}` : ''}<details class="dt" ${x.copy ? '' : 'open'}><summary>${x.copy ? 'Editar el texto' : 'Escribir el texto'}</summary><div class="fr one">${F('Contenido (texto en pantalla, sticker, botón, fotos)', T('copy', x.copy, 10))}</div></details><div class="fr">${F('Sticker / CTA', I('sticker', x.sticker))}${F('Archivo', I('archivo_url', x.archivo_url, 'url'))}</div><div class="fr one">${F('Notas', T('notas', x.notas, 2))}</div>${id ? `<div style="display:flex;gap:6px;margin-bottom:8px"><button class="btn sm ghost danger" onclick="confirmar('¿Borrar historia?',()=>{del('historias','${id}');cerrarTodo();render()})">Borrar</button><button class="btn sm" onclick="marcarHistoria('${id}');cerrarTodo()">Publicada ✓</button></div>` : ''}`);
+    `<div class="fr one">${F('Título / tema', I('titulo', x.titulo, 'text', 'autofocus'))}</div>${x.copy ? `<div class="tbdesc" style="max-height:360px;overflow:auto;margin-bottom:10px">${tbMd(x.copy)}</div>` : ''}${id ? `<div class="hfiles"><b>Archivos</b> <span class="pill mute" data-narch>${S.data.archivos.filter(a => a.pieza_id === id).length}</span><label class="btn xs" style="margin-left:auto">Subir archivo<input type="file" style="display:none" onchange="subirArchivoHistoria('${id}',this)"></label></div><div data-archs>${archMinis(S.data.archivos.filter(a => a.pieza_id === id))}</div>` : ''}<details class="dt" ${x.copy ? '' : 'open'}><summary>${x.copy ? 'Editar el texto' : 'Escribir el texto'}</summary><div class="fr one">${F('Contenido (texto en pantalla, sticker, botón, fotos)', T('copy', x.copy, 10))}</div></details><div class="fr">${F('Sticker / CTA', I('sticker', x.sticker))}${F('Archivo', I('archivo_url', x.archivo_url, 'url'))}</div><div class="fr one">${F('Notas', T('notas', x.notas, 2))}</div>${id ? `<div style="display:flex;gap:6px;margin-bottom:8px"><button class="btn sm ghost danger" onclick="confirmar('¿Borrar historia?',()=>{del('historias','${id}');cerrarTodo();render()})">Borrar</button><button class="btn sm" onclick="marcarHistoria('${id}');cerrarTodo()">Publicada ✓</button></div>` : ''}`);
 }
 async function subirArchivoHistoria(id, inp) {
   const f = inp.files && inp.files[0]; if (!f) return; const lb = inp.parentElement; lb.firstChild.textContent = 'Subiendo… ';
-  try { const j = await subirAPieza(id, f, 'final', ''); if (j && j.archivo) { S.data.archivos.push(j.archivo); const x = S.data.historias.find(z => z.id === id); if (x && !x.archivo_url) x.archivo_url = j.archivo.url; } toast('Archivo subido ✓'); cerrarTodo(); editarHistoria(id); }
+  try { const j = await subirAPieza(id, f, 'final', ''); if (j && j.archivo) { S.data.archivos.push(j.archivo); const x = S.data.historias.find(z => z.id === id); if (x) x.archivo_url = j.principal || x.archivo_url || j.archivo.url; } toast('Archivo subido ✓'); cerrarTodo(); editarHistoria(id); }
   catch (e) { toast('No se pudo subir: ' + e.message, 'err'); lb.firstChild.textContent = 'Subir archivo'; }
 }
 function marcarHistoria(id) { save('historias', { id, estado: 'publicada', publicado_el: hoy() }, true); toast('Historia publicada ✓'); render(); }
@@ -3565,7 +3580,48 @@ function dzEntregas(r, fs) {
 }
 function dzRevDe(r) { return (!r.area || r.area === 'redes') && !soloPub(r.cliente_id) ? 'revision_paula' : 'revision_pedro'; }
 function dzQuienRev(r) { return dzRevDe(r) === 'revision_paula' ? 'Paula' : 'Pedro'; }
-async function dzBorrarArch(ids) { for (const id of ids) { const j = await api.post({ action: 'delete', col: 'archivos', id, drive: 'papelera' }); if (j && j.ok === false) throw new Error(j.error || 'No se pudo quitar'); S.data.archivos = S.data.archivos.filter(a => a.id !== id); } }
+async function dzBorrarArch(ids) {
+  for (const id of ids) {
+    const j = await api.post({ action: 'delete', col: 'archivos', id, drive: 'papelera' }); if (j && j.ok === false) throw new Error(j.error || 'No se pudo quitar'); S.data.archivos = S.data.archivos.filter(a => a.id !== id);
+    // el servidor (v49) deja la pieza o la historia apuntando al archivo que queda y devuelve lo que cambió
+    const d = j && j.destino; const x = d && (S.data.piezas.find(z => z.id === d.id) || S.data.historias.find(z => z.id === d.id)); if (x) Object.assign(x, d);
+  }
+}
+// ─── Borrar lo que uno subió (todos los paneles) ───
+// Cada persona borra solo lo suyo (Daniela también lo de su apoyo), y nunca lo que ya está aprobado, publicado o mirando el cliente. En editoras y apoyo lo controla también el servidor (v49).
+function archPropio(a) { const yo = ['editor', 'asistente'].includes(S.rol) ? S.rol + ':' + S.cliente_id : S.rol; return !!a.por && (a.por === yo || (S.rol === 'daniela' && /^asistente:/.test(a.por))); }
+function archBorrable(a) {
+  if (!archPropio(a)) return false;
+  const x = S.data.historias.find(z => z.id === a.pieza_id); if (x) return x.estado !== 'publicada' && (S.rol !== 'asistente' || x.apoyo_estado !== 'ok');
+  const p = S.data.piezas.find(z => z.id === a.pieza_id); if (!p || okFinal(p)) return false;
+  if (S.rol === 'editor') return ['editado', 'final'].includes(a.tipo) && ['edicion', 'revision_paula', 'revision_pedro'].includes(p.estado);
+  if (S.rol === 'asistente' && p.apoyo_estado === 'ok') return false;
+  return !['cliente', ...DIS_FIN.filter(e => e !== 'aprobado' || S.rol !== 'paula')].includes(p.estado); // Paula carga archivos finales cuando la pieza ya está aprobada
+}
+function archMismo(a, b) { const n = x => String(x || '').trim().toLowerCase(); return !!n(a) && n(a) === n(b); }
+// Versión anterior = hay otro más nuevo con el mismo nombre y del mismo tipo. El material crudo no cuenta (las cámaras repiten nombres), ni los links pegados (todos se llaman igual)
+function archVieja(a, xs) { return !!a.file_id && ['diseno', 'final', 'editado', 'portada'].includes(a.tipo) && xs.some(b => b.id !== a.id && !!b.file_id && b.tipo === a.tipo && archMismo(a.nombre, b.nombre) && String(b.created || '') > String(a.created || '')); }
+const archBtn = a => archBorrable(a) ? `<button class="btn xs" type="button" onclick="borrarArchivo('${h(a.id)}',this)">Borrar</button>` : '';
+function archMinis(xs) { return xs.some(a => archVieja(a, xs) || archBorrable(a)) ? miniArchivos(xs, a => (archVieja(a, xs) ? '<span class="ant">Versión anterior</span>' : '') + archBtn(a)) : miniArchivos(xs); }
+function archFila(a, xs, flecha) { return `<div class="row"><span class="d">${h(TIPO_ARCHIVO[a.tipo] || a.tipo)}<small>v${h(a.version)}</small></span><div class="t"><b><a href="${h(a.url)}" target="_blank" rel="noopener">${h(a.nombre || (flecha ? 'Archivo' : a.url))}${flecha ? ' ↗' : ''}</a></b><small>${archVieja(a, xs) ? '<span class="warn" style="font-weight:700">Versión anterior</span> · ' : ''}${h(quien(a.por))} · ${h(hace(a.created))}${a.nota ? ' · ' + h(a.nota) : ''}</small></div>${archBtn(a)}</div>`; }
+function archQuePasa(a) { // lo que hay que saber antes de borrar
+  const DIS = ['diseno', 'final'], fam = S.rol === 'editor' ? ['editado', 'final'] : a.tipo === 'portada' ? ['portada'] : DIS; if (!fam.includes(a.tipo)) return '';
+  if (S.data.archivos.some(b => b.id !== a.id && b.pieza_id === a.pieza_id && fam.includes(b.tipo))) return '';
+  if (S.rol === 'editor') return ' Es tu única edición de este video: vuelve a «Para editar».';
+  if (a.tipo === 'portada') return ' El reel queda sin tapa' + (S.rol === 'daniela' || S.rol === 'asistente' ? ' y vuelve a tu lista.' : '.');
+  return S.rol === 'daniela' || S.rol === 'asistente' ? ' Es el único archivo: el diseño vuelve a tu lista como «Para diseñar».' : ' Es el único archivo que tiene.';
+}
+// La ventana que lo muestra dice cómo se vuelve a pintar en ov._re
+function borrarArchivo(id, btn) {
+  const a = S.data.archivos.find(x => x.id === id); if (!a || !archBorrable(a)) return toast('Ese archivo ya no se puede borrar', 'warn'); const ov = btn && btn.closest('.ov');
+  confirmar(`¿Borrar «${a.nombre || 'este archivo'}»? ${a.file_id ? 'Va a la papelera de Drive (se puede recuperar durante 30 días).' : 'Sale del panel; el archivo sigue en Drive.'}${archQuePasa(a)}`, async () => {
+    const bs = ov ? $$('.mini-w .btn,.row .btn.xs,[data-hf]', ov) : []; bs.forEach(x => { x.disabled = true; }); if (btn) btn.textContent = 'Borrando…';
+    try { await dzBorrarArch([id]); toast('Borrado ✓'); if (ov && ov._re && document.body.contains(ov)) ov._re(a); else render(); }
+    catch (er) { bs.forEach(x => { x.disabled = false; }); if (btn) btn.textContent = 'Borrar'; toast('No se pudo borrar: ' + (er.message || er), 'err'); }
+  });
+}
+// Después de borrar dentro de una ficha con campos sin guardar: se repintan solo los archivos y los links que cambiaron
+function archRepintar(ov, r, a, html) { const c = ov.querySelector('[data-archs]'); if (c) c.innerHTML = html(); ['archivo_url', 'portada_url'].forEach(k => { const e = ov.querySelector(`[name="${k}"]`); if (e && (e.value === a.url || (a.file_id && e.value.includes(a.file_id)))) e.value = r[k] || ''; }); }
 async function dzAvisarCambio(r, nombres) {
   try { await api.post({ action: 'upsert', col: 'notificaciones', row: { para: dzRevDe(r) === 'revision_paula' ? 'paula' : 'pedro', tipo: 'diseno_cargado', titulo: `${r.cliente_id ? cliN(r.cliente_id) + ': ' : ''}Daniela cambió archivos de "${r.titulo}"`, detalle: nombres.length ? 'Cambió: ' + nombres.join(' · ') : 'Hay una versión nueva para mirar.', cliente_id: r.cliente_id || '', pieza_id: r.id, vista: '', leida: '0', mail: '' } }); } catch (e) {}
 }
@@ -3734,7 +3790,7 @@ function verDis(k, id, cola) {
   const links = [c.canva ? `<a class="btn sm" href="${h(c.canva)}" target="_blank" rel="noopener">Canva ↗</a>` : '', c.drive ? `<a class="btn sm" href="${h(c.drive)}" target="_blank" rel="noopener">Drive ↗</a>` : '', proy && proy.brief_url ? `<a class="btn sm" href="${h(proy.brief_url)}" target="_blank" rel="noopener">Leer primero ↗</a>` : '', proy && proy.carpeta_url ? `<a class="btn sm" href="${h(proy.carpeta_url)}" target="_blank" rel="noopener">Carpeta ↗</a>` : ''].join('');
   const ov = modal(`<h2>${h(i.titulo)} <span class="pill mute">${h(i.cid ? cliN(i.cid) : (proy && proy.marca) || 'Proyecto aparte')}</span><span class="pill mute">${h(tipoN)}</span>${dzEstPill(i)}${cola.length ? `<span class="pill">quedan ${cola.length}</span>` : ''}<button class="x" data-x>×</button></h2>
     ${linea ? `<p class="mute" style="margin:-4px 0 10px;font-size:13.5px">${h(linea)}</p>` : ''}${revAp}${camb}${notaAp}${brief}${reglas}
-    ${ent ? dzEntHtml(r, i.en, true) + (mandar ? `<div style="display:flex;justify-content:flex-end;margin:-2px 0 6px"><button class="btn pri" data-mandar>${r.cambios_abiertos === '1' ? 'Listo, mandar a ' : 'Mandar a '}${h(dzQuienRev(r))}</button></div>` : '') : `<div class="hfiles"><b>${ap ? 'Lo que subiste' : k === 't' ? 'Tapa' : 'Diseños'}</b> <span class="pill mute">${i.fs.length}</span><label class="btn sm ${lista ? '' : 'pri'}" style="margin-left:auto">${i.fs.length ? 'Subir otra versión' : k === 't' ? 'Subir tapa' : 'Subir diseño'}<input type="file" ${multi ? 'multiple' : ''} accept="image/*,video/*,application/pdf" style="display:none" data-hf></label></div>${miniArchivos(i.fs)}`}
+    ${ent ? dzEntHtml(r, i.en, true) + (mandar ? `<div style="display:flex;justify-content:flex-end;margin:-2px 0 6px"><button class="btn pri" data-mandar>${r.cambios_abiertos === '1' ? 'Listo, mandar a ' : 'Mandar a '}${h(dzQuienRev(r))}</button></div>` : '') : `<div class="hfiles"><b>${ap ? 'Lo que subiste' : k === 't' ? 'Tapa' : 'Diseños'}</b> <span class="pill mute">${i.fs.length}</span><label class="btn sm ${lista ? '' : 'pri'}" style="margin-left:auto">${i.fs.length ? 'Subir otra versión' : k === 't' ? 'Subir tapa' : 'Subir diseño'}<input type="file" ${multi ? 'multiple' : ''} accept="image/*,video/*,application/pdf" style="display:none" data-hf></label></div>${archMinis(i.fs)}`}
     <p class="mute" data-st style="margin:8px 0 0;font-size:13px">${ent ? dzAyudaEnt(i) : dzAyuda(i)}</p>
     <div class="ft"><div class="l">${links}${apHtml}</div><button class="btn ${cola.length ? 'ghost' : 'pri'}" data-x>${cola.length ? 'Terminar' : 'Cerrar'}</button>${cola.length ? '<button class="btn pri" data-sig>Siguiente ›</button>' : ''}</div>`);
   const md = ov.querySelector('.md'); md.style.width = 'min(780px,100%)';
@@ -3748,8 +3804,10 @@ function verDis(k, id, cola) {
   const bc = ov.querySelector('[data-apc]'); if (bc) bc.onclick = () => pedir(`Pedirle un cambio a ${apoyoN(r.apoyo)}`, `<div class="fr one">${F('Qué tiene que cambiar', T('texto', '', 3))}</div>`, ov2 => { const t = fv(ov2, 'texto'); if (!t) { toast('Escribí qué cambiar', 'err'); return false; } dzApoyoCambio(k, id, t).then(ok => { if (ok) re(); }); });
   const st = ov.querySelector('[data-st]');
   if (ent) { dzEntEventos(ov, r, st, re); return; }
+  ov._re = re;
   ov.querySelector('[data-hf]').onchange = async e => {
     const fs = [...e.target.files].sort((a, b) => a.name.localeCompare(b.name, 'es', { numeric: true })); if (!fs.length) return; let j = null;
+    const viejos = i.fs.filter(a => archBorrable(a) && fs.some(f => archMismo(f.name, a.nombre))); // mismo nombre = reemplaza a lo que ya estaba
     try {
       for (let n = 0; n < fs.length; n++) {
         const pre = fs.length > 1 ? (n + 1) + ' de ' + fs.length + ' · ' : '';
@@ -3758,9 +3816,11 @@ function verDis(k, id, cola) {
         if (j && j.archivo) S.data.archivos.push(j.archivo);
         if (j && j.estado && k !== 't') r.estado = j.estado;
         if (ap) r.apoyo_estado = 'revisar';
-        else { if (r.apoyo && r.apoyo_estado !== 'ok') r.apoyo_estado = 'ok'; if (k === 't' && j && j.archivo) r.portada_url = j.archivo.url; if (k === 'p') r.cambios_abiertos = ''; if (k === 'h' && !r.archivo_url && j && j.archivo) r.archivo_url = j.archivo.url; }
+        else { if (r.apoyo && r.apoyo_estado !== 'ok') r.apoyo_estado = 'ok'; if (k === 't' && j && j.archivo) r.portada_url = j.archivo.url; if (k === 'p') r.cambios_abiertos = ''; if (k === 'h' && j && j.archivo) r.archivo_url = j.principal || r.archivo_url || j.archivo.url; }
       }
-      toast(dzToast(i, fs.length)); re();
+      let reem = ''; // lo nuevo ya está guardado: si falla el borrado, la anterior queda a la vista con su botón
+      if (viejos.length) { st.textContent = 'Sacando la versión anterior…'; try { await dzBorrarArch(viejos.map(a => a.id)); reem = viejos.length > 1 ? ' Reemplazó a las anteriores.' : ' Reemplazó a la anterior.'; } catch (e2) { reem = ' La versión anterior no se pudo sacar: borrala con su botón.'; } }
+      toast(dzToast(i, fs.length) + reem); re();
     } catch (er) { st.textContent = 'No se pudo subir: ' + er.message + '. Probá de nuevo.'; }
   };
 }
@@ -3792,7 +3852,8 @@ function dzEntEventos(ov, r, st, re) {
   });
   const bm = ov.querySelector('[data-mandar]'); if (bm) bm.onclick = () => run(() => dzCerrarEnt(r, { mandar: true }));
 }
-function dzAyuda(i) {
+function dzAyuda(i) { return dzAyuda0(i) + (i.fs.some(archBorrable) ? ' Para corregir uno, subilo con el mismo nombre y reemplaza al anterior; si uno no va, tocá Borrar.' : ''); }
+function dzAyuda0(i) {
   if (S.rol === 'asistente') return i.apE === 'revisar' ? 'Daniela ya tiene el aviso: lo mira y te avisa.' : 'Cuando lo subas, a Daniela le llega el aviso para revisarlo.' + (i.k !== 't' ? ' Si son varias imágenes, elegilas todas juntas.' : '');
   if (i.k === 't') return i.fs.length ? 'La tapa queda en el reel: Paula la usa al publicar.' : 'Subí la imagen de la tapa: queda en la pieza del reel para cuando Paula lo publica.';
   if (i.k === 'h') return i.est === 'ok' ? 'Ya está lista para que Paula la suba el día que sale.' : 'Si son varias placas, elegilas todas juntas: se ordenan por nombre (1, 2, 3…). Al subirla queda lista para Paula.';

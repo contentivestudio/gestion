@@ -517,7 +517,8 @@ function estadoP(p) { return FUERA.includes(p.estado) ? ['Publicada', 'ok'] : p.
 const enPlan = p => p.visible_cliente === '1' || p.estado === 'cliente' || LISTAS.includes(p.estado) || FUERA.includes(p.estado);
 const delMes = m => S.d.piezas.filter(p => enSel(p) && enPlan(p) && mesP(p) === m);
 const histMes = m => S.d.historias.filter(x => enSel(x) && x.estado !== 'plan' && String(x.fecha || '').startsWith(m));
-const imgsP = p => sortBy(S.d.archivos.filter(a => a.pieza_id === p.id && ['final', 'diseno'].includes(a.tipo) && /\.(png|jpe?g|webp)$/i.test(a.nombre || '')), a => a.nombre).map(a => a.file_id || driveId(a.url)).filter(Boolean);
+// Si una imagen se corrigió y se volvió a subir con el mismo nombre, se muestra solo la última (la lista viene en orden de carga)
+const imgsP = p => sortBy([...S.d.archivos.filter(a => a.pieza_id === p.id && ['final', 'diseno'].includes(a.tipo) && /\.(png|jpe?g|webp)$/i.test(a.nombre || '')).reduce((m, a) => m.set(a.nombre.trim().toLowerCase(), a), new Map()).values()], a => a.nombre).map(a => a.file_id || driveId(a.url)).filter(Boolean);
 const tapaP = p => driveId(p.portada_url) || (DISENO.includes(p.tipo) ? imgsP(p)[0] : '') || driveId(p.archivo_url);
 const foto = (id, w) => id ? `<img src="${mini(id, w)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-err>` : '';
 const redesTx = p => lista(redesArr(p.redes).map(r => REDES[r]).filter(Boolean));
