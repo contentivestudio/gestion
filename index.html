@@ -4363,8 +4363,8 @@ async function conectarGPT() {
     ${ult ? `<div class="banner info" style="margin-bottom:14px"><b>Conectado ✓</b> Lo usaste por última vez ${h(hace(ult))}.</div>` : ''}
     <ol class="gp-l">${paso(1, 'Copiá tu dirección', `<button class="btn pri sm" data-c>Copiar mi dirección</button>`)}
       ${paso(2, 'Abrí ChatGPT en la compu', 'Entrá a <a href="https://chatgpt.com/plugins" target="_blank" rel="noopener">Complementos</a>, tocá <b>Añadir</b> y elegí <b>Añadir servidor MCP personalizado</b>.')}
-      ${paso(3, 'Completá tres cosas', 'Nombre: <b>Panel Contentive</b>. URL del servidor: pegá tu dirección. Autenticación: <b>Sin autenticación</b>. Tildá el aviso y creá el complemento.')}
-      ${paso(4, 'Pedile lo que necesites', 'En un chat escribí <b>@Panel Contentive</b> y tu pedido. Cuando va a guardar, ChatGPT te pide confirmar.')}</ol>
+      ${paso(3, 'Completá tres cosas', 'Nombre: <b>Panel Contentive</b>. URL del servidor: pegá tu dirección. Autenticación: <b>Sin autenticación</b>. Tildá el aviso, tocá <b>Crear como complemento</b> y después <b>Conectar</b>.')}
+      ${paso(4, 'Pedile lo que necesites', 'En un chat escribí <b>@Panel Contentive</b> y tu pedido. A veces te pide permiso antes de guardar o borrar: tocá <b>Permitir</b>.')}</ol>
     <div class="clb" style="margin:16px 0 6px">Para copiar y probar</div><div class="gp-e">${['¿Qué falta cargar de Seklou en febrero?', 'Cargá al panel todo el mes que armamos acá, tal cual está.', 'En el reel 5 de TecnoTips de febrero, cambiá el copy por este: …', 'Pasá la historia del 4 al 6 de febrero.'].map(t => `<button class="btn xs ghost" data-t="${h('@Panel Contentive ' + t)}">${h(t)}</button>`).join('')}</div>
     <p class="mute" style="font-size:13px;line-height:1.5;margin:14px 0 0">Esa dirección es personal: entra a tu panel. Pegala solo en tu ChatGPT. Si cambiás tu clave, volvé acá y copiala de nuevo.</p>
     <div class="ft"><div class="l"><button class="btn sm ghost" data-q>Desconectar</button></div><button class="btn" data-x>Listo</button></div>`; x();
