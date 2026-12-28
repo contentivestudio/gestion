@@ -623,6 +623,15 @@ details.dt[open]>summary::before{content:'▾  '}
 .enc-q{font-weight:700;font-size:15px}.enc-op{display:flex;gap:8px;flex-wrap:wrap}.enc-box textarea{width:100%;box-sizing:border-box}
 .enc-x{position:absolute;top:10px;right:12px;background:none;border:0;color:var(--mute,#999);font-size:12.5px;cursor:pointer}
 @media (max-width:760px){.enc-box{bottom:78px}}
+/* Cambios por parte */
+.camb{font-size:14px;margin-bottom:10px}.camb>b{display:block}.caml{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}.caml li{display:flex;gap:12px;align-items:center;line-height:1.45}.caml li span{overflow-wrap:anywhere;min-width:0}.caml img{width:44px;height:55px;object-fit:cover;border-radius:9px;display:block}.caml a{flex:none}
+.cam{display:flex;flex-direction:column;gap:8px}.camr{display:flex;gap:14px;padding:12px 14px;border-radius:18px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.08)}.camr:focus-within{border-color:rgba(255,199,5,.5)}
+.camv{width:62px;height:78px;flex:none;border-radius:12px;overflow:hidden;background:rgba(255,255,255,.07);display:grid;place-items:center;text-decoration:none;font-size:20px;color:var(--ink)}.camv img{width:100%;height:100%;object-fit:cover;display:block}.camv.ic{height:50px;color:var(--accent);background:rgba(255,199,5,.1)}
+.camt{flex:1;min-width:0}.camt label{display:flex;align-items:baseline;gap:10px;margin-bottom:6px}.camt label small{margin-left:auto;color:var(--mute);white-space:nowrap}.camt textarea{resize:none;min-height:44px;overflow:auto;line-height:1.45}.camt .dt{margin-top:8px}
+.md .camf{position:sticky;bottom:-20px;margin:14px -24px -20px;padding:12px 24px 18px;background:#1B1E28;border-top:1px solid var(--line);z-index:2}
+.camg{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 10px;margin-bottom:8px;scroll-snap-type:x proximity}.camg a{flex:none;scroll-snap-align:start;text-decoration:none;color:var(--mute);font-size:12.5px}.camg img{height:min(46vh,380px);width:auto;max-width:78vw;border-radius:14px;display:block;background:rgba(255,255,255,.06);margin-bottom:6px}.camg .no{height:min(46vh,380px);width:240px;border-radius:14px;background:rgba(255,255,255,.06);display:grid;place-items:center;font-size:30px;margin-bottom:6px}
+.pp-cam .caml{margin-top:6px}.pp-cam .caml li b{font-weight:700}
+@media (max-width:760px){.camr{padding:11px 12px;gap:11px}.camv{width:50px;height:63px}.md .camf{margin:14px -14px -16px;padding:12px 14px 16px;bottom:-16px}.md .camf [data-q]{order:-1;flex:1 0 100%}}
 </style>
 </head>
 <body>
@@ -688,7 +697,7 @@ const ESTADOS = [
 const EST = Object.fromEntries(ESTADOS.map(e => [e.id, e]));
 // Pedro aprueba desde su panel (columna ok_final con fecha y hora). La pieza espera ahí hasta que él manda el plan completo al cliente.
 // Vale solo si no volvió a entrar a revisión ni le cambiaron el archivo después.
-function okFinal(p) { if (!p || p.estado !== 'revision_pedro' || !p.ok_final) return false; let h = []; try { h = JSON.parse(p.hist || '[]'); } catch (e) {} const en = h.filter(x => x.e === 'revision_pedro').map(x => String(x.ts || '')).pop() || ''; const ar = ((S.data && S.data.archivos) || []).filter(a => a.pieza_id === p.id && !['crudo', 'parcial', 'material', 'guion'].includes(a.tipo)).map(a => String(a.created || '')).sort().pop() || ''; return p.ok_final >= en && p.ok_final >= ar; }
+function okFinal(p) { if (!p || p.estado !== 'revision_pedro' || !p.ok_final) return false; let h = []; try { h = JSON.parse(p.hist || '[]'); } catch (e) {} const en = h.filter(x => x.e === 'revision_pedro').map(x => String(x.ts || '')).pop() || ''; const ar = ((S.data && S.data.archivos) || []).filter(a => a.pieza_id === p.id && !['crudo', 'parcial', 'material', 'guion'].includes(a.tipo) && !(a.tipo === 'portada' && !['carrusel', 'post', 'banner', 'ml'].includes(p.tipo))).map(a => String(a.created || '')).sort().pop() || ''; const cm = ((S.data && S.data.tareas) || []).filter(t => t.pieza_id === p.id && /^t_cam_/.test(t.id)).map(t => String(t.created || '')).sort().pop() || ''; return p.ok_final >= en && p.ok_final >= ar && p.ok_final >= cm; }
 function estN(p) { return okFinal(p) ? 'Aprobada por Pedro, espera el plan' : (EST[p.estado] || {}).n; }
 function estS(p) { return okFinal(p) ? 'Aprobada por Pedro' : (EST[p.estado] || {}).s; }
 const TIPOS = { reel: 'Reel', carrusel: 'Carrusel', video_ia: 'Video IA', video_cliente: 'Video del cliente', post: 'Post', youtube: 'YouTube', banner: 'Banner tienda', ml: 'Arte Mercado Libre', historia: 'Historia (diseño)', otro: 'Otro' };
@@ -1314,7 +1323,7 @@ function verNotis() {
   ov.querySelector('[data-all]').onclick = () => { marcarLeidas(ns.filter(n => n.leida !== '1').map(n => n.id)); cerrar(ov); };
 }
 function marcarLeidas(ids) { if (!ids.length) return; ids.forEach(id => { const n = S.data.notificaciones.find(x => x.id === id); if (n) n.leida = '1'; }); enviar({ action: 'notif_leidas', ids }); badges(); }
-function abrirNoti(id) { const n = S.data.notificaciones.find(x => x.id === id); if (!n) return; marcarLeidas([id]); cerrarTodo(); if (/^bj_/.test(n.pieza_id || '')) { const m = n.pieza_id.slice(-7); if (S.rol === 'victoria') return irCrear(n.cliente_id, m); irProp(n.cliente_id, m); if (es('paula', 'pedro')) setTimeout(() => editarBajada(n.cliente_id, m), 350); return; } if (/^fx_\d{4}-\d{2}$/.test(n.pieza_id || '')) return irMesVista(n.pieza_id.slice(3), '#calendario'); if (es('daniela', 'asistente') && n.pieza_id) { const p = S.data.piezas.find(z => z.id === n.pieza_id); if (p) return dzAbrir(DZ_TAPA_T.includes(p.tipo) ? 't' : 'p', p.id); if (S.data.historias.some(z => z.id === n.pieza_id)) return dzAbrir('h', n.pieza_id); } if (abrirNotiProp(n)) return; if (n.pieza_id && S.data.piezas.find(p => p.id === n.pieza_id)) { if (S.rol === 'cliente') verPiezaCliente(n.pieza_id); else if (S.rol === 'editor') verGuion(n.pieza_id); else editarPieza(n.pieza_id); } else if (n.tipo === 'factura' || n.tipo === 'pago') location.hash = '#facturas'; else render(); }
+function abrirNoti(id) { const n = S.data.notificaciones.find(x => x.id === id); if (!n) return; marcarLeidas([id]); cerrarTodo(); if (n.pieza_id && S.rol === 'victoria' && camPend(S.data.piezas.find(p => p.id === n.pieza_id), 'txt').length) return camTexto([n.pieza_id]); if (n.tipo === 'cambio_hecho' && S.rol === 'paula' && (S.data.piezas.find(p => p.id === n.pieza_id) || {}).estado === 'revision_paula') return revisarCola([n.pieza_id]); if (/^bj_/.test(n.pieza_id || '')) { const m = n.pieza_id.slice(-7); if (S.rol === 'victoria') return irCrear(n.cliente_id, m); irProp(n.cliente_id, m); if (es('paula', 'pedro')) setTimeout(() => editarBajada(n.cliente_id, m), 350); return; } if (/^fx_\d{4}-\d{2}$/.test(n.pieza_id || '')) return irMesVista(n.pieza_id.slice(3), '#calendario'); if (es('daniela', 'asistente') && n.pieza_id) { const p = S.data.piezas.find(z => z.id === n.pieza_id); if (p) return dzAbrir(DZ_TAPA_T.includes(p.tipo) ? 't' : 'p', p.id); if (S.data.historias.some(z => z.id === n.pieza_id)) return dzAbrir('h', n.pieza_id); } if (abrirNotiProp(n)) return; if (n.pieza_id && S.data.piezas.find(p => p.id === n.pieza_id)) { if (S.rol === 'cliente') verPiezaCliente(n.pieza_id); else if (S.rol === 'editor') verGuion(n.pieza_id); else editarPieza(n.pieza_id); } else if (n.tipo === 'factura' || n.tipo === 'pago') location.hash = '#facturas'; else render(); }
 
 // ─── modal ────────────────────────────────────────────────────────────────
 function modal(html, opts = {}) {
@@ -1606,6 +1615,7 @@ function tareasDe(rol, conAdelantadas) {
   return S.data.tareas.filter(x => {
     if (!conAdelantadas && tareaAdelantada(x)) return false;
     if (!(esSel(x.cliente_id) || !x.cliente_id)) return false;
+    if (/^t_cam_/.test(x.id)) return (x.a_quien || '').toLowerCase().includes(n); // un cambio pedido es de quien lo corrige, no de quien lo pidió
     if (x.por && ['pedro', 'victoria', 'daniela', 'paula'].includes(x.por) && x.por !== rol && rol !== 'paula') return (x.a_quien || '').toLowerCase().includes(n);
     if (rol === 'paula') return !x.por || x.por === 'paula' || (x.a_quien || '').toLowerCase().includes('paula') || !['pedro', 'victoria', 'daniela'].includes(x.por);
     if (rol === 'pedro') return x.por === 'pedro' || (x.a_quien || '').toLowerCase() === 'pedro' && x.origen === 'manual';
@@ -1641,7 +1651,7 @@ function accionesDe(rol) {
     if (hoyP.length) add({ p: 1, urg: 1, t: `${plural(hoyP.length, 'publicación de hoy', 'publicaciones de hoy')} sin programar`, d: chipsCli(hoyP), ok: `yaEsta('programado',${idsJs(hoyP)})`, okT: 'Ya están programadas', b: 'Resolver', go: `abrirLista(${idsJs(hoyP)},'Salen hoy')` });
     const atr = abiertas.filter(p => p.fecha_publica && p.fecha_publica < t && !CERRADO.includes(p.estado));
     if (atr.length) add({ p: 2, urg: 1, t: `${plural(atr.length, 'pieza atrasada', 'piezas atrasadas')}`, d: chipsCli(atr) + '<span>pasó la fecha y no salieron</span>', ok: `yaEsta('publicado',${idsJs(atr)})`, okT: 'Ya salieron: marcarlas publicadas', b: 'Resolver', go: `abrirLista(${idsJs(atr)},'Atrasadas')` });
-    const revP = abiertas.filter(p => p.estado === 'revision_paula');
+    const revP = abiertas.filter(p => p.estado === 'revision_paula' && !camPend(p).length);
     if (revP.length) add({ p: 2, t: `Revisar ${plural(revP.length, 'pieza')}`, d: chipsCli(revP), ok: `yaEsta('revisado',${idsJs(revP)})`, okT: 'Ya las revisé: pasan a Pedro', b: 'Revisar', go: `revisarCola(${idsJs(revP)})` });
     const sinEd = abiertas.filter(p => p.estado === 'edicion' && !p.editor);
     if (sinEd.length) add({ p: 2, t: `Elegir quién edita ${plural(sinEd.length, 'video')}`, d: chipsCli(sinEd), b: 'Elegir', go: `elegirEditor(${idsJs(sinEd)})` });
@@ -1663,6 +1673,7 @@ function accionesDe(rol) {
     clientesActivos().filter(c => esSel(c.id)).forEach(c => { const n = historiasDe(rol).filter(x => x.cliente_id === c.id && x.fecha > t && x.fecha <= sumD(t, 7)).length; if (!n && S.data.historias.some(x => x.cliente_id === c.id)) add({ p: 5, t: `${c.nombre}: no hay historias para los próximos 7 días`, d: '', b: 'Ir a historias', go: `location.hash='#historias'` }); });
   }
   if (rol === 'victoria') {
+    const ctx = camTextos(); if (ctx.length) add({ p: 1, urg: 1, t: ctx.length === 1 ? 'Te pidieron un cambio en el texto de una publicación' : `Te pidieron cambios en el texto de ${ctx.length} publicaciones`, d: chipsCli(ctx) + `<span>${h(camTxt(camPend(ctx[0], 'txt')[0]))}</span>`, b: 'Corregir', go: `camTexto(${idsJs(ctx)})` });
     const camb = abiertas.filter(p => ['idea', 'crear'].includes(p.estado || 'idea') && planEst(p) !== 'cambios' && (p.decision_cliente === 'cambios' || p.cambios_abiertos === '1'));
     if (camb.length) add({ p: 1, urg: 1, t: `Te pidieron cambios en ${plural(camb.length, 'pieza')}`, d: chipsCli(camb) + `<span>${h(ultimoCambio(camb[0]) || camb[0].comentario_cliente || '')}</span>`, ok: `yaEsta('cambios',${idsJs(camb)})`, okT: 'Ya hice los cambios', b: 'Corregir', go: `escribir(${idsJs(camb)})` });
     const dd = new Date().getDate(); const ma = mesActual(); const pm = mesSig(ma, 1);
@@ -1717,7 +1728,8 @@ function esperandoOtros(rol) {
   const pcl = pz.filter(p => planEst(p) === 'cliente'); const porCP = {}; pcl.forEach(p => (porCP[p.cliente_id] = porCP[p.cliente_id] || []).push(p));
   Object.entries(porCP).forEach(([c, arr0]) => porMes(arr0, (arr, m) => { const dd = dias(arr); return { ic: '🤝', t: `${cliN(c)} revisa la propuesta ${m}: ${plural(arr.length, 'pieza')}`, d: dd ? `<span>la tiene hace ${plural(dd, 'día')}</span>` : '<span>la ve en su panel</span>' }; }));
   const dis = pz.filter(p => p.estado === 'produccion' && (p.responsable === 'daniela' || DISENO.includes(p.tipo)));
-  if (rol !== 'daniela') porMes(dis, (a, m) => ({ ic: '🎨', t: `Daniela diseña ${plural(a.length, 'pieza')} ${m}`, d: chipsCli(a) }));
+  if (rol !== 'daniela') porMes(dis, (a, m) => ({ ic: '🎨', t: `Daniela diseña ${plural(a.length, 'pieza')} ${m}`, d: chipsCli(a) + (n => n ? `<span>${n} con cambios</span>` : '')(a.filter(p => p.cambios_abiertos === '1').length) }));
+  if (rol === 'paula') { const g = {}; pz.forEach(p => camPend(p).forEach(t => { const k = t.a_quien + ' corrige ' + (CAM_QUE[camTipo(t)] || 'la pieza'); (g[k] = g[k] || []).push(p); })); Object.keys(g).sort().forEach(k => porMes(g[k], (a, m) => ({ ic: '✏️', t: `${k} de ${plural(a.length, 'pieza')} ${m}`, d: chipsCli(a) }))); }
   const vcl = pz.filter(p => p.estado === 'produccion' && p.tipo === 'video_cliente');
   porMes(vcl.filter(p => !esUrl(p.archivo_url)), (a, m) => ({ ic: '📥', t: `Falta que el cliente mande ${plural(a.length, 'video')} ${m}`, d: chipsCli(a) + '<span>vienen ya editados</span>' }));
   const ia = pz.filter(p => p.estado === 'produccion' && p.tipo === 'video_ia' && !dis.includes(p));
@@ -1727,7 +1739,7 @@ function esperandoOtros(rol) {
   const ed = pz.filter(p => p.estado === 'edicion' && p.editor); const porEd = {}; ed.forEach(p => (porEd[p.editor] = porEd[p.editor] || []).push(p));
   Object.entries(porEd).forEach(([e, arr0]) => porMes(arr0, (arr, m) => { const prox = sortBy(arr.filter(p => p.entrega), p => p.entrega)[0]; const ca = arr.filter(p => p.cambios_abiertos === '1').length; return { ic: '🎬', t: `${editorN(e)} edita ${plural(arr.length, 'video')} ${m}`, d: chipsCli(arr) + (prox ? `<span>próxima entrega ${h(fmtF(prox.entrega))}</span>` : '') + (ca ? `<span>${ca} con cambios</span>` : '') }; }));
   porMes(pz.filter(p => p.estado === 'revision_pedro' && okFinal(p)), (r, m) => ({ ic: '✅', t: `Pedro ya aprobó ${plural(r.length, 'pieza')} ${m}`, d: chipsCli(r) + '<span>le manda el plan al cliente cuando esté todo</span>' }));
-  if (rol !== 'pedro') porMes(pz.filter(p => p.estado === 'revision_pedro' && !okFinal(p)), (r, m) => { const dd = dias(r); return { ic: '👀', t: `Pedro revisa ${plural(r.length, 'pieza')} ${m}`, d: chipsCli(r) + (dd ? `<span>hace ${plural(dd, 'día')}</span>` : ''), b: dd >= 2 ? 'Recordarle' : '', href: wa(WA_PEDRO, `Pedro, cuando puedas: tenés ${r.length} piezas para revisar en el panel (${r.slice(0, 5).map(p => p.titulo).join(', ')}).`) }; });
+  if (rol !== 'pedro') porMes(pz.filter(p => p.estado === 'revision_pedro' && !okFinal(p) && !camPend(p).length), (r, m) => { const dd = dias(r); return { ic: '👀', t: `Pedro revisa ${plural(r.length, 'pieza')} ${m}`, d: chipsCli(r) + (dd ? `<span>hace ${plural(dd, 'día')}</span>` : ''), b: dd >= 2 ? 'Recordarle' : '', href: wa(WA_PEDRO, `Pedro, cuando puedas: tenés ${r.length} piezas para revisar en el panel (${r.slice(0, 5).map(p => p.titulo).join(', ')}).`) }; });
   const cl = pz.filter(p => p.estado === 'cliente'); const porC = {}; cl.forEach(p => (porC[p.cliente_id] = porC[p.cliente_id] || []).push(p));
   Object.entries(porC).forEach(([c, arr0]) => porMes(arr0, (arr, m) => { const dd = dias(arr); const tel = cli(c).telefono; return { ic: '🤝', t: `${cliN(c)} revisa ${plural(arr.length, 'pieza')} ${m}`, d: dd ? `<span>hace ${plural(dd, 'día')}</span>` : '', b: tel && dd >= 2 ? 'Recordar' : '', href: tel ? wa(tel, `Hola! Les recuerdo que tienen ${arr.length} piezas para aprobar en el panel. Cualquier duda nos dicen. Gracias!`) : '' }; }));
   const cola = pz.filter(p => p.metricool === 'cola'); if (cola.length) out.push({ ic: '📤', t: `Metricool programa ${plural(cola.length, 'pieza')}`, d: chipsCli(cola) + '<span>en menos de 1 hora</span>' });
@@ -1809,7 +1821,7 @@ function marcarHistoriasHoy() {
 function abrirLista(ids, titulo) {
   const arr = sortBy(ids.map(id => S.data.piezas.find(p => p.id === id)).filter(Boolean), p => (p.fecha_publica || '9') + (p.hora || ''));
   const ov = modal(`<h2>${h(titulo || 'Piezas')} <span class="pill mute">${arr.length}</span><button class="x" data-x>×</button></h2>
-    <div class="list">${arr.map(p => { const f = p.metricool === 'error' ? [p.metricool_info] : faltaParaMetricool(p); return `<div class="row"><span class="d" style="background:${cliColor(p.cliente_id)}22"><small>${h(fmtF(p.fecha_publica, { weekday: 'short' }) || '')}</small>${p.fecha_publica ? p.fecha_publica.slice(8) + '/' + p.fecha_publica.slice(5, 7) : 'sin fecha'}</span><div class="t click" data-ab="${p.id}"><b>${h(p.titulo)}</b><small>${h(cliN(p.cliente_id))} · ${h(estN(p) || p.estado)}${p.estado === 'aprobado' && f.length ? ' · <span class="warn">' + h(f.join(', ')) + '</span>' : ''}</small></div><div class="bt">${p.fecha_publica && p.fecha_publica <= hoy() && !FIN.includes(p.estado) ? `<button class="btn xs" data-pub="${p.id}">Ya salió</button>` : p.estado === 'aprobado' && p.fecha_publica && p.metricool !== 'cola' ? `<button class="btn xs" data-prog="${p.id}">Ya la programé</button>` : ''}<button class="btn xs" data-ab="${p.id}">Abrir</button></div></div>`; }).join('') || '<div class="empty">Nada por acá.</div>'}</div>`);
+    <div class="list">${arr.map(p => { const f = p.metricool === 'error' ? [p.metricool_info] : faltaParaMetricool(p); return `<div class="row"><span class="d" style="background:${cliColor(p.cliente_id)}22"><small>${h(fmtF(p.fecha_publica, { weekday: 'short' }) || '')}</small>${p.fecha_publica ? p.fecha_publica.slice(8) + '/' + p.fecha_publica.slice(5, 7) : 'sin fecha'}</span><div class="t click" data-ab="${p.id}"><b>${h(p.titulo)}</b><small>${h(cliN(p.cliente_id))} · ${h(estN(p) || p.estado)}${p.estado === 'aprobado' && f.length ? ' · <span class="warn">' + h(f.join(', ')) + '</span>' : ''}${p.estado === 'aprobado' && sinTapa(p) ? ' · <span class="warn">falta la tapa, la hace Daniela</span>' : ''}</small></div><div class="bt">${p.fecha_publica && p.fecha_publica <= hoy() && !FIN.includes(p.estado) ? `<button class="btn xs" data-pub="${p.id}">Ya salió</button>` : p.estado === 'aprobado' && p.fecha_publica && p.metricool !== 'cola' ? `<button class="btn xs" data-prog="${p.id}">Ya la programé</button>` : ''}<button class="btn xs" data-ab="${p.id}">Abrir</button></div></div>`; }).join('') || '<div class="empty">Nada por acá.</div>'}</div>`);
   ov.querySelector('[data-x]').onclick = () => cerrar(ov);
   $$('[data-ab]', ov).forEach(b => b.onclick = () => { cerrar(ov); editarPieza(b.dataset.ab); });
   $$('[data-pub]', ov).forEach(b => b.onclick = () => { cambiarEstado(b.dataset.pub, 'publicado', true); b.closest('.row').remove(); render(); });
@@ -1902,6 +1914,7 @@ function mandarMetricool(ids) {
   const ov = modal(`<h2>Mandar a Metricool<button class="x" data-x>×</button></h2>
     <p style="margin-top:0">${ok.length ? `<b>${plural(ok.length, 'pieza lista', 'piezas listas')}</b>. Se programan solas en menos de 1 hora, con su copy, hashtags, fecha y hora. Te llega un aviso acá cuando quedan programadas.` : 'Ninguna está lista para mandar todavía.'}</p>
     ${no.length ? `<div class="banner"><b>Estas todavía no:</b><ul style="margin:6px 0 0;padding-left:18px">${no.map(p => `<li><b>${h(p.titulo)}</b>: ${h(faltaParaMetricool(p).join(', '))}</li>`).join('')}</ul></div>` : ''}
+    ${(ts => ts.length ? `<div class="banner" style="margin-top:10px"><b>${ts.length === 1 ? 'Esta todavía no tiene tapa' : 'Estas todavía no tienen tapa'}, la hace Daniela:</b> ${h(ts.map(p => p.titulo).join(' · '))}. Si la${ts.length === 1 ? '' : 's'} mandás ahora, sale${ts.length === 1 ? '' : 'n'} sin su diseño.</div>` : '')(ok.filter(sinTapa))}
     <div class="ft"><button class="btn ghost" data-x>Cancelar</button>${ok.length ? `<button class="btn pri" data-ok>Mandar ${ok.length}</button>` : ''}</div>`);
   $$('[data-x]', ov).forEach(b => b.onclick = () => cerrar(ov));
   const b = ov.querySelector('[data-ok]'); if (b) b.onclick = () => {
@@ -1915,6 +1928,12 @@ function previewArchivo(url) {
   if (m && /drive\.google/.test(url)) return `<iframe src="https://drive.google.com/file/d/${m[0]}/preview" allow="autoplay" style="width:100%;height:420px;border:0;border-radius:14px;background:#000"></iframe>`;
   return esUrl(url) ? `<a class="btn" href="${h(url)}" target="_blank" rel="noopener">Abrir archivo ↗</a>` : '<div class="banner">Esta pieza todavía no tiene archivo cargado.</div>';
 }
+// Lo que hay que mirar: todas las placas (solo la última versión de cada una) o el video, con su tapa si ya está
+function camGaleria(p) {
+  const foto = a => `<a href="${h(a.url)}" target="_blank" rel="noopener" title="Abrir en grande">${esImagen(a) ? `<img src="${h(miniUrl(a.url, 900))}" alt="${h(a.nombre)}" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'no',textContent:'🖼'}))">` : '<span class="no">▶</span>'}${h(camBase(a))}</a>`;
+  if (DISENO.includes(p.tipo)) { const xs = camVig(p, ['diseno', 'final', 'portada']); return xs.length ? `<div class="camg">${xs.map(foto).join('')}</div>` : previewArchivo(p.archivo_url); }
+  const tp = camVig(p, ['portada']).pop(); return previewArchivo(p.archivo_url) + (tp ? `<div class="clb" style="margin:10px 0 6px">Tapa</div><div class="camg">${foto(tp)}</div>` : '');
+}
 function revisarCola(ids) {
   let i = 0; const ov = modal('<div id="rv"></div>');
   const pinta = () => {
@@ -1923,24 +1942,152 @@ function revisarCola(ids) {
     const esPedro = p.estado === 'revision_pedro';
     ov.querySelector('#rv').innerHTML = `<h2>${h(p.titulo)} <span class="pill mute">${i + 1} de ${ids.length}</span><button class="x" data-x>×</button></h2>
       <p class="mute" style="margin:0 0 10px">${h(cliN(p.cliente_id))} · ${h(TIPOS[p.tipo] || '')}${p.editor ? ' · editó ' + h(editorN(p.editor)) : ''}${p.fecha_publica ? ' · sale el ' + h(fmtF(p.fecha_publica)) : ''}</p>
-      ${previewArchivo(p.archivo_url)}
+      ${camCaja(p)}${camGaleria(p)}
       ${p.copy ? `<details class="dt" open><summary>Texto de la publicación</summary><div class="guion">${h(p.copy)}${p.hashtags ? '\n\n' + h(p.hashtags) : ''}</div></details>` : ''}
       ${p.guion ? `<details class="dt"><summary>Guion</summary><div class="guion">${h(p.guion)}</div></details>` : ''}
-      <div id="pc" style="display:none;margin-top:10px">${F('¿Qué hay que cambiar?', T('texto', '', 3))}</div>
-      <div class="ft"><div class="l"><button class="btn sm ghost" data-skip>Saltar</button></div><button class="btn" data-camb>Pedir cambios</button>${esPedro ? '<button class="btn" data-ok2>Aprobar, va directo</button><button class="btn pri" data-ok>Aprobar y mandar al cliente</button>' : '<button class="btn pri" data-ok3>Está bien, pasar a Pedro</button>'}</div>`;
+      <div class="ft"><div class="l"><button class="btn sm ghost" data-skip>${ids.length > 1 ? 'Saltar' : 'Cerrar'}</button></div>${camPuede(p) ? '<button class="btn" data-camb>Pedir cambios</button>' : ''}${esPedro ? '<button class="btn" data-ok2>Aprobar, va directo</button><button class="btn pri" data-ok>Aprobar y mandar al cliente</button>' : '<button class="btn pri" data-ok3>Está bien, pasar a Pedro</button>'}</div>`;
     ov.querySelector('[data-x]').onclick = () => { cerrar(ov); render(); };
-    ov.querySelector('[data-skip]').onclick = () => { i++; pinta(); };
+    ov.querySelector('[data-skip]').onclick = () => { if (ids.length < 2) { cerrar(ov); return render(); } i++; pinta(); };
     const sig = () => { i++; pinta(); };
     const a = ov.querySelector('[data-ok]'); if (a) a.onclick = () => { cambiarEstado(p.id, 'cliente', true); sig(); };
     const a2 = ov.querySelector('[data-ok2]'); if (a2) a2.onclick = () => { cambiarEstado(p.id, 'aprobado', true); sig(); };
     const a3 = ov.querySelector('[data-ok3]'); if (a3) a3.onclick = () => { cambiarEstado(p.id, 'revision_pedro', true); sig(); };
-    ov.querySelector('[data-camb]').onclick = async () => {
-      const box = ov.querySelector('#pc'); if (box.style.display === 'none') { box.style.display = ''; box.querySelector('textarea').focus(); ov.querySelector('[data-camb]').textContent = 'Enviar pedido de cambios'; return; }
-      const txt = box.querySelector('textarea').value.trim(); if (!txt) { toast('Escribí qué hay que cambiar', 'err'); return; }
-      try { const j = await api.post({ action: 'pedir_cambios', pieza_id: p.id, texto: txt }); Object.assign(p, { estado: j.estado, cambios: j.cambios, cambios_abiertos: '1' }); toast('Pedido enviado ✓'); sig(); } catch (e) { toast(e.message, 'err'); }
-    };
+    const cb = ov.querySelector('[data-camb]'); if (cb) cb.onclick = () => camAbre(p.id, sig);
   };
   pinta();
+}
+// ─── Cambios por parte (28/12/2026) ───
+// Pedro (desde su Panel Contentive) y Paula (desde acá) piden cambios parte por parte. A cada persona le llega solo lo suyo:
+//  · Diseño y video: acción pedir_cambios. La pieza vuelve a Daniela o a quien edita. El pedido viaja en UN renglón separado por « • » (columna cambios: vale el último renglón).
+//  · Tapa de un reel y texto de la publicación: tarea t_cam_tapa_… / t_cam_txt_… con pieza_id. El video no se mueve de paso, se pierde la aprobación de Pedro y la pieza no cuenta como para revisar hasta que esté.
+// Si cambia algo de esto, cambiarlo también en el Panel Contentive (camPartes, camManda, camHecha).
+const CAM_ENT = ['revision_paula', 'revision_pedro', 'cliente', 'aprobado'];
+const CAM_QUE = { tapa: 'la tapa', txt: 'el texto', video: 'el video' };
+function camUno(t) { return String(t || '').trim().replace(/\s*\n+\s*/g, ' / '); }
+function camAb(p) { return p.cambios_abiertos === '1' && ['crear', 'produccion', 'edicion'].includes(p.estado); }
+function camTipo(t) { return (String(t.id).match(/^t_cam_([a-z]+)_/) || [])[1] || ''; }
+function camTar(pid, tipo) { return S.data.tareas.filter(t => /^t_cam_/.test(t.id) && t.pieza_id === pid && (!tipo || camTipo(t) === tipo)); }
+function camPide(t) { return (String(t.notas || '').match(/^Lo pidió (\S+?)\./) || [])[1] || 'Pedro'; }
+function camTxt(t) { return String(t.texto || '').replace(/^Cambio en [\s\S]*?»: /, ''); }
+// Hecho: si la tildó, o si ya se ve (tapa nueva dada por buena, texto distinto al que había)
+function camHecha(t, p) {
+  if (t.hecho === '1') return true; const k = camTipo(t);
+  if (k === 'tapa') return p.apoyo_estado !== 'revisar' && S.data.archivos.some(a => a.pieza_id === p.id && a.tipo === 'portada' && String(a.created || '') > String(t.created || ''));
+  return k === 'txt' && !!p.copy && !!t.notas && !camUno(t.notas).includes(camUno(p.copy).slice(0, 1200));
+}
+function camPend(p, tipo) { return p ? camTar(p.id, tipo).filter(t => !camHecha(t, p)) : []; }
+function camUlt(p) { const l = String(p.cambios || '').trim().split('\n').pop() || ''; if (!l || /^[\[{]/.test(l)) return null; const m = l.match(/^(\d\d\/\d\d) · ([^:]{1,30}): ([\s\S]*)$/); return m ? { f: m[1], q: m[2], t: m[3] } : { f: '', q: '', t: l }; }
+function camVig(p, tipos) { const xs = ordenArch(S.data.archivos.filter(a => a.pieza_id === p.id && tipos.includes(a.tipo))); return xs.filter(a => !archVieja(a, xs)); }
+function camBase(a) { return String(a.nombre || '').replace(/\.[a-z0-9]+$/i, ''); }
+// El pedido en renglones, con la miniatura de la placa que toca
+function camLista(t, p) {
+  const fs = p ? camVig(p, ['diseno', 'final', 'parcial', 'portada']) : [];
+  return `<ul class="caml">${String(t || '').split(' • ').map(x => {
+    const m = x.match(/^(General|Video|Tapa|Texto|Descripción completa|Placa \d+(?: \([^)]*\))?|[A-Za-z0-9]+(?:_[A-Za-z0-9]+)+): ([\s\S]+)$/); const k = m ? m[1] : '', n = (k.match(/\(([^)]+)\)$/) || [])[1] || k;
+    const a = k && fs.find(f => camBase(f) === n); const lab = k === 'General' ? 'En general' : k.replace(/ \([^)]*\)$/, '');
+    return `<li>${a && esImagen(a) ? `<a href="${h(a.url)}" target="_blank" rel="noopener" title="Ver ${h(a.nombre)}"><img src="${h(miniUrl(a.url, 200))}" alt="" loading="lazy" onerror="this.parentNode.remove()"></a>` : ''}<span>${lab ? `<b>${h(lab)}:</b> ` : ''}${h(m ? m[2] : x)}</span></li>`;
+  }).join('')}</ul>`;
+}
+// Lo que se pidió, quién lo pidió y quién lo tiene. solo: '' todo · 'p' lo que hizo volver la pieza · 't' solo la tapa
+function camCaja(p, solo) {
+  const xs = []; const u = camUlt(p); const yo = String(S.nombre || NOMBRES[S.rol] || '').toLowerCase().split(' ')[0];
+  const caja = (tit, html, ok) => xs.push(`<div class="banner camb ${ok ? 'good' : ''}"><b>${h(tit)}</b>${html}</div>`);
+  if (solo !== 't' && u && camAb(p)) { const mio = { daniela: 'produccion', editor: 'edicion', victoria: 'crear' }[S.rol] === p.estado; caja(mio ? `${u.q || 'Pedro'} te pidió cambios${u.f ? ' el ' + u.f : ''}` : `${u.q || 'Pedro'} pidió cambios${u.f ? ' el ' + u.f : ''}. Lo tiene ${quienTiene(p) || 'el equipo'}`, camLista(u.t, p)); }
+  else if (!solo && u && es('paula', 'pedro') && ['revision_paula', 'revision_pedro'].includes(p.estado)) caja(`Volvió corregida. ${u.q || 'Pedro'} había pedido${u.f ? ' el ' + u.f : ''}`, camLista(u.t, p), 1);
+  if (solo !== 'p') camTar(p.id, solo === 't' ? 'tapa' : '').forEach(t => {
+    const ok = camHecha(t, p); const que = CAM_QUE[camTipo(t)] || 'la pieza'; const mio = !!yo && String(t.a_quien || '').toLowerCase().includes(yo);
+    if (ok && (solo || !es('paula', 'pedro') || !CAM_ENT.includes(p.estado))) return;
+    caja(ok ? `${t.a_quien} ya corrigió ${que}` : mio ? `${camPide(t)} te pidió un cambio en ${que}` : `${camPide(t)} pidió un cambio en ${que}. Lo tiene ${t.a_quien}`, camLista(camTxt(t)), ok);
+  });
+  return xs.join('');
+}
+// Qué se puede corregir en esta pieza y a quién le llega
+function camPartes(p) {
+  if (!p || p.cliente_id === 'mayoristaelrey' || ['programado', ...FIN].includes(p.estado) || p.en_metricool === '1' || p.metricool) return [];
+  const eq = !soloPedro(p.cliente_id), dis = DISENO.includes(p.tipo), P = [];
+  const im = dis ? camVig(p, ['diseno', 'final', 'portada']) : [], tp = camVig(p, ['portada']).pop();
+  const ent = (im.length || esUrl(p.archivo_url)) && (CAM_ENT.includes(p.estado) || (camAb(p) && p.estado !== 'crear')); const ed = dis || p.tipo === 'video_cliente' ? '' : p.editor || editorCli(p.cliente_id);
+  if (dis) {
+    if (ent && (eq || im.some(a => /daniela|asistente/.test(a.por || '')))) {
+      const D = { q: 'Daniela', a: 'daniela' }, car = p.tipo === 'carrusel';
+      P.push(Object.assign({ k: 'General', n: car ? 'Todo el carrusel' : 'Todo el diseño', e: 'General', ic: '✎', ph: 'Ej.: el texto está un poco pequeño' }, D));
+      if (im.length > 1) im.forEach((a, i) => P.push(Object.assign({ k: camBase(a), n: car ? 'Placa ' + (i + 1) : camBase(a), e: car ? `Placa ${i + 1} (${camBase(a)})` : camBase(a), x: a, ph: 'Solo para esta imagen' }, D)));
+    }
+  } else if (ent) {
+    const V = ed ? { q: editorN(ed), a: 'editor', ed } : p.tipo === 'video_cliente' && eq ? { q: 'Paula', tar: 'video' } : null;
+    if (V && !(V.q === 'Paula' && S.rol === 'paula')) P.push(Object.assign({ k: 'Video', n: 'El video', e: 'Video', ic: '▶', ph: 'Ej.: en el segundo 0:12 el texto tapa la cara' }, V));
+    if (p.tipo !== 'video_cliente') { const D = eq && tapasDe(p.cliente_id) ? { q: 'Daniela', tar: 'tapa' } : V; if (D) P.push(Object.assign({ k: 'Tapa', n: 'La tapa', e: 'Tapa', x: tp, ic: '▣', ph: tp ? 'Ej.: el título más grande' : 'Todavía no hay tapa cargada. Podés pedir algo igual' }, D)); }
+  }
+  if (eq && p.copy && !['idea', 'crear'].includes(p.estado || 'idea')) P.push({ k: 'Texto', n: 'El texto de la publicación', e: 'Texto', ic: '¶', ph: 'Ej.: sacar el segundo emoji y acortar el cierre', q: 'Victoria', tar: 'txt', copy: 1 });
+  return P;
+}
+function camPuede(p) { return es('paula', 'pedro') && camPartes(p).length > 0; }
+function camY(xs) { return xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + ' y ' + xs[xs.length - 1]; }
+const camBorr = {}; // lo escrito y todavía no enviado, por pieza
+function camAbre(id, fin) {
+  const p = S.data.piezas.find(x => x.id === id); const P = camPartes(p); if (!P.length) return toast('A esta pieza ya no se le pueden pedir cambios desde acá', 'warn');
+  const N = camBorr[id] = camBorr[id] || {};
+  const nota = p.estado === 'cliente' ? `${cliN(p.cliente_id)} ya la está viendo. Si pedís un cambio en ${DISENO.includes(p.tipo) ? 'el diseño' : 'el video'}, sale de su panel hasta que vuelva corregida.` : p.estado === 'aprobado' ? 'Ya está lista para programar: esperá a que vuelva corregida.' : '';
+  const ov = modal(`<h2>Pedir cambios<button class="x" data-x>×</button></h2><p style="margin:-6px 0 12px"><b>${h(p.titulo)}</b><br><span class="mute">Escribí solo donde haya que corregir algo.</span></p>${camCaja(p)}${nota ? `<p class="mute" style="margin:0 0 12px">${h(nota)}</p>` : ''}
+    <div class="cam">${P.map((x, i) => `<div class="camr">${x.x && esImagen(x.x) ? `<a class="camv" href="${h(x.x.url)}" target="_blank" rel="noopener" title="Ver en grande"><img src="${h(miniUrl(x.x.url, 300))}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'🖼'}))"></a>` : `<span class="camv ic" aria-hidden="true">${x.ic || '▶'}</span>`}<div class="camt"><label for="cam${i}"><b>${h(x.n)}</b><small>${h(x.q)}</small></label><textarea class="in" id="cam${i}" data-k="${h(x.k)}" rows="1" placeholder="${h(x.ph)}">${h(N[x.k] || '')}</textarea>${x.copy ? `<details class="dt"><summary>Ver el texto actual</summary><div class="guion">${h(p.copy)}</div></details>` : ''}</div></div>`).join('')}</div>
+    <div class="ft camf"><div class="l"><button class="btn ghost" data-x>Cancelar</button></div><span class="mute" data-q></span><button class="btn pri" data-ok>Enviar cambio</button></div>`);
+  ov.querySelector('.md').style.width = 'min(680px,100%)'; const ok = ov.querySelector('[data-ok]');
+  const notas = () => P.filter(x => camUno(N[x.k])).map(x => Object.assign({}, x, { t: camUno(N[x.k]) }));
+  const cuenta = () => { const xs = notas(); const q = [...new Set(xs.map(x => x.q))]; ok.disabled = !xs.length; ok.textContent = xs.length > 1 ? `Enviar ${xs.length} cambios` : 'Enviar cambio'; ov.querySelector('[data-q]').textContent = q.length ? 'Le llega a ' + camY(q) : ''; };
+  const crece = t => { t.style.height = 'auto'; t.style.height = Math.min(220, t.scrollHeight + 2) + 'px'; };
+  $$('textarea', ov).forEach(t => { crece(t); t.oninput = () => { N[t.dataset.k] = t.value; crece(t); cuenta(); }; }); cuenta();
+  $$('[data-x]', ov).forEach(b => b.onclick = () => cerrar(ov));
+  ok.onclick = async () => {
+    const xs = notas(); if (!xs.length) return; ok.disabled = true; ok.textContent = 'Enviando…';
+    try { await camManda(p, xs); delete camBorr[id]; cerrar(ov); toast('Enviado a ' + camY([...new Set(xs.map(x => x.q))]) + ' ✓'); render(); if (fin) fin(); }
+    catch (e) { toast('No se pudo enviar: ' + e.message, 'err'); cuenta(); }
+  };
+  return ov;
+}
+async function camManda(p, xs) {
+  const gr = xs.filter(x => x.a), ts = xs.filter(x => x.tar), est = p.estado, yo = NOMBRES[S.rol] || S.nombre, nc = cliN(p.cliente_id), ap = !!p.ok_final;
+  if (gr.length) {
+    const D = gr[0], u = camAb(p) ? camUlt(p) : null, texto = [...(u ? [u.t] : []), ...gr.map(x => x.e + ': ' + x.t)].join(' • '), pre = {};
+    if (D.ed && !p.editor) pre.editor = D.ed; if (est === 'cliente') pre.visible_cliente = '';
+    if (Object.keys(pre).length) { await api.post({ action: 'upsert', col: 'piezas', row: Object.assign({ id: p.id }, pre) }); Object.assign(p, pre); }
+    const j = await api.post({ action: 'pedir_cambios', pieza_id: p.id, texto, a: D.a }); Object.assign(p, { estado: j.estado, cambios: j.cambios, cambios_abiertos: '1', responsable: D.a });
+    xs.filter(x => x.a).forEach(x => { if (camBorr[p.id]) delete camBorr[p.id][x.k]; }); // si algo de lo que sigue falla, esto ya salió y no se repite
+  }
+  for (const k of [...new Set(ts.map(x => x.tar))]) {
+    const ys = ts.filter(x => x.tar === k), t = ys.map(x => x.t).join(' • '), man = sumD(hoy(), 1);
+    const row = { id: uid('t_cam_' + k), texto: `Cambio en ${CAM_QUE[k]} de ${nc} «${p.titulo}»: ${t}`, vence: p.fecha_publica && p.fecha_publica < man ? hoy() : man, hora: '', prioridad: 'alta', tipo: 'otro', cliente_id: p.cliente_id, a_quien: ys[0].q, origen: 'manual', pieza_id: p.id, hecho: '0', notas: `Lo pidió ${yo}.${k === 'txt' ? ' Texto que tenía: ' + p.copy : ''}`, created: ahora() };
+    await api.post({ action: 'upsert', col: 'tareas', row }); S.data.tareas.push(Object.assign({ por: S.rol, updated: row.created }, row)); ys.forEach(x => { if (camBorr[p.id]) delete camBorr[p.id][x.k]; });
+    avisarA([ys[0].q.toLowerCase()], 'tarea', `${nc}: ${yo} pidió un cambio en ${CAM_QUE[k]} de "${p.titulo}"`, t, p.cliente_id, p.id);
+  }
+  if (!gr.length && ap) { await api.post({ action: 'upsert', col: 'piezas', row: { id: p.id, ok_final: '' } }); p.ok_final = ''; }
+  if (S.rol === 'paula' && ['revision_pedro', 'cliente', 'aprobado'].includes(est)) avisarA(['pedro'], 'cambios', `${nc}: Paula pidió un cambio en "${p.titulo}"`, xs.map(x => x.e + ': ' + x.t).join(' • '), p.cliente_id, p.id);
+}
+// Se corrigió la tapa o el texto: se tilda solo y le llega el aviso a quien lo pidió
+function camCerrar(p, tipo) {
+  camTar(p.id, tipo).filter(t => t.hecho !== '1').forEach(t => {
+    const para = [camPide(t).toLowerCase()]; if (para[0] !== 'pedro' && p.estado === 'revision_pedro') para.push('pedro');
+    save('tareas', { id: t.id, hecho: '1', hecho_el: hoy() }, true);
+    para.filter(x => x !== S.rol).forEach(x => api.post({ action: 'upsert', col: 'notificaciones', row: { para: x, tipo: 'cambio_hecho', titulo: `${cliN(p.cliente_id)}: ${S.nombre || NOMBRES[S.rol]} corrigió ${CAM_QUE[tipo]} de "${p.titulo}"`, detalle: 'Se había pedido: ' + camTxt(t), cliente_id: p.cliente_id, pieza_id: p.id, vista: '', leida: '0', mail: '' } }).catch(e => console.warn(e)));
+  });
+}
+// Tocar la tarea o el aviso lleva directo a corregir. Devuelve false si no es un pedido de cambio
+function camIr(tid) { const t = S.data.tareas.find(x => x.id === tid); if (!t || !/^t_cam_/.test(t.id)) return false; const p = S.data.piezas.find(x => x.id === t.pieza_id); if (!p) return false; if (camTipo(t) === 'txt' && S.rol === 'victoria') camTexto([p.id]); else if (camTipo(t) === 'tapa' && S.rol === 'daniela') dzAbrir('t', p.id); else editarPieza(p.id); return true; }
+function camTilda(tid) { const t = S.data.tareas.find(x => x.id === tid), p = t && S.data.piezas.find(x => x.id === t.pieza_id); if (t && p && /^t_cam_/.test(tid) && t.hecho !== '1') { camCerrar(p, camTipo(t)); toast('Listo ✓ Le avisamos a ' + camPide(t)); return render(); } toggleTarea(tid); }
+function camTextos() { return S.data.tareas.filter(t => camTipo(t) === 'txt' && t.hecho !== '1' && esSel(t.cliente_id)).map(t => S.data.piezas.find(p => p.id === t.pieza_id)).filter((p, i, a) => p && a.indexOf(p) === i && camPend(p, 'txt').length); }
+// Victoria corrige el texto de una publicación sin abrir la ficha entera
+function camTexto(ids) {
+  const p = S.data.piezas.find(x => x.id === ids[0]); if (!p) return; const resto = ids.slice(1);
+  const ov = modal(`<h2>Corregir el texto <span class="pill mute">${h(cliN(p.cliente_id))}</span>${resto.length ? `<span class="pill">${resto.length === 1 ? 'queda 1' : 'quedan ' + resto.length}</span>` : ''}<button class="x" data-x>×</button></h2><p style="margin:-6px 0 12px"><b>${h(p.titulo)}</b></p>${camPend(p, 'txt').map(t => `<div class="banner camb"><b>${h(camPide(t))} te pidió</b>${camLista(camTxt(t))}</div>`).join('')}
+    <div class="fr one">${F('Texto que se publica', T('copy', p.copy, 9))}</div><div class="fr one">${F('Hashtags', T('hashtags', p.hashtags, 2))}</div><div data-fl></div>
+    <div class="ft"><div class="l"><button class="btn ghost" data-x>Cancelar</button></div><button class="btn pri" data-ok>Guardar y avisar</button></div>`);
+  const flags = () => { ov.querySelector('[data-fl]').innerHTML = revisarCopy(Object.assign({}, p, { copy: fv(ov, 'copy'), hashtags: fv(ov, 'hashtags') })).map(x => `<span class="flag">⚠ ${h(x)}</span>`).join(''); }; flags(); ov.addEventListener('input', flags);
+  $$('[data-x]', ov).forEach(b => b.onclick = () => cerrar(ov));
+  ov.querySelector('[data-ok]').onclick = () => {
+    const copy = fv(ov, 'copy'), hashtags = fv(ov, 'hashtags'); if (!copy) return toast('El texto quedó vacío', 'err');
+    if (copy === String(p.copy || '').trim() && hashtags === String(p.hashtags || '').trim()) return toast('El texto sigue igual. Corregilo y guardá', 'warn');
+    const q = camPend(p, 'txt').map(camPide)[0] || 'Pedro'; save('piezas', { id: p.id, copy, hashtags }, true); camCerrar(S.data.piezas.find(x => x.id === p.id), 'txt'); cerrar(ov); render(); toast(`Guardado ✓ Le avisamos a ${q}`); if (resto.length) setTimeout(() => camTexto(resto), 80);
+  };
+  return ov;
 }
 // Tareas: repaso de a una
 function repasarTareas(modo) {
@@ -2118,7 +2265,7 @@ function verGuion(id) {
   const p = S.data.piezas.find(x => x.id === id); if (!p) return; const c = cli(p.cliente_id);
   const archs = S.data.archivos.filter(a => a.pieza_id === id && a.tipo === 'guion');
   const ov = modal(`<h2>${h(p.titulo)} <span class="pill mute">${h(c.nombre)}</span><button class="x" data-x>×</button></h2>
-    ${p.cambios ? `<div class="banner" style="margin-bottom:10px"><b>Cambios pedidos:</b><div style="white-space:pre-wrap;margin-top:4px">${h(p.cambios)}</div></div>` : ''}
+    ${camCaja(p, 'p')}${p.cambios && (!camAb(p) || p.cambios.trim().includes('\n')) ? `<details class="dt" style="margin-bottom:10px"><summary>${camAb(p) ? 'Todos los cambios que se pidieron' : 'Cambios que se pidieron antes'}</summary>${p.cambios.trim().split('\n').map(l => { const u = camUlt({ cambios: l }); return u ? `<p style="margin:10px 0 0"><b>${h([u.f, u.q].filter(Boolean).join(' · '))}</b></p>${camLista(u.t)}` : ''; }).join('')}</details>` : ''}
     ${p.guion ? `<div class="paper vg">${artProp(p, 'print')}</div>` : '<div class="guion">Todavía no hay guion cargado. Escribile a Paula.</div>'}
     ${archs.length ? `<div class="chips" style="margin-top:10px">${archs.map(a => `<a class="chip" href="${h(a.url)}" target="_blank" rel="noopener">${h(a.nombre || 'Guion')} ↗</a>`).join('')}</div>` : ''}
     ${S.rol !== 'editor' && (c.no_decir || c.tono) ? `<details class="dt"><summary>Reglas de ${h(c.nombre)}</summary><div class="guion">${h([c.tono, c.no_decir].filter(Boolean).join('\n\n'))}</div></details>` : ''}
@@ -2583,6 +2730,7 @@ function textoEditores() {
   return (t ? t + '. ' : '') + 'Cuando suben el video editado, pasa a Pedro.';
 }
 function quienTexto(p) {
+  if (CAM_ENT.includes(p.estado)) { const t = camPend(p)[0]; if (t) return t.a_quien + ' corrige ' + (CAM_QUE[camTipo(t)] || 'la pieza'); }
   switch (p.estado) {
     case 'idea': return p.por && !/trello|importa/i.test(p.por) ? 'Anotada por ' + quien(p.por) : '';
     case 'crear': return soloPedro(p.cliente_id) ? 'Escribe Pedro' : 'Escribe Victoria';
@@ -2601,6 +2749,7 @@ function etToggle(k, def) { etAbiertas[k] = !(k in etAbiertas ? etAbiertas[k] : 
 function creadorCorto(c) { const w = String(c || '').trim().split(/[\s(,;:]+/)[0] || ''; return /^[A-ZÁÉÍÓÚÑ]/.test(w) ? w : 'creadores'; }
 function juntarQuien(xs) { const u = [...new Set(xs.filter(Boolean))]; return u.length > 3 ? u.slice(0, 3).join(', ') + ' y ' + (u.length - 3) + ' más' : u.join(' y '); }
 function quienTiene(p) {
+  if (CAM_ENT.includes(p.estado)) { const t = camPend(p)[0]; if (t) return t.a_quien; }
   switch (p.estado) {
     case 'idea': return '';
     case 'crear': return soloPedro(p.cliente_id) ? 'Pedro' : 'Victoria';
@@ -2661,7 +2810,7 @@ function filaEtapa(p) {
   const late = atrasada(p); const nArch = S.data.archivos.filter(a => a.pieza_id === p.id).length; const q = ['paula', 'cliente', 'cambios'].includes(p.plan_estado) && ['idea', 'crear'].includes(p.estado || 'idea') ? 'Propuesta: ' + PLAN_EST[p.plan_estado] : quienTexto(p); const sig = siguientePaso(p); const esp = esperando(p);
   const extra = [];
   if (p.estado === 'edicion' && !p.editor) extra.push('<span class="warn">sin editor</span>');
-  if (p.cambios_abiertos === '1') extra.push('<span class="warn">⚠ cambios pedidos</span>');
+  if (p.cambios_abiertos === '1' || (CAM_ENT.includes(p.estado) && camPend(p).length)) extra.push('<span class="warn">⚠ cambios pedidos</span>');
   if (p.estado === 'aprobado' && p.metricool === 'cola') extra.push('<span class="good">yendo a Metricool…</span>');
   if (p.estado === 'aprobado' && p.metricool === 'error') extra.push('<span class="bad">Metricool no pudo: ' + h((p.metricool_info || '').slice(0, 60)) + '</span>');
   if (esp >= 2) extra.push(`<span class="warn">esperando ${esp} días</span>`);
@@ -2724,6 +2873,7 @@ function metricoolHtml(p) {
   if (st === 'cola') return `<div class="banner info" style="margin-bottom:10px">📤 En cola para Metricool: se programa sola en menos de 1 hora. <button class="btn xs" onclick="sacarCola('${p.id}')">Sacar de la cola</button></div>`;
   if (st === 'ok') return `<div class="banner good" style="margin-bottom:10px">✓ Programada en Metricool${esUrl(p.metricool_info) ? ` · <a href="${h(p.metricool_info)}" target="_blank" rel="noopener">verla en Metricool ↗</a>` : ''}</div>`;
   if (st === 'error') return `<div class="banner" style="margin-bottom:10px">No se pudo programar: ${h(p.metricool_info || '')} <button class="btn xs" onclick="cerrarTodo();mandarMetricool(['${p.id}'])">Reintentar</button></div>`;
+  if (p.estado === 'aprobado' && sinTapa(p) && !f.length) return `<div class="banner" style="margin-bottom:10px">Falta la tapa: la hace Daniela y te avisamos cuando esté. <button class="btn xs" onclick="cerrarTodo();mandarMetricool(['${p.id}'])">Mandar sin tapa</button></div>`;
   if (p.estado === 'aprobado') return f.length ? `<div class="banner" style="margin-bottom:10px">Para mandarla a Metricool falta: ${h(f.join(', '))}.</div>` : `<div class="banner info" style="margin-bottom:10px">Lista para Metricool. <button class="btn xs pri" onclick="cerrarTodo();mandarMetricool(['${p.id}'])">Mandar a Metricool</button></div>`;
   return '';
 }
@@ -2747,7 +2897,7 @@ function editarPieza(id, pre) {
   const ov = modal(`
     <h2>${id ? h(p.titulo) : 'Nueva pieza'} ${id ? `<span class="pill mute">${h(cliN(p.cliente_id))}</span><span class="pill acc">${h(estN(p))}</span>` : ''}${quedan ? `<span class="pill">quedan ${quedan}</span>` : ''}<button class="x" data-x>×</button></h2>
     ${id ? `<div class="step">${pasos}<span>${hs.length ? 'Último cambio ' + h(hace(hs[hs.length - 1].ts)) + ' por ' + h(quien(hs[hs.length - 1].por)) : ''}</span></div>` : ''}
-    ${p.cambios_abiertos === '1' && p.cambios ? `<div class="banner" style="margin-bottom:10px"><b>Te pidieron cambios:</b> ${h(ultimoCambio(p))}</div>` : ''}
+    ${id ? camCaja(p) : ''}
     ${probs.length ? `<div style="margin-bottom:10px">${probs.map(x => `<span class="flag">⚠ ${h(x)}</span>`).join('')}</div>` : ''}
     ${p.comentario_cliente ? `<div class="banner" style="margin-bottom:10px"><b>El cliente pidió cambios:</b> ${h(p.comentario_cliente)}</div>` : ''}
     ${p.plan_estado === 'cambios' && p.plan_comentario ? `<div class="banner" style="margin-bottom:10px"><b>En la propuesta del mes, el cliente pidió:</b> ${h(p.plan_comentario)}</div>` : ''}
@@ -2775,7 +2925,7 @@ function editarPieza(id, pre) {
       <div class="fr one">${F('Notas internas', T('notas', p.notas, 3))}</div>
       ${p.cambios ? `<div class="fr one"><label class="f"><span>Historial de cambios pedidos</span><div class="guion" style="font-size:13px">${h(p.cambios)}</div></label></div>` : ''}
     </details>
-    <div class="ft"><div class="l">${id ? `${es('paula', 'pedro') ? '<button class="btn sm ghost danger" data-del>Borrar</button>' : ''}${es('paula', 'pedro', 'victoria') ? '<button class="btn sm" data-dup>Duplicar</button><button class="btn sm" data-copy>Copiar copy</button>' : ''}${es('paula', 'pedro') && ['revision_pedro', 'revision_paula'].includes(p.estado) ? '<button class="btn sm" data-rev>Revisar</button>' : ''}${soloLectura ? '' : '<button class="btn sm" data-mover>Cambiar paso…</button>'}` : ''}</div>${soloLectura ? `<button class="btn" data-sub>Subir diseño</button><button class="btn pri" data-ok>${quedan ? 'Siguiente' : 'Cerrar'}</button>` : `<button class="btn ghost" data-x>Cancelar</button><button class="btn pri" data-ok>${quedan ? 'Guardar y seguir' : 'Guardar'}</button>`}</div>`);
+    <div class="ft"><div class="l">${id ? `${es('paula', 'pedro') ? '<button class="btn sm ghost danger" data-del>Borrar</button>' : ''}${es('paula', 'pedro', 'victoria') ? '<button class="btn sm" data-dup>Duplicar</button><button class="btn sm" data-copy>Copiar copy</button>' : ''}${es('paula', 'pedro') && ['revision_pedro', 'revision_paula'].includes(p.estado) ? '<button class="btn sm" data-rev>Revisar</button>' : ''}${id && camPuede(p) ? '<button class="btn sm" data-cam>Pedir cambios</button>' : ''}${soloLectura ? '' : '<button class="btn sm" data-mover>Cambiar paso…</button>'}` : ''}</div>${soloLectura ? `<button class="btn" data-sub>Subir diseño</button><button class="btn pri" data-ok>${quedan ? 'Siguiente' : 'Cerrar'}</button>` : `<button class="btn ghost" data-x>Cancelar</button><button class="btn pri" data-ok>${quedan ? 'Guardar y seguir' : 'Guardar'}</button>`}</div>`);
   $$('[data-x]', ov).forEach(b => b.onclick = () => { S._cola = null; cerrar(ov); });
   if (id) ov._re = a => { const q = S.data.piezas.find(z => z.id === id) || p; archRepintar(ov, q, a, () => archsFicha(q)); const n = ov.querySelector('[data-narch]'); if (n) n.textContent = S.data.archivos.filter(z => z.pieza_id === id).length; };
   if (soloLectura) $$('input,select,textarea', ov).forEach(e => { if (!e.hasAttribute('data-upa')) e.disabled = true; });
@@ -2806,6 +2956,7 @@ function editarPieza(id, pre) {
     const du = ov.querySelector('[data-dup]'); if (du) du.onclick = () => { const c = Object.assign({}, p, { id: '', titulo: p.titulo + ' (copia)', estado: 'idea', publicado_el: '', link_publicado: '', enviado_cliente: '', aprobado_cliente: '', en_metricool: '', metricool: '', metricool_info: '', hist: '', comentario_cliente: '', decision_cliente: '', visible_cliente: '', cambios: '', cambios_abiertos: '', entregado: '' }); delete c.created; delete c.updated; save('piezas', c); cerrar(ov); render(); };
     const cp = ov.querySelector('[data-copy]'); if (cp) cp.onclick = () => copiarCopy(id);
     const rv = ov.querySelector('[data-rev]'); if (rv) rv.onclick = () => { cerrar(ov); revisarCola([id]); };
+    const cm = ov.querySelector('[data-cam]'); if (cm) cm.onclick = () => { if (ov._dirty) return toast('Guardá primero lo que cambiaste en la ficha', 'warn'); cerrar(ov); camAbre(id); };
     const mv = ov.querySelector('[data-mover]'); if (mv) mv.onclick = () => { cerrar(ov); moverPieza(id); };
   }
 }
@@ -3275,7 +3426,7 @@ VFN.tareas = function () {
 };
 function rowTarea(x) {
   const late = x.hecho !== '1' && x.vence && x.vence < hoy();
-  return `<div class="row ${x.hecho === '1' ? 'done' : ''}"><button class="chk ${x.hecho === '1' ? 'on' : ''}" onclick="toggleTarea('${x.id}')">✓</button><div class="t click" onclick="editarTarea('${x.id}')"><b>${x.prioridad === 'alta' ? '<span class="bad">●</span> ' : ''}${h(x.texto)}</b><small>${x.vence ? (late ? '<span class="bad">venció ' : '') + h(fmtF(x.vence)) + (late ? '</span>' : '') : 'sin fecha'}${x.hora ? ' ' + h(x.hora) : ''}${x.cliente_id ? ' · ' + h(cliN(x.cliente_id)) : ''}${x.a_quien ? ' · a ' + h(x.a_quien) : ''}${x.repetir ? ' · 🔁 ' + h(x.repetir) : ''}${x.por === 'pedro' && S.rol !== 'pedro' ? ' · <span class="warn">te la dejó Pedro</span>' : ''}</small></div></div>`;
+  return `<div class="row ${x.hecho === '1' ? 'done' : ''}"><button class="chk ${x.hecho === '1' ? 'on' : ''}" onclick="camTilda('${x.id}')">✓</button><div class="t click" onclick="camIr('${x.id}') || editarTarea('${x.id}')"><b>${x.prioridad === 'alta' ? '<span class="bad">●</span> ' : ''}${h(x.texto)}</b><small>${x.vence ? (late ? '<span class="bad">venció ' : '') + h(fmtF(x.vence)) + (late ? '</span>' : '') : 'sin fecha'}${x.hora ? ' ' + h(x.hora) : ''}${x.cliente_id ? ' · ' + h(cliN(x.cliente_id)) : ''}${x.a_quien ? ' · a ' + h(x.a_quien) : ''}${x.repetir ? ' · 🔁 ' + h(x.repetir) : ''}${x.por === 'pedro' && S.rol !== 'pedro' ? ' · <span class="warn">te la dejó Pedro</span>' : ''}</small></div></div>`;
 }
 function toggleTarea(id) {
   const x = S.data.tareas.find(z => z.id === id); if (!x) return; const on = x.hecho !== '1';
@@ -3484,7 +3635,8 @@ function dzIt(k, r, mes, cat, arch) {
     if (['lista', 'publicada'].includes(r.estado)) { est = 'ok'; txt = r.estado === 'publicada' ? 'Publicada' : 'Lista ✓'; }
     else if (!String(r.copy || '').trim()) { est = 'brief'; txt = 'Falta el brief'; } else { est = 'pend'; txt = 'Para diseñar'; }
   } else if (k === 't') {
-    if (r.portada_url && apE !== 'revisar') { est = 'ok'; txt = 'Tapa lista ✓'; } else { est = 'pend'; txt = tapaTexto(r) ? 'Para diseñar' : 'Sin texto de tapa'; }
+    if (apE !== 'revisar' && camPend(r, 'tapa').length) { est = 'cambios'; txt = 'Te pidieron cambios'; }
+    else if (r.portada_url && apE !== 'revisar') { est = 'ok'; txt = 'Tapa lista ✓'; } else { est = 'pend'; txt = tapaTexto(r) ? 'Para diseñar' : 'Sin texto de tapa'; }
   } else {
     const e = r.estado;
     if (['aprobado', 'programado', 'publicado', 'medido'].includes(e)) { est = 'ok'; txt = 'Aprobado ✓'; }
@@ -3503,15 +3655,18 @@ function dzIt(k, r, mes, cat, arch) {
   }
   return { k, id: r.id, r, mes, cat, cid: r.cliente_id || '', fecha, titulo: (k === 'h' ? r.titulo || 'Historia' : r.titulo) || 'Sin título', est, txt, apE, fs, en };
 }
+// Reel que lleva tapa diseñada y todavía no la tiene
+function sinTapa(p) { return DZ_TAPA_T.includes(p.tipo) && tapasDe(p.cliente_id) && !p.portada_url && (p.mes || (p.fecha_publica || '').slice(0, 7)) >= '2027-01'; }
 function dzItems() {
   const act = clientesActivos().map(c => c.id); const arch = archPor(); const mA = mesActual(); const out = [];
   S.data.piezas.forEach(p => {
     if (!p.cliente_id || !act.includes(p.cliente_id)) return; const cat = dzCat(p); if (cat === 'proy') return;
     if (cat !== 'tapa' && !DISENO.includes(p.tipo)) return;
     const mes = p.mes || (p.fecha_publica || p.entrega || '').slice(0, 7); if (!mes) return;
-    // tapas: de los reels que todavía no se aprobaron ni salieron (lo ya aprobado sin tapa no se pide para atrás)
-    if (cat === 'tapa' && !p.apoyo && !tapasDe(p.cliente_id)) return;
-    if (cat === 'tapa' && !p.portada_url && (['aprobado', 'programado', 'publicado', 'medido'].includes(p.estado) || (p.fecha_publica && p.fecha_publica < hoy()))) return;
+    // tapas: de todos los reels que todavía no se programaron, también los que ya se aprobaron (desde enero 2027: diciembre ya estaba en Metricool)
+    const ctp = cat === 'tapa' && camPend(p, 'tapa').length;
+    if (cat === 'tapa' && !ctp && !p.apoyo && !tapasDe(p.cliente_id)) return;
+    if (cat === 'tapa' && !ctp && !p.portada_url && (['programado', 'publicado', 'medido'].includes(p.estado) || (p.estado === 'aprobado' && (mes < '2027-01' || ['cola', 'ok'].includes(p.metricool))) || (p.fecha_publica && p.fecha_publica < hoy()))) return;
     out.push(dzIt(cat === 'tapa' ? 't' : 'p', p, mes, cat, arch));
   });
   S.data.historias.forEach(x => { if (x.tipo !== 'diseno' || !act.includes(x.cliente_id) || !x.fecha) return; out.push(dzIt('h', x, x.fecha.slice(0, 7), 'historia', arch)); });
@@ -3727,7 +3882,8 @@ function dzTitular(pend) {
   return 'Tenés ' + xs.join(' y ') + '.';
 }
 function dzOtras() {
-  const ts = sortBy(S.data.tareas.filter(x => x.hecho !== '1' && !tareaAdelantada(x) && (x.por === 'daniela' || (x.origen !== 'ciclo' && x.tipo !== 'mensaje' && /daniela/i.test(x.a_quien || '')))), x => x.vence || '9');
+  const enTapas = x => { const p = camTipo(x) === 'tapa' && S.data.piezas.find(z => z.id === x.pieza_id); return !!p && DZ_TAPA_T.includes(p.tipo); }; // esas ya están en su lista, como tapa con cambios
+  const ts = sortBy(S.data.tareas.filter(x => x.hecho !== '1' && !enTapas(x) && !tareaAdelantada(x) && (x.por === 'daniela' || (x.origen !== 'ciclo' && x.tipo !== 'mensaje' && /daniela/i.test(x.a_quien || '')))), x => x.vence || '9');
   return `<div class="card" style="margin-top:14px"><h3>Otras tareas <span class="pill mute sp">${ts.length}</span><button class="btn xs" style="margin-left:auto" onclick="nuevaTarea()">+ Anotar algo</button></h3>${ts.length ? `<div class="list">${ts.map(rowTarea).join('')}</div>` : '<p class="mute" style="margin:4px 0 0;font-size:13.5px">Lo que te pidan aparte del diseño (o lo que anotes vos) aparece acá.</p>'}</div>`;
 }
 function dzElegir(c) { dzCli = c; dzMes = ''; try { localStorage.setItem('pp_dz_cli', c); } catch (e) {} render(); }
@@ -3775,12 +3931,12 @@ function verDis(k, id, cola) {
   const tipoN = k === 'h' ? 'Historia' : k === 't' ? 'Tapa de reel' : (TIPOS[r.tipo] || 'Pieza'); const proy = i.cat === 'proy' ? proyectosCfg().find(x => x.id === r.proyecto) : null;
   const cp = k === 'h' ? String(r.copy || '') : ''; // lo que ya dice el brief no se repite arriba
   const linea = [i.fecha ? (k === 'p' && i.cat === 'proy' ? 'Entrega: ' : 'Sale el ') + fmtF(i.fecha, { weekday: 'long', day: 'numeric', month: 'long' }) + (r.hora ? ' · ' + r.hora : '') : '', k === 'h' && !/formato/i.test(cp) ? r.notas : '', k === 'h' && r.sticker && !/sticker/i.test(cp) ? 'Sticker: ' + r.sticker : '', proy ? 'Proyecto: ' + proy.nombre : ''].filter(Boolean).join(' · ');
-  const camb = k !== 'h' && r.cambios_abiertos === '1' && !ap ? `<div class="banner" style="font-size:13.5px;margin-bottom:10px"><b>Te pidieron cambios:</b> ${h(ultimoCambio(r))}</div>` : '';
+  const camb = k === 'h' || ap ? '' : camCaja(r, k);
   const notaAp = ap && r.apoyo_nota && i.apE === 'asignado' ? `<div class="banner" style="font-size:13.5px;margin-bottom:10px"><b>Daniela te pidió:</b> ${h(String(r.apoyo_nota).trim().split('\n').pop())}</div>` : '';
   const revAp = dan && i.apE === 'revisar' ? `<div class="banner info" style="font-size:13.5px;margin-bottom:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:200px"><b>${h(apoyoN(r.apoyo))} subió su versión.</b> Mirala abajo: si está bien, sigue su camino; si no, pedile el cambio.</span><button class="btn sm" data-apc>Pedir un cambio</button><button class="btn sm pri" data-apok>Está bien, que siga</button></div>` : '';
   let brief = '';
   if (k === 'h') brief = r.copy ? dzBrief(r.copy) : '<div class="empty" style="margin-bottom:10px">Esta historia no tiene brief cargado. Pedíselo a Victoria.</div>';
-  else if (k === 't') { const t = tapaTexto(r); brief = `<div class="clb" style="margin:0 0 6px">Texto de la tapa</div><div class="dz-tapa">${h(t || numTit(r)[1] || r.titulo)}</div>${t ? '' : '<p class="mute" style="margin:-4px 0 10px;font-size:13px">El guion no trae texto de TAPA: usá el título del reel o consultale a Victoria.</p>'}${r.guion ? `<details class="dt" style="margin-bottom:10px"><summary>Ver el guion del reel</summary><div class="tbdesc dz-brief">${tbMd(r.guion)}</div></details>` : ''}`; }
+  else if (k === 't') { const t = tapaTexto(r); brief = `<div class="clb" style="margin:0 0 6px">Texto de la tapa</div><div class="dz-tapa">${h(t || numTit(r)[1] || r.titulo)}</div>${t ? '' : '<p class="mute" style="margin:-4px 0 10px;font-size:13px">El guion no trae texto de TAPA: usá el título del reel o consultale a Victoria.</p>'}${r.guion ? `<details class="dt" style="margin-bottom:10px"><summary>Ver el guion del reel</summary><div class="tbdesc dz-brief">${tbMd(r.guion)}</div></details>` : ''}${esUrl(r.archivo_url) ? `<div style="margin-bottom:12px"><a class="btn sm" href="${h(r.archivo_url)}" target="_blank" rel="noopener">▶ Ver el video terminado ↗</a></div>` : ''}`; }
   else { const g = String(r.guion || '').trim(), n = String(r.notas || '').trim(); brief = (proy && String(proy.descripcion || '').includes('\n') ? `<details class="dt" style="margin-bottom:10px"><summary>Guía del proyecto: estética, personas y entrega</summary><div class="tbdesc" style="margin-top:8px;max-height:42vh;overflow:auto">${tbMd(proy.descripcion)}</div></details>` : '') + (g || n ? `${i.cat === 'proy' ? `<div class="tbdesc dz-brief">${tbMd(g || n)}</div>` : dzBrief(g || n)}${g && n && !/^Etiquetas:/i.test(n) ? `<p class="mute" style="font-size:13px;margin:-2px 0 10px"><b>Notas:</b> ${h(n)}</p>` : ''}` : '<div class="empty" style="margin-bottom:10px">No tiene brief. Pedíselo a quien lo encargó.</div>'); }
   const est = ap ? ((marcasCfg()[i.cid] || {}).estilo || '') : '';
   const reglas = ap && (c.no_decir || est) ? `<div class="banner" style="font-size:13px;margin-bottom:10px;line-height:1.5">${est ? `<b>Estilo de ${h(c.nombre)}:</b> ${h(est)}` : ''}${est && c.no_decir ? '<br>' : ''}${c.no_decir ? `<b>Reglas de ${h(c.nombre)}:</b> ${h(c.no_decir)}` : ''}</div>` : '';
@@ -3819,6 +3975,7 @@ function verDis(k, id, cola) {
         if (ap) r.apoyo_estado = 'revisar';
         else { if (r.apoyo && r.apoyo_estado !== 'ok') r.apoyo_estado = 'ok'; if (k === 't' && j && j.archivo) r.portada_url = j.archivo.url; if (k === 'p') r.cambios_abiertos = ''; if (k === 'h' && j && j.archivo) r.archivo_url = j.principal || r.archivo_url || j.archivo.url; }
       }
+      if (k === 't' && !ap) { camCerrar(r, 'tapa'); if (r.estado === 'aprobado') tapaAviso(r); }
       let reem = ''; // lo nuevo ya está guardado: si falla el borrado, la anterior queda a la vista con su botón
       if (viejos.length) { st.textContent = 'Sacando la versión anterior…'; try { await dzBorrarArch(viejos.map(a => a.id)); reem = viejos.length > 1 ? ' Reemplazó a las anteriores.' : ' Reemplazó a la anterior.'; } catch (e2) { reem = ' La versión anterior no se pudo sacar: borrala con su botón.'; } }
       toast(dzToast(i, fs.length) + reem); re();
@@ -3854,9 +4011,13 @@ function dzEntEventos(ov, r, st, re) {
   const bm = ov.querySelector('[data-mandar]'); if (bm) bm.onclick = () => run(() => dzCerrarEnt(r, { mandar: true }));
 }
 function dzAyuda(i) { return dzAyuda0(i) + (i.fs.some(archBorrable) ? ' Para corregir uno, subilo con el mismo nombre y reemplaza al anterior; si uno no va, tocá Borrar.' : ''); }
+// La tapa llegó cuando el reel ya estaba para programar: Paula se entera
+function tapaAviso(p) { api.post({ action: 'upsert', col: 'notificaciones', row: { para: 'paula', tipo: 'tapa_lista', titulo: `${cliN(p.cliente_id)}: ya está la tapa de "${p.titulo}"`, detalle: 'El reel ya tiene su tapa. Lo podés programar.', cliente_id: p.cliente_id, pieza_id: p.id, vista: '', leida: '0', mail: '' } }).catch(e => console.warn(e)); }
 function dzAyuda0(i) {
   if (S.rol === 'asistente') return i.apE === 'revisar' ? 'Daniela ya tiene el aviso: lo mira y te avisa.' : 'Cuando lo subas, a Daniela le llega el aviso para revisarlo.' + (i.k !== 't' ? ' Si son varias imágenes, elegilas todas juntas.' : '');
-  if (i.k === 't') return i.fs.length ? 'La tapa queda en el reel: Paula la usa al publicar.' : 'Subí la imagen de la tapa: queda en la pieza del reel para cuando Paula lo publica.';
+  if (i.est === 'cambios' && i.k === 't') return 'Subí la tapa corregida: vuelve a revisión y le avisamos a quien pidió el cambio.';
+  if (i.est === 'cambios' && i.k === 'p') return 'Subí juntas todas las que corregiste: apenas suben, la pieza vuelve a revisión.';
+  if (i.k === 't') return i.fs.length ? 'La tapa queda en el reel: Paula la usa al publicar.' : (okFinal(i.r) || ['cliente', 'aprobado'].includes(i.r.estado) ? 'El video ya está aprobado: solo falta la tapa. ' : '') + 'Subí la imagen: queda en la pieza del reel para cuando Paula lo publica.';
   if (i.k === 'h') return i.est === 'ok' ? 'Ya está lista para que Paula la suba el día que sale.' : 'Si son varias placas, elegilas todas juntas: se ordenan por nombre (1, 2, 3…). Al subirla queda lista para Paula.';
   const rp = i.cat === 'proy' || (i.r.area && i.r.area !== 'redes') || soloPub(i.cid);
   return i.est === 'rev' ? `${i.txt}. Si piden cambios, vuelve acá con el pedido.` : `Si son varias placas, elegilas todas juntas. Al subirlo pasa a revisión de ${rp ? 'Pedro' : 'Paula'}, sin avisar por WhatsApp.`;
@@ -3880,7 +4041,7 @@ async function dzApoyoOk(k, id) {
   const col = k === 'h' ? 'historias' : 'piezas'; const r = (col === 'historias' ? S.data.historias : S.data.piezas).find(z => z.id === id);
   try {
     const j = await api.post({ action: 'apoyo_ok', col, id }); r.apoyo_estado = 'ok';
-    if (k === 'h') { r.estado = j.estado || (!r.estado || r.estado === 'plan' ? 'lista' : r.estado); } else if (k === 't') { const f = S.data.archivos.filter(a => a.pieza_id === id && a.tipo === 'portada').pop(); if (f) r.portada_url = f.url; } else { r.estado = j.estado || r.estado; r.cambios_abiertos = ''; }
+    if (k === 'h') { r.estado = j.estado || (!r.estado || r.estado === 'plan' ? 'lista' : r.estado); } else if (k === 't') { const f = S.data.archivos.filter(a => a.pieza_id === id && a.tipo === 'portada').pop(); if (f) r.portada_url = f.url; camCerrar(r, 'tapa'); if (r.estado === 'aprobado') tapaAviso(r); } else { r.estado = j.estado || r.estado; r.cambios_abiertos = ''; }
     toast(k === 'h' ? 'Listo: la historia quedó lista para Paula' : k === 't' ? 'Listo: la tapa quedó en el reel' : r.estado === 'revision_pedro' ? 'Listo: le llegó a Pedro' : 'Listo: le llegó a Paula'); return true;
   } catch (e) { toast('No se pudo: ' + e.message, 'err'); return false; }
 }
@@ -4245,8 +4406,8 @@ function artProp(p, modo) {
   const g = partirGuion(p.guion); const C = {}; g.campos.forEach(([k, v]) => { if (!(k in C)) C[k] = v; });
   const idea = C.IDEA && C.IDEA.length <= 22 && !/\s{2,}|:/.test(C.IDEA) ? C.IDEA : '';
   const meta = [TIPOS[p.tipo] || '', idea, redesArr(p.redes).map(r => REDES[r]).join(', ')].filter(Boolean).join(' · ') + ((int || ed) && p.creador ? ' · Graba: ' + p.creador : '') + (ed && p.entrega ? ' · entrega ' + fmtF(p.entrega) : '') + ((int || ed) && p.fecha_publica ? ' · sale ' + fmtF(p.fecha_publica) : '');
-  let cam = '';
-  if (ed && ek === 'cambios') cam = 'Te pidieron cambios: ' + ultimoCambio(p);
+  let cam = '', camH = '';
+  if (ed && ek === 'cambios') { const u = camUlt(p); camH = u ? `<b>${h(u.q || 'Pedro')} te pidió cambios${u.f ? ' el ' + h(u.f) : ''}</b>${camLista(u.t)}` : 'Te pidieron cambios'; }
   else if (!ed && p.plan_comentario && modo !== 'print') {
     if (st === 'cambios') cam = (cl ? 'Nos pediste: ' : `${cliN(p.cliente_id)} pidió: `) + p.plan_comentario;
     else if (['paula', 'cliente'].includes(st)) cam = (cl ? 'Corregimos lo que nos pediste: ' : 'Corregida. Había pedido: ') + p.plan_comentario;
@@ -4265,7 +4426,7 @@ function artProp(p, modo) {
   if (int) acts = `<div class="pp-acts"><button class="pp-btn" onclick="editarPieza('${p.id}')">Editar</button>${st === 'cambios' ? `<button class="pp-btn pri" onclick="corregidoProp('${p.id}')">Ya la corregí</button>` : ''}</div>`;
   const vacio = !g.campos.length && !g.escenas.length && !libre && !cp;
   return `<article class="pp-pz st-${ed ? (ek === 'cambios' ? 'cambios' : 'ed') : st}" id="pp-${h(p.id)}"><div class="pp-ph">${n ? `<span class="pp-n">${h(n)}</span>` : ''}<h3>${h(t)}</h3>${stTxt ? `<span class="pp-st s-${ed ? 'ed-' + ek : st}">${h(stTxt)}</span>` : ''}</div>
-    <div class="pp-meta">${h(meta)}</div>${cam ? `<div class="pp-cam ${ed || st === 'cambios' ? '' : 'ok'}">${h(cam)}</div>` : ''}
+    <div class="pp-meta">${h(meta)}</div>${cam || camH ? `<div class="pp-cam ${ed || st === 'cambios' ? '' : 'ok'}">${camH || h(cam)}</div>` : ''}
     ${tapa ? `<div class="pp-tapa"><em>Tapa</em><strong>${h(tapa)}</strong></div>` : ''}
     ${resumen ? `<div class="pp-res">${resumen}</div>` : ''}
     ${C.IDEA && !idea ? `<div class="pp-b"><b>Idea</b><div class="pp-tx">${tbMd(C.IDEA)}</div></div>` : ''}
@@ -4728,7 +4889,7 @@ function fichaPieza(o, cola) {
     <div class="gb vf"><div class="gbf" data-form></div><div class="gbp"><div data-rev></div><div class="clb" style="margin:2px 0 6px">Cómo la ve el cliente</div><div data-prev></div></div></div>
     <div class="ft"><div class="l"><button class="btn ghost" data-x>Cerrar</button>${p0 ? '<button class="btn sm ghost" data-mas title="Estado, archivos, editora y fechas">Más datos</button>' : ''}</div><button class="btn" data-g>Guardar</button>${pe === 'cambios' || (p0 && p0.cambios_abiertos === '1') ? '<button class="btn pri" data-gc>Guardar · ya la corregí</button>' : `<button class="btn pri" data-gs>Guardar y siguiente ›</button>`}</div>`, { lg: true });
   const $f = ov.querySelector('[data-form]');
-  ov.querySelector('[data-avisos]').innerHTML = [hayDr ? `<div class="banner" style="margin-bottom:10px">Tenés cambios sin guardar de ${h(hace(new Date(dr.t).toISOString()))}. <button class="btn xs" type="button" data-rec>Recuperar</button> <button class="btn xs ghost" type="button" data-des>Descartar</button></div>` : '', pe === 'cambios' && p0.plan_comentario ? `<div class="banner" style="margin-bottom:10px"><b>${h(c.nombre)} pidió:</b> ${h(p0.plan_comentario)}</div>` : '', p0 && p0.cambios_abiertos === '1' && p0.cambios ? `<div class="banner" style="margin-bottom:10px"><b>Te pidieron:</b> ${h(ultimoCambio(p0))}</div>` : '', avisoEstado ? `<div class="banner info" style="margin-bottom:10px">${h(avisoEstado)}</div>` : '', c.no_decir ? `<details class="dt" style="margin-bottom:10px"><summary>Reglas de ${h(c.nombre)}</summary><p style="margin:6px 0 0;font-size:13px">${h(c.no_decir)}${c.tono ? '<br><b>Tono:</b> ' + h(c.tono) : ''}</p></details>` : ''].join('');
+  ov.querySelector('[data-avisos]').innerHTML = [hayDr ? `<div class="banner" style="margin-bottom:10px">Tenés cambios sin guardar de ${h(hace(new Date(dr.t).toISOString()))}. <button class="btn xs" type="button" data-rec>Recuperar</button> <button class="btn xs ghost" type="button" data-des>Descartar</button></div>` : '', pe === 'cambios' && p0.plan_comentario ? `<div class="banner" style="margin-bottom:10px"><b>${h(c.nombre)} pidió:</b> ${h(p0.plan_comentario)}</div>` : '', p0 ? camCaja(p0) : '', avisoEstado ? `<div class="banner info" style="margin-bottom:10px">${h(avisoEstado)}</div>` : '', c.no_decir ? `<details class="dt" style="margin-bottom:10px"><summary>Reglas de ${h(c.nombre)}</summary><p style="margin:6px 0 0;font-size:13px">${h(c.no_decir)}${c.tono ? '<br><b>Tono:</b> ' + h(c.tono) : ''}</p></details>` : ''].join('');
   const ej = { vid: 'Pegá el guion completo, como lo escribiste. Ejemplo:\nGancho: Martina: ¿Viste cómo amanece el vidrio?\nTexto en pantalla: Esto no es normal\nEscena 2: Plano del vaso empañado\nMartina: Es la humedad del aire', dis: 'Pegá el texto del carrusel completo. Cada placa en su párrafo (dejá una línea en blanco entre placas) o empezando con "Placa 1:", "Placa 2:"…' };
   const pintar = () => {
     const vid = VID_T.includes(st.tipo), dis = DIS_T.includes(st.tipo); const fP = p0 && p0.fecha_publica && p0.fecha_fija !== '1' ? p0.fecha_publica : '';
@@ -4862,7 +5023,7 @@ function fichaHistoria(o, cola) {
 function hoyVictoria() {
   const t = hoy(); const hora = new Date().getHours(); const saludo = hora < 13 ? 'Buen día' : hora < 20 ? 'Buenas tardes' : 'Buenas noches';
   const acc = accionesDe('victoria').filter(a => a.src !== 'tareas'); const esp = esperandoOtros('victoria');
-  const ts = tareasDe('victoria'); const pend = ts.filter(x => x.hecho !== '1'); const fin = sumD(t, 7);
+  const ctx = camTextos().map(p => p.id); const ts = tareasDe('victoria').filter(x => !(camTipo(x) === 'txt' && x.hecho !== '1' && ctx.includes(x.pieza_id))); const pend = ts.filter(x => x.hecho !== '1'); const fin = sumD(t, 7);
   const venc = sortBy(pend.filter(x => x.vence && x.vence < t), x => x.vence); const hoyT = sortBy(pend.filter(x => x.vence === t), x => x.hora || '99');
   const sem = sortBy(pend.filter(x => x.vence > t && x.vence <= fin), x => x.vence + (x.hora || '')); const desp = sortBy(pend.filter(x => !x.vence || x.vence > fin), x => x.vence || '9');
   const hechas = sortBy(ts.filter(x => x.hecho === '1'), x => x.hecho_el || '', true).slice(0, 8);
