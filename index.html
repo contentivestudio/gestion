@@ -604,6 +604,7 @@ details.dt[open]>summary::before{content:'▾  '}
 .hd-h{border:0;border-left:3px solid var(--mute);background:rgba(255,255,255,.06);color:var(--ink);border-radius:7px;padding:4px 6px;font:inherit;font-size:11.5px;text-align:left;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hd-h.st-acc{border-left-color:var(--accent)}.hd-h.st-good{border-left-color:var(--good)}.hd-h.st-warn{border-left-color:var(--warn)}.hd-h.st-mute{border-left-color:rgba(255,255,255,.25);color:var(--mute)}
 .hd-add{margin-top:auto;border:1px dashed var(--line);background:none;color:var(--mute);border-radius:7px;font-size:14px;line-height:1;padding:3px 0;cursor:pointer}.hd-add:hover{color:var(--ink);border-color:rgba(255,255,255,.35)}
+.ins{margin-bottom:14px;border:1px solid color-mix(in srgb,var(--warn) 45%,transparent)}.ins.urg{border-color:color-mix(in srgb,var(--bad) 60%,transparent);background:color-mix(in srgb,var(--bad) 8%,var(--card,transparent))}.ins h3{margin:0 0 8px;font-size:15.5px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}.insr .t b,.insr .t small{white-space:normal;overflow:visible}.wtb{border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:12px 14px;margin:6px 0 12px}.wtb .clb{display:flex;align-items:center;gap:8px;margin:0 0 4px}
 .bj-card h3{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.bj-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 16px;margin-top:8px}.bj-g span{font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}.bj-g p{margin:3px 0 0;font-size:13.5px;line-height:1.5}
 .bj-vacia{border-style:dashed}
 .fx-list{display:flex;flex-direction:column;gap:6px;margin-top:6px}.fx-row{display:flex;gap:10px;align-items:flex-start}.fx-row>div{display:flex;flex-direction:column;gap:1px;min-width:0}.fx-row b{font-size:13.5px;font-weight:600}.fx-row small{color:var(--mute);font-size:12px}
@@ -956,7 +957,7 @@ async function cargarTodo(silencioso) {
 // Guarda una copia local para abrir al instante la próxima vez. Devuelve si cambió algo.
 function cacheKey() { return 'pp_data_' + S.rol + '_' + (S.cliente_id || ''); }
 function fixCli() { if (S.rol !== 'cliente' && S.cliente !== 'all' && (S.data.clientes || []).length && !S.data.clientes.some(c => c.id === S.cliente)) { S.cliente = 'all'; try { localStorage.setItem('pp_cli', 'all'); } catch (e) {} } }
-function ponerDatos(data) { const raw = JSON.stringify(data); const ch = raw !== S._raw; S._raw = raw; if (ch) { Object.assign(S.data, recortarPaula(data)); fixCli(); try { localStorage.setItem(cacheKey(), raw); } catch (e) {} if (S.rol) setTimeout(() => { try { autoTachar(); } catch (e) {} }, 80); } S.loaded = true; return ch; }
+function ponerDatos(data) { const raw = JSON.stringify(data); const ch = raw !== S._raw; S._raw = raw; if (ch) { Object.assign(S.data, recortarPaula(data)); fixCli(); try { localStorage.setItem(cacheKey(), raw); } catch (e) {} if (S.rol) setTimeout(() => { try { autoTachar(); } catch (e) {} fechasSolas().catch(() => {}); }, 80); } S.loaded = true; return ch; }
 async function cargarMesesExtra(desde, hasta) { if (desde < S.rango.desde) S.rango.desde = desde; if (hasta > S.rango.hasta) S.rango.hasta = hasta; esperaMes = true; try { await cargarTodo(true); } finally { esperaMes = false; } render(); }
 function leerArchivo(file) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(file); }); }
 async function subirArchivo(file, folder) { if (!file) return null; if (file.size > 25 * 1024 * 1024) throw new Error('Pesa más de 25 MB: subilo a Drive y pegá el link.'); const j = await api.post({ action: 'upload', folder: folder || 'archivos', name: file.name, mime: file.type, base64: await leerArchivo(file) }); return j.file; }
@@ -1084,7 +1085,7 @@ async function entrar(ses) {
   if (es('pedro', 'paula')) fetch('https://dolarapi.com/v1/dolares/oficial').then(r => r.json()).then(j => { S.fx = j.venta; }).catch(() => {});
   if (!ses.data) { const ch = await cargarTodo(true); if (!listo) { route(); flush(); } else if (ch && !cola.length && !$('.ov')) render(); }
   try { iniciarRelay(); } catch (e) { console.warn(e); }
-  setTimeout(() => { try { avisoInstructivo(); } catch (e) { console.warn(e); } }, 1800);
+  setTimeout(() => { try { insVentana(); avisoInstructivo(); } catch (e) { console.warn(e); } fechasSolas().catch(e => console.warn(e)); }, 1800);
   try { usoSesion(); } catch (e) {}
   try { vigilarVersion(); } catch (e) {}
   ultimoFull = Date.now();
@@ -1317,13 +1318,13 @@ function setMes(n) { S.mes = mesSig(S.mes, n); localStorage.setItem('pp_mes', S.
 function verNotis() {
   const ns = notisMias().slice(0, 60);
   const ov = modal(`<h2>Avisos<button class="x" data-x>×</button></h2>
-    <div class="list">${ns.map(n => `<div class="row click ${n.leida === '1' ? 'done' : ''}" onclick="abrirNoti('${n.id}')"><span class="d ${n.leida === '1' ? '' : 'acc'}"><small>${h(n.created.slice(5, 10))}</small>${h(n.created.slice(11, 16))}</span><div class="t"><b>${h(n.titulo)}</b><small>${h(n.detalle || '')}${n.por && n.por !== 'sistema' ? ' · ' + h(quien(n.por)) : ''}</small></div></div>`).join('') || '<div class="empty">Sin avisos.</div>'}</div>
+    <div class="list">${ns.map(n => `<div class="row click ${n.leida === '1' ? 'done' : ''}" onclick="abrirNoti('${n.id}')"><span class="d ${n.leida === '1' ? '' : 'acc'}"><small>${h(n.created.slice(5, 10))}</small>${h(n.created.slice(11, 16))}</span><div class="t"><b>${h(n.titulo)}</b><small${/\n/.test(n.detalle || '') ? ' style="white-space:pre-line"' : ''}>${h(n.detalle || '')}${n.por && n.por !== 'sistema' ? ' · ' + h(quien(n.por)) : ''}</small></div></div>`).join('') || '<div class="empty">Sin avisos.</div>'}</div>
     <div class="ft"><button class="btn sm ghost" data-all>Marcar todo como leído</button></div>`);
   ov.querySelector('[data-x]').onclick = () => cerrar(ov);
   ov.querySelector('[data-all]').onclick = () => { marcarLeidas(ns.filter(n => n.leida !== '1').map(n => n.id)); cerrar(ov); };
 }
 function marcarLeidas(ids) { if (!ids.length) return; ids.forEach(id => { const n = S.data.notificaciones.find(x => x.id === id); if (n) n.leida = '1'; }); enviar({ action: 'notif_leidas', ids }); badges(); }
-function abrirNoti(id) { const n = S.data.notificaciones.find(x => x.id === id); if (!n) return; marcarLeidas([id]); cerrarTodo(); if (n.pieza_id && S.rol === 'victoria' && camPend(S.data.piezas.find(p => p.id === n.pieza_id), 'txt').length) return camTexto([n.pieza_id]); if (n.tipo === 'cambio_hecho' && S.rol === 'paula' && (S.data.piezas.find(p => p.id === n.pieza_id) || {}).estado === 'revision_paula') return revisarCola([n.pieza_id]); if (/^bj_/.test(n.pieza_id || '')) { const m = n.pieza_id.slice(-7); if (S.rol === 'victoria') return irCrear(n.cliente_id, m); irProp(n.cliente_id, m); if (es('paula', 'pedro')) setTimeout(() => editarBajada(n.cliente_id, m), 350); return; } if (/^fx_\d{4}-\d{2}$/.test(n.pieza_id || '')) return irMesVista(n.pieza_id.slice(3), '#calendario'); if (es('daniela', 'asistente') && n.pieza_id) { const p = S.data.piezas.find(z => z.id === n.pieza_id); if (p) return dzAbrir(DZ_TAPA_T.includes(p.tipo) ? 't' : 'p', p.id); if (S.data.historias.some(z => z.id === n.pieza_id)) return dzAbrir('h', n.pieza_id); } if (abrirNotiProp(n)) return; if (n.pieza_id && S.data.piezas.find(p => p.id === n.pieza_id)) { if (S.rol === 'cliente') verPiezaCliente(n.pieza_id); else if (S.rol === 'editor') verGuion(n.pieza_id); else editarPieza(n.pieza_id); } else if (n.tipo === 'factura' || n.tipo === 'pago') location.hash = '#facturas'; else render(); }
+function abrirNoti(id) { const n = S.data.notificaciones.find(x => x.id === id); if (!n) return; marcarLeidas([id]); cerrarTodo(); if (n.tipo === 'insiste') { location.hash = S.rol === 'daniela' ? '#trabajo' : '#hoy'; setTimeout(() => { try { route(); const c = $('.ins'); if (c) c.scrollIntoView({ block: 'start' }); } catch (e) {} }, 60); return; } if (/^wt_/.test(n.pieza_id || '')) return insAbrir('p', n.pieza_id); if (n.pieza_id && S.rol === 'victoria' && camPend(S.data.piezas.find(p => p.id === n.pieza_id), 'txt').length) return camTexto([n.pieza_id]); if (n.tipo === 'cambio_hecho' && S.rol === 'paula' && (S.data.piezas.find(p => p.id === n.pieza_id) || {}).estado === 'revision_paula') return revisarCola([n.pieza_id]); if (/^bj_/.test(n.pieza_id || '')) { const m = n.pieza_id.slice(-7); if (S.rol === 'victoria') return irCrear(n.cliente_id, m); irProp(n.cliente_id, m); if (es('paula', 'pedro')) setTimeout(() => editarBajada(n.cliente_id, m), 350); return; } if (/^fx_\d{4}-\d{2}$/.test(n.pieza_id || '')) return irMesVista(n.pieza_id.slice(3), '#calendario'); if (es('daniela', 'asistente') && n.pieza_id) { const p = S.data.piezas.find(z => z.id === n.pieza_id); if (p) return dzAbrir(DZ_TAPA_T.includes(p.tipo) ? 't' : 'p', p.id); if (S.data.historias.some(z => z.id === n.pieza_id)) return dzAbrir('h', n.pieza_id); } if (abrirNotiProp(n)) return; if (n.pieza_id && S.data.piezas.find(p => p.id === n.pieza_id)) { if (S.rol === 'cliente') verPiezaCliente(n.pieza_id); else if (S.rol === 'editor') verGuion(n.pieza_id); else editarPieza(n.pieza_id); } else if (n.tipo === 'factura' || n.tipo === 'pago') location.hash = '#facturas'; else render(); }
 
 // ─── modal ────────────────────────────────────────────────────────────────
 function modal(html, opts = {}) {
@@ -1655,7 +1656,7 @@ function accionesDe(rol) {
     if (revP.length) add({ p: 2, t: `Revisar ${plural(revP.length, 'pieza')}`, d: chipsCli(revP), ok: `yaEsta('revisado',${idsJs(revP)})`, okT: 'Ya las revisé: pasan a Pedro', b: 'Revisar', go: `revisarCola(${idsJs(revP)})` });
     const sinEd = abiertas.filter(p => p.estado === 'edicion' && !p.editor);
     if (sinEd.length) add({ p: 2, t: `Elegir quién edita ${plural(sinEd.length, 'video')}`, d: chipsCli(sinEd), b: 'Elegir', go: `elegirEditor(${idsJs(sinEd)})` });
-    const listas = abiertas.filter(p => p.estado === 'aprobado');
+    const listas = abiertas.filter(p => p.estado === 'aprobado' && !p.proyecto);
     const listasSinF = listas.filter(p => !p.fecha_publica);
     const listasConF = listas.filter(p => p.fecha_publica && p.fecha_publica >= t && p.metricool !== 'cola');
     // Si la cuenta todavía no está conectada a Metricool, el botón "Mandar" no puede hacer nada: se programan a mano y se marcan con ✓
@@ -1666,7 +1667,7 @@ function accionesDe(rol) {
     const sinF = abiertas.filter(p => !p.fecha_publica && p.estado !== 'idea' && p.estado !== 'aprobado' && (p.area || 'redes') === 'redes' && mesDe(p) >= t.slice(0, 7));
     const porMes = {}; sinF.forEach(p => (porMes[mesDe(p)] = porMes[mesDe(p)] || []).push(p));
     Object.keys(porMes).sort().forEach(m => add({ p: 4, t: `${plural(porMes[m].length, 'pieza')} de ${nombreMes(m).split(' ')[0].toLowerCase()} sin fecha`, d: chipsCli(porMes[m]), b: 'Fechas solas', go: `fechasPara(${idsJs(porMes[m])})`, b2: 'Ver', go2: `abrirLista(${idsJs(porMes[m])},'Sin fecha')` }));
-    const copyMal = abiertas.filter(p => ['cliente', 'aprobado'].includes(p.estado) && revisarCopy(p).length);
+    const copyMal = abiertas.filter(p => !p.proyecto && ['cliente', 'aprobado'].includes(p.estado) && revisarCopy(p).length);
     if (copyMal.length) add({ p: 4, t: `Corregir el copy de ${plural(copyMal.length, 'pieza')}`, d: chipsCli(copyMal) + `<span>${h(revisarCopy(copyMal[0])[0] || '')}</span>`, ok: `yaEsta('copy',${idsJs(copyMal)})`, okT: 'Está bien así: saca el aviso', b: 'Corregir', go: `escribir(${idsJs(copyMal)})` });
     const d = new Date();
     if (d.getDate() >= 25 && !S.data.facturas.find(f => f.periodo === mesActual())) add({ p: 4, t: 'Cargar tu factura del mes', d: '<span>Pedro la recibe apenas la subís</span>', b: 'Cargar', go: `location.hash='#facturas'` });
@@ -1711,6 +1712,7 @@ function accionesDe(rol) {
       add({ p: 3, urg: m === pm && dd >= 8 ? 1 : 0, t: `Dejarle a Victoria la bajada de ${mesCorto(m)} de ${c.nombre}`, d: '<span>objetivo, qué comunicar, fechas y pedidos del cliente: con eso arma el contenido</span>', b: 'Escribir', go: `editarBajada('${c.id}','${m}')` });
     });
   }
+  accionesWT(rol, add);
   accionesProp(rol).forEach(add);
   if (tVenc.length) add({ p: 4, urg: tVenc.some(x => diasEntre(x.vence, t) > 3) ? 1 : 0, t: `${plural(tVenc.length, 'tarea vencida', 'tareas vencidas')}: ¿ya las hiciste?`, d: '<span>se repasan de a una: hecha, para hoy o para mañana</span>', src: 'tareas', ok: `yaEsta('tareas',${idsJs(tVenc)})`, okT: 'Ya las hice todas', b: 'Repasar', go: `repasarTareas('vencidas')` });
   if (tHoy.length) add({ p: 3, t: tHoy.length === 1 ? tHoy[0].texto : `${plural(tHoy.length, 'tarea')} para hoy`, d: tHoy.length === 1 && tHoy[0].cliente_id ? chipsCli([tHoy[0]]) : '', src: 'tareas', ok: `yaEsta('tareas',${idsJs(tHoy)})`, okT: tHoy.length === 1 ? 'Ya la hice' : 'Ya las hice todas', b: tHoy.length === 1 ? 'Hecha' : 'Ver', go: tHoy.length === 1 ? `toggleTarea('${tHoy[0].id}')` : `repasarTareas('hoy')` });
@@ -1720,7 +1722,7 @@ function accionesDe(rol) {
 function esperandoOtros(rol) {
   const out = []; const t = hoy(); const pz = piezasDe(rol).filter(p => !FIN.includes(p.estado));
   const dias = arr => Math.max(0, ...arr.map(p => esperando(p) || diasEntre((p.updated || t).slice(0, 10), t)));
-  const mesTxt = m => m ? 'de ' + nombreMes(m).split(' ')[0].toLowerCase() + (m.slice(0, 4) !== t.slice(0, 4) && m < t.slice(0, 7) ? ' ' + m.slice(0, 4) : '') : 'sin mes';
+  const mesTxt = m => m ? 'de ' + nombreMes(m).split(' ')[0].toLowerCase() + (m.slice(0, 4) !== t.slice(0, 4) && m < t.slice(0, 7) ? ' ' + m.slice(0, 4) : '') : 'de proyectos';
   // una línea por mes, así se ve de qué mes es cada cosa
   const porMes = (arr, fn) => { const g = {}; arr.forEach(p => (g[mesDe(p)] = g[mesDe(p)] || []).push(p)); Object.keys(g).sort().forEach(m => out.push(Object.assign({ mes: m }, fn(g[m], mesTxt(m))))); };
   if (rol !== 'victoria') porMes(pz.filter(p => p.estado === 'crear' && planEst(p) === 'borrador'), (a, m) => ({ ic: '✍️', t: `Victoria escribe ${plural(a.length, 'pieza')} ${m}`, d: chipsCli(a) }));
@@ -1778,7 +1780,7 @@ function semana7() {
 }
 function avisosHoy() {
   const ns = notisMias().filter(n => n.leida !== '1').slice(0, 3); if (!ns.length) return '';
-  return `<section class="blk"><h3 class="bt">🔔 Avisos nuevos <button class="btn xs ghost" style="margin-left:auto" onclick="verNotis()">Ver todos</button></h3><div class="acs">${ns.map(n => `<div class="ac wait click" onclick="abrirNoti('${n.id}')"><span class="n">•</span><div class="t"><b>${h(n.titulo)}</b><small><span>${h(n.detalle || '')}</span><span>${h(hace(n.created))}</span></small></div></div>`).join('')}</div></section>`;
+  return `<section class="blk"><h3 class="bt">🔔 Avisos nuevos <button class="btn xs ghost" style="margin-left:auto" onclick="verNotis()">Ver todos</button></h3><div class="acs">${ns.map(n => `<div class="ac wait click" onclick="abrirNoti('${n.id}')"><span class="n">•</span><div class="t"><b>${h(n.titulo)}</b><small><span${/\n/.test(n.detalle || '') ? ' style="white-space:pre-line"' : ''}>${h(n.detalle || '')}</span><span>${h(hace(n.created))}</span></small></div></div>`).join('')}</div></section>`;
 }
 function equipoHoy() {
   const t = hoy(); const cards = [];
@@ -1798,6 +1800,7 @@ VFN.hoy = function () {
   const partes = [acc.length ? `hoy tenés ${plural(acc.length, 'tarea', 'tareas')}` : 'hoy no tenés nada pendiente']; if (sal && S.rol !== 'daniela') partes.push(sal === 1 ? 'sale 1 publicación' : `salen ${sal} publicaciones`);
   return `<div class="hoy">
     <div class="hi"><h2>${saludo}, <em>${h(S.nombre || NOMBRES[S.rol])}</em></h2><p>${h(fmtF(t, { weekday: 'long', day: 'numeric', month: 'long' }))} · ${h(partes.join(' y '))}.</p></div>
+    ${insHtml()}
     ${agendaHoy()}
     ${S.rol === 'pedro' ? equipoHoy() : ''}
     <div class="cols"><div class="col">
@@ -1869,23 +1872,6 @@ function elegirEditor(ids, despues) {
     const rows = ids.map(id => { const p = S.data.piezas.find(x => x.id === id); if (p) { p.editor = e.id; p.responsable = 'editor'; } return { id, editor: e.id, responsable: 'editor' }; });
     enviar({ action: 'upsert_many', col: 'piezas', rows }); toast(`${e.nombre} recibió el aviso ✓`); despues ? despues() : render();
   } })));
-}
-// Fechas automáticas para un grupo de piezas (respeta horarios y fines de semana de cada ficha)
-function fechasPara(ids) {
-  const pz = ids.map(id => S.data.piezas.find(p => p.id === id)).filter(p => p && !p.fecha_publica);
-  if (!pz.length) return toast('Esas piezas ya tienen fecha');
-  const grupos = {}; pz.forEach(p => { const m = mesDe(p) || S.mes; (grupos[p.cliente_id + '|' + m] = grupos[p.cliente_id + '|' + m] || []).push(p); });
-  const cambios = [];
-  Object.entries(grupos).forEach(([k, arr]) => {
-    const [cid, mes] = k.split('|'); const c = cli(cid); const [y, m] = mes.split('-').map(Number); const dias = new Date(y, m, 0).getDate();
-    const ocupados = new Set(S.data.piezas.filter(p => p.cliente_id === cid && p.fecha_publica && p.fecha_publica.startsWith(mes)).map(p => p.fecha_publica));
-    const finde = /fin(es)? de semana/i.test(c.horarios || '') || /donna/i.test(cid);
-    const cand = []; for (let d = 1; d <= dias; d++) { const f = mes + '-' + String(d).padStart(2, '0'); const wd = new Date(y, m - 1, d).getDay(); if (f < hoy() || ocupados.has(f) || (!finde && wd === 0)) continue; cand.push(f); }
-    if (!cand.length) return; const paso = Math.max(1, Math.floor(cand.length / arr.length)); const horas = horasDe(c);
-    sortBy(arr, p => p.titulo).forEach((p, i) => cambios.push({ id: p.id, fecha_publica: cand[Math.min(cand.length - 1, i * paso)], hora: p.hora || horas[i % horas.length], mes }));
-  });
-  if (!cambios.length) return toast('No quedan días libres en ese mes para repartirlas', 'warn');
-  confirmar(`Le pongo fecha y hora a ${plural(cambios.length, 'pieza')}, repartidas en los días libres de cada cuenta. Después las podés mover desde el Calendario.`, () => { cambios.forEach(ch => Object.assign(S.data.piezas.find(x => x.id === ch.id), ch)); enviar({ action: 'upsert_many', col: 'piezas', rows: cambios }); toast(plural(cambios.length, 'pieza') + ' con fecha ✓'); render(); });
 }
 // Conectar Metricool (lo hace Paula): por cada cuenta, marca con sus redes conectadas y el número de la marca
 function conectarMetricool() {
@@ -2121,11 +2107,14 @@ function reglaDe(x) {
 function reglaCumple(r) {
   if (!r) return false; const [tipo, cid, mes] = r.split('|');
   if (tipo === 'metricool') return clientesActivos().filter(c => !cid || cid === 'todas' ? (cuentasRol('paula') || clientesActivos().map(x => x.id)).includes(c.id) : c.id === cid).every(c => c.metricool_id);
+  if (tipo === 'bajada') return !!bajadaDe(cid, mes);
+  if (tipo === 'tienda') { const w = wtDe(cid, mes); return w ? FIN.includes(w.estado) : /^WEB Y TIENDA: No va/m.test((bajadaDe(cid, mes) || {}).contenido || ''); }
   if (S.rol === 'paula' && soloPub(cid)) return false; // solo ve lo que ya está listo: no puede saber si falta algo
   const pz = S.data.piezas.filter(p => p.cliente_id === cid && mesDe(p) === mes && (p.area || 'redes') === 'redes'); if (!pz.length) return false;
   if (tipo === 'fechas') return pz.every(p => p.fecha_publica);
   if (tipo === 'programar') return pz.every(p => CERRADO.includes(p.estado));
-  if (tipo === 'cargado') return pz.every(p => !['idea', 'crear'].includes(p.estado));
+  if (tipo === 'cargado') return pz.every(p => !['idea', 'crear'].includes(p.estado) || planEst(p) !== 'borrador');
+  if (tipo === 'propuesta') return pz.every(p => !['borrador', 'paula'].includes(planEst(p)));
   return false;
 }
 function autoTachar() {
@@ -2188,6 +2177,7 @@ function hoyEditor() {
   const txt = urg.length ? `Tenés ${plural(urg.length, 'video')} para editar${nCam ? ` (${nCam} con cambios)` : ''} · seguí por el ${numTit(prox)[0] || '"' + prox.titulo + '"'} de ${cliN(prox.cliente_id)}.` : v.length ? 'No tenés nada para editar ahora. Cuando Paula te pase un video, te llega el aviso y aparece acá con su guion y su material.' : 'Todavía no tenés videos asignados.';
   const ts = sortBy(tareasEditor().filter(t => t.hecho !== '1'), t => t.vence || '9');
   const head = `<div class="hoy"><div class="hi edhi"><div><h2>${saludo}, <em>${h(S.nombre)}</em></h2><p>${h(txt)}</p></div><button class="btn sm" onclick="nuevaTarea()">+ Anotar algo</button></div>
+    ${insHtml()}
     ${ts.length ? `<section class="blk"><h3 class="bt">📌 Pendientes <small>lo que te pidieron o anotaste</small></h3><div class="list">${ts.map(rowTarea).join('')}</div></section>` : ''}`;
   if (!cids.length) return head + '<div class="card"><div class="empty">Cuando Paula te asigne una cuenta, tus videos aparecen acá.</div></div></div>';
   if (!cids.includes(edCli)) { edCli = prox ? prox.cliente_id : cids[0]; edMesAuto = true; }
@@ -2762,6 +2752,7 @@ function quienTiene(p) {
   }
 }
 function siguientePaso(p) {
+  if (wtEs(p)) return p.estado === 'crear' && es('victoria') ? { t: 'Escribir el texto', fn: `wtTexto('${p.id}')` } : p.estado === 'aprobado' && es('paula') ? { t: 'Pedir que lo suban', fn: `wtSubir('${p.id}')` } : p.estado === 'cliente' && es('paula') ? { t: 'El cliente aprobó', fn: `cambiarEstado('${p.id}','aprobado')` } : null;
   // En Donna (Paula solo publica): Victoria escribe y manda la propuesta, Pedro graba y se lo manda a Ari desde su panel,
   // la edición de Ari y los diseños de Daniela van directo a Pedro, que manda el plan al cliente; con su ok, Paula publica.
   // En Seklou y TecnoTips los diseños los mira primero Paula; los videos editados van directo a Pedro.
@@ -2802,7 +2793,7 @@ function filaListaHist(x) {
 }
 function masContenido() {
   const it = [];
-  if (es('paula', 'pedro', 'victoria')) it.push({ label: 'Cargar piezas en lote', fn: cargaLote }, { label: 'Cargar historias en lote', fn: loteHistorias }, { label: 'Generar las historias del mes', fn: autoHistorias }, { label: 'Fechas automáticas', fn: autoFechas });
+  if (es('paula', 'pedro', 'victoria')) it.push({ label: 'Cargar piezas en lote', fn: cargaLote }, { label: 'Cargar historias en lote', fn: loteHistorias }, { label: 'Generar las historias del mes', fn: autoHistorias }, { label: 'Fechas del mes: alternar y repartir', fn: autoFechas });
   if (es('paula', 'pedro')) it.push({ label: 'Bajar CSV para Metricool', fn: () => exportarMetricool() }, { label: 'Duplicar el mes', fn: duplicarMes });
   hoja('Más opciones', it);
 }
@@ -3008,23 +2999,8 @@ function duplicarMes() {
     rows.forEach(r => S.data.piezas.push(r)); enviar({ action: 'upsert_many', col: 'piezas', rows }); S.mes = dst; toast(rows.length + ' piezas creadas en ' + nombreMes(dst, true)); render();
   });
 }
-// Fechas automáticas: reparte las piezas sin fecha del mes según los horarios de la ficha del cliente
+// Horarios de la ficha del cliente (las fechas las pone fechas.js, ver FECHAS SOLAS)
 function horasDe(c) { const hs = (c.horarios || '').match(/\d{1,2}:\d{2}/g) || []; return hs.length ? hs.map(x => x.padStart(5, '0')) : ['18:00']; }
-function autoFechas() {
-  const clis = clientesActivos().filter(c => esSel(c.id)); let total = 0; const [y, m] = S.mes.split('-').map(Number); const dias = new Date(y, m, 0).getDate();
-  const cambios = [];
-  clis.forEach(c => {
-    const sinF = piezasMes().filter(p => p.cliente_id === c.id && !p.fecha_publica && (p.area || 'redes') === 'redes'); if (!sinF.length) return;
-    const ocupados = new Set(piezasMes().filter(p => p.cliente_id === c.id && p.fecha_publica).map(p => p.fecha_publica));
-    const finde = /fin(es)? de semana/i.test(c.horarios || '') || /donna/i.test(c.id);
-    const cand = []; for (let d = 1; d <= dias; d++) { const f = S.mes + '-' + String(d).padStart(2, '0'); const wd = new Date(y, m - 1, d).getDay(); if (f < hoy()) continue; if (ocupados.has(f)) continue; if (!finde && (wd === 0)) continue; cand.push(f); }
-    if (!cand.length) return;
-    const paso = Math.max(1, Math.floor(cand.length / sinF.length)); const horas = horasDe(c);
-    sortBy(sinF, p => p.titulo).forEach((p, i) => { const f = cand[Math.min(cand.length - 1, i * paso)]; cambios.push({ id: p.id, fecha_publica: f, hora: horas[i % horas.length], mes: S.mes }); total++; });
-  });
-  if (!total) return toast('No hay piezas sin fecha en ' + nombreMes(S.mes, true), 'warn');
-  confirmar(`Voy a ponerle fecha y hora a ${total} piezas de ${nombreMes(S.mes, true)}, repartidas en los días libres según los horarios de cada ficha. Después las podés mover.`, () => { cambios.forEach(ch => { const p = S.data.piezas.find(x => x.id === ch.id); Object.assign(p, ch); }); enviar({ action: 'upsert_many', col: 'piezas', rows: cambios }); toast(total + ' piezas con fecha ✓'); render(); });
-}
 // CSV Metricool
 function exportarMetricool(soloEstado) {
   let pz = piezasSel().filter(p => p.fecha_publica && (soloEstado ? p.estado === soloEstado : p.mes === S.mes && ['aprobado', 'programado'].includes(p.estado)));
@@ -3072,7 +3048,7 @@ VFN.calendario = function () {
   return `<div class="chips">${creaAca() ? `<button class="btn pri sm" onclick="editarPieza()">+ Pieza</button><button class="btn sm" onclick="editarHistoria()">+ Historia</button>` : ''}${es('paula', 'pedro') ? `<button class="btn sm" onclick="exportarMetricool()">CSV Metricool</button>` : ''}${creaAca() ? (S.rol === 'victoria' ? `<button class="btn sm" onclick="irCrear()">Crear contenido</button>` : `<button class="btn sm" onclick="location.hash='#propuesta'">Propuesta del mes</button>`) : ''}<span class="mute pc-only" style="margin-left:auto;font-size:13px">Arrastrá para cambiar de día · ◐ = historia</span></div>
   ${fxChips(S.mes, S.cliente)}
   <div class="card cal-gr"><div class="cal">${['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'].map(x => `<div class="hd">${x}</div>`).join('')}${cells}</div><div class="legend">${porCli}</div></div>${agenda}
-  ${sinFecha.length ? `<div class="card" style="margin-top:14px"><h3>Sin fecha en ${h(nombreMes(S.mes, true))} <span class="pill warn sp">${sinFecha.length}</span>${es('paula', 'pedro', 'victoria') ? '<button class="btn xs" onclick="autoFechas()">Fechas automáticas</button>' : ''}</h3><div class="list">${sinFecha.map(p => rowPieza(p, true)).join('')}</div></div>` : ''}`;
+  ${sinFecha.length ? `<div class="card" style="margin-top:14px"><h3>Sin fecha en ${h(nombreMes(S.mes, true))} <span class="pill warn sp">${sinFecha.length}</span>${es('paula', 'pedro', 'victoria') ? '<button class="btn xs" onclick="autoFechas()">Fechas solas</button>' : ''}</h3><div class="list">${sinFecha.map(p => rowPieza(p, true)).join('')}</div></div>` : ''}`;
 };
 function menuDia(f) { hoja(fmtF(f, { weekday: 'long', day: 'numeric', month: 'long' }), [{ label: '+ Pieza este día', fn: () => editarPieza(null, { fecha_publica: f, mes: f.slice(0, 7) }) }, { label: '+ Historia este día', fn: () => editarHistoria(null, { fecha: f }) }, { label: '+ Tarea este día', fn: () => nuevaTarea({ vence: f }) }]); }
 
@@ -3215,7 +3191,7 @@ function tabPlan(c) {
   const hs = S.data.historias.filter(x => x.cliente_id === c.id && (x.fecha || '').startsWith(S.mes));
   const porEstado = {}; pz.forEach(p => porEstado[p.estado] = (porEstado[p.estado] || 0) + 1);
   return `<div class="tl" style="margin-bottom:14px">${ESTADOS.filter(e => porEstado[e.id]).map(e => `<div><b>${porEstado[e.id]}</b>${h(e.n)}</div>`).join('')}<div><b>${hs.length}</b>historias</div></div>
-  <div class="chips">${es('paula', 'pedro', 'victoria') ? `<button class="btn pri sm" onclick="editarPieza(null,{cliente_id:'${c.id}'})">+ Pieza</button><button class="btn sm" onclick="S.cliente='${c.id}';cargaLote()">Cargar en lote</button><button class="btn sm" onclick="S.cliente='${c.id}';autoFechas()">Fechas automáticas</button>` : ''}${es('pedro') ? `<button class="btn sm" onclick="enviarAlCliente('${c.id}')">Enviar al cliente lo revisado</button>` : ''}${es('paula', 'pedro') ? `` : ''}</div>
+  <div class="chips">${es('paula', 'pedro', 'victoria') ? `<button class="btn pri sm" onclick="editarPieza(null,{cliente_id:'${c.id}'})">+ Pieza</button><button class="btn sm" onclick="S.cliente='${c.id}';cargaLote()">Cargar en lote</button><button class="btn sm" onclick="S.cliente='${c.id}';autoFechas()">Fechas del mes</button>` : ''}${es('pedro') ? `<button class="btn sm" onclick="enviarAlCliente('${c.id}')">Enviar al cliente lo revisado</button>` : ''}${es('paula', 'pedro') ? `` : ''}</div>
   <div class="card"><div class="list">${pz.map(p => rowPieza(p, true)).join('') || '<div class="empty">Sin piezas este mes.</div>'}</div></div>`;
 }
 function enviarAlCliente(cid) {
@@ -3452,6 +3428,21 @@ function editarTarea(id, pre) {
     ov => { const row = { id: x.id, origen: x.origen || 'manual' }; ['texto', 'vence', 'hora', 'prioridad', 'tipo', 'cliente_id', 'a_quien', 'repetir', 'notas'].forEach(k => row[k] = fv(ov, k)); if (!row.texto) { toast('Escribí la tarea', 'err'); return false; } save('tareas', row); render(); },
     `<div class="fr one">${F('Notas', T('notas', x.notas, 2))}</div>${id ? `<button class="btn sm ghost danger" onclick="del('tareas','${id}');cerrarTodo();render()">Borrar</button>` : ''}`);
 }
+// Las tareas de cada cuenta para armar el mes que viene. Fechas, horas, métricas, status y el pase a edición ya los hace el panel solo.
+function cicloDe(c, m) {
+  const [y, mm] = m.split('-').map(Number); const sig = mesSig(m, 1), M = mesCorto(sig), wt = wtCfg(c.id);
+  const d = n => { const x = new Date(y, mm - 1, n); if (x.getDay() === 6) x.setDate(n + 2); if (x.getDay() === 0) x.setDate(n + 1); return fechaISO(x); }; // nunca cae en fin de semana
+  const t = (texto, dia, tipo, prioridad, mas) => Object.assign({ texto: `${c.nombre}: ${texto}`, vence: d(dia), tipo, cliente_id: c.id, prioridad }, mas || {});
+  return [
+    t(`escribir la bajada de ${M}${wt ? ', con lo que va en web y tienda' : ''}`, 4, 'otro', 'alta', { regla: `bajada|${c.id}|${sig}` }),
+    t(`confirmar que Victoria cargó todo ${M}`, 8, 'revision', 'alta', { regla: `cargado|${c.id}|${sig}` }),
+    t(`mandarle al cliente la propuesta de ${M} y pedir devoluciones`, 11, 'mensaje', 'alta', { a_quien: 'cliente', regla: `propuesta|${c.id}|${sig}` }),
+    t(`coordinar la grabación de ${M} con ${c.creadores || 'los creadores'}`, 13, 'mensaje', 'media', { a_quien: c.creadores || '' }),
+    t('preparar los resultados para la reunión mensual', 26, 'reunion', 'alta'),
+    wt ? t(`pedirle al cliente que suba el banner de ${M} (${wt.donde.join(' y ').replace('Web', 'web')})`, 28, 'mensaje', 'alta', { a_quien: 'cliente', regla: `tienda|${c.id}|${sig}` }) : null,
+    t(`mandar a Metricool todo ${M}`, 29, 'publicar', 'alta', { regla: `programar|${c.id}|${sig}` })
+  ].filter(Boolean);
+}
 function tareasDelCiclo() {
   const m = S.mes; const [y, mm] = m.split('-').map(Number); const d = n => fechaISO(new Date(y, mm - 1, n)); const base = [];
   clientesActivos().filter(c => esSel(c.id)).forEach(c => {
@@ -3460,13 +3451,7 @@ function tareasDelCiclo() {
       base.push({ texto: `${c.nombre}: programar lo que el cliente ya aprobó del mes que viene`, vence: d(27), tipo: 'publicar', cliente_id: c.id, prioridad: 'alta', regla: 'programar|' + c.id + '|' + sig });
       return;
     }
-    base.push({ texto: `${c.nombre}: confirmar que Victoria cargó todo el contenido del mes que viene`, vence: d(7), tipo: 'revision', cliente_id: c.id, prioridad: 'alta', regla: 'cargado|' + c.id + '|' + sig });
-    base.push({ texto: `${c.nombre}: mandar la propuesta del mes al cliente y pedir devoluciones`, vence: d(9), tipo: 'mensaje', cliente_id: c.id, a_quien: c.contacto || 'cliente', prioridad: 'alta' });
-    base.push({ texto: `${c.nombre}: coordinar grabación con creadores (${c.creadores || 'creadores'})`, vence: d(11), tipo: 'mensaje', cliente_id: c.id, a_quien: c.creadores, prioridad: 'media' });
-    base.push({ texto: `${c.nombre}: pasar a Editando los videos con material y elegir editor`, vence: d(16), tipo: 'otro', cliente_id: c.id, prioridad: 'media' });
-    base.push({ texto: `${c.nombre}: poner fecha y hora a cada pieza e historia del mes que viene`, vence: d(24), tipo: 'otro', cliente_id: c.id, prioridad: 'alta', regla: 'fechas|' + c.id + '|' + sig });
-    base.push({ texto: `${c.nombre}: preparar página de resultados para la reunión mensual`, vence: d(24), tipo: 'reunion', cliente_id: c.id, prioridad: 'alta' });
-    base.push({ texto: `${c.nombre}: programar el mes que viene`, vence: d(27), tipo: 'publicar', cliente_id: c.id, prioridad: 'alta', regla: 'programar|' + c.id + '|' + sig });
+    cicloDe(c, m).forEach(x => base.push(x));
   });
   if (S.rol === 'paula') base.push({ texto: 'Cargar la factura del mes en el panel', vence: d(new Date(y, mm, 0).getDate() - 2), tipo: 'otro', prioridad: 'alta' });
   // No duplica: saltea las que ya existen (mismo texto y mismo vencimiento) y el status semanal si ya hay uno que se repite
@@ -3855,7 +3840,7 @@ VFN.trabajo = function () {
   const prox = sortBy(pend, dzOrden)[0]; const mA = mesActual();
   const txt = ap ? (pend.length ? `Daniela te pasó ${plural(pend.length, 'diseño')} para hacer.` : 'Hiciste todo lo que te pasó Daniela. ¡Gracias!')
     : pend.length ? dzTitular(pend) : 'No tenés nada pendiente de diseño. ¡Todo entregado!';
-  const head = `<div class="dz-sum"><div><h2>${saludo}, <em>${h((S.nombre || '').split(' ')[0])}</em></h2><p>${h(txt)}</p></div>${!ap && prox ? `<button class="btn pri" onclick="dzEmpezar(${h(idsJs(dzColaIds(sortBy(pend, dzOrden))))})">Empezar por lo próximo</button>` : ''}</div>`;
+  const head = `<div class="dz-sum"><div><h2>${saludo}, <em>${h((S.nombre || '').split(' ')[0])}</em></h2><p>${h(txt)}</p></div>${!ap && prox ? `<button class="btn pri" onclick="dzEmpezar(${h(idsJs(dzColaIds(sortBy(pend, dzOrden))))})">Empezar por lo próximo</button>` : ''}</div>` + (ap ? '' : insHtml());
   const urgHtml = urg.length ? `<div class="card dz-urg" style="margin-bottom:14px"><h3>${ap ? 'Daniela te pidió cambios' : 'Primero esto'} <span class="pill bad sp">${urg.length}</span><small class="mute" style="font-weight:400;font-size:12.5px;margin-left:6px">${ap ? '' : 'cambios que te pidieron, lo que subió ' + h(apoyoN((apoyos()[0] || {}).id) || 'tu apoyo') + ' y lo que sale en 3 días o menos'}</small></h3><div class="list">${urg.slice(0, 8).map(i => dzFila(i, dzColaIds(urg), 1)).join('')}</div>${urg.length > 8 ? `<p class="mute" style="margin:8px 0 0;font-size:13px">Y ${urg.length - 8} más: están marcados abajo, en cada marca.</p>` : ''}</div>` : '';
   const tabs = `<div class="seg edtabs">${cids.map(id => { const n = all.filter(i => i.cid === id && dzPend(i)).length; return `<button data-c="1" style="--cc:${h(cliColor(id))}" class="${id === dzCli ? 'on' : ''}" onclick="dzElegir('${h(id)}')">${h(cliN(id))}${n ? `<span class="edbd">${n}</span>` : ''}</button>`; }).join('')}</div>`;
   const chipsMes = `<div class="edmeses">${meses.map(m => { const xs = delCli.filter(i => i.mes === m); const n = xs.filter(dzPend).length, e = xs.filter(dzHecho).length; const pl = plazoMes(m); return `<button class="${m === dzMes ? 'on' : ''}" onclick="dzElegirMes('${m}')"><b>${h(nombreMes(m))}</b><small>${n ? `${n} para ${ap ? 'hacer' : 'diseñar'}${!ap && m > mA ? ' · hasta el ' + fmtF(pl, { day: 'numeric', month: 'numeric' }) : ''}` : e === xs.length ? 'todo entregado ✓' : `${e} de ${xs.length} hechos`}</small></button>`; }).join('')}</div>`;
@@ -3937,7 +3922,7 @@ function verDis(k, id, cola) {
   let brief = '';
   if (k === 'h') brief = r.copy ? dzBrief(r.copy) : '<div class="empty" style="margin-bottom:10px">Esta historia no tiene brief cargado. Pedíselo a Victoria.</div>';
   else if (k === 't') { const t = tapaTexto(r); brief = `<div class="clb" style="margin:0 0 6px">Texto de la tapa</div><div class="dz-tapa">${h(t || numTit(r)[1] || r.titulo)}</div>${t ? '' : '<p class="mute" style="margin:-4px 0 10px;font-size:13px">El guion no trae texto de TAPA: usá el título del reel o consultale a Victoria.</p>'}${r.guion ? `<details class="dt" style="margin-bottom:10px"><summary>Ver el guion del reel</summary><div class="tbdesc dz-brief">${tbMd(r.guion)}</div></details>` : ''}${esUrl(r.archivo_url) ? `<div style="margin-bottom:12px"><a class="btn sm" href="${h(r.archivo_url)}" target="_blank" rel="noopener">▶ Ver el video terminado ↗</a></div>` : ''}`; }
-  else { const g = String(r.guion || '').trim(), n = String(r.notas || '').trim(); brief = (proy && String(proy.descripcion || '').includes('\n') ? `<details class="dt" style="margin-bottom:10px"><summary>Guía del proyecto: estética, personas y entrega</summary><div class="tbdesc" style="margin-top:8px;max-height:42vh;overflow:auto">${tbMd(proy.descripcion)}</div></details>` : '') + (g || n ? `${i.cat === 'proy' ? `<div class="tbdesc dz-brief">${tbMd(g || n)}</div>` : dzBrief(g || n)}${g && n && !/^Etiquetas:/i.test(n) ? `<p class="mute" style="font-size:13px;margin:-2px 0 10px"><b>Notas:</b> ${h(n)}</p>` : ''}` : '<div class="empty" style="margin-bottom:10px">No tiene brief. Pedíselo a quien lo encargó.</div>'); }
+  else { const g = String(r.guion || '').trim(), n = String(r.notas || '').trim(); brief = (proy && String(proy.descripcion || '').includes('\n') ? `<details class="dt" style="margin-bottom:10px"><summary>Guía del proyecto: estética, personas y entrega</summary><div class="tbdesc" style="margin-top:8px;max-height:42vh;overflow:auto">${tbMd(proy.descripcion)}</div></details>` : '') + (g || n ? `${i.cat === 'proy' ? `<div class="tbdesc dz-brief">${tbMd(g || n)}</div>` : dzBrief(g || n)}${g && n && !wtEs(r) && !/^Etiquetas:/i.test(n) ? `<p class="mute" style="font-size:13px;margin:-2px 0 10px"><b>Notas:</b> ${h(n)}</p>` : ''}` : '<div class="empty" style="margin-bottom:10px">No tiene brief. Pedíselo a quien lo encargó.</div>'); }
   const est = ap ? ((marcasCfg()[i.cid] || {}).estilo || '') : '';
   const reglas = ap && (c.no_decir || est) ? `<div class="banner" style="font-size:13px;margin-bottom:10px;line-height:1.5">${est ? `<b>Estilo de ${h(c.nombre)}:</b> ${h(est)}` : ''}${est && c.no_decir ? '<br>' : ''}${c.no_decir ? `<b>Reglas de ${h(c.nombre)}:</b> ${h(c.no_decir)}` : ''}</div>` : '';
   const tipoArch = k === 't' ? 'portada' : 'diseno'; const multi = k !== 't';
@@ -4133,8 +4118,8 @@ function marcasCfg() { try { return JSON.parse(cfg('marcas_diseno', '{}')) || {}
 function quienHaceQue(c) {
   if (soloPedro(c.id)) return [['Hace todo', 'Pedro', 'pedro']];
   const sp = soloPub(c.id); const apz = apoyos(); const gr = String(c.creadores || '').replace(/\s+/g, ' ').trim(); const ed = c.editores || (editorCli(c.id) ? editorN(editorCli(c.id)) : '');
-  return [sp ? null : ['Hace la bajada del mes', 'Paula', 'paula'], ['Crea el contenido (guiones, textos, historias)', 'Victoria', 'victoria'], gr ? ['Graban', gr, ''] : null, ed ? ['Edita los videos', ed, 'editor'] : null,
-    ['Diseña', 'Daniela' + (apz.length ? ` (con ${apz.map(a => a.nombre).join(', ')} de apoyo)` : ''), 'daniela'], sp ? null : ['Mira primero los diseños', 'Paula', 'paula'], ['Aprueba y le manda el plan al cliente', 'Pedro', 'pedro'], ['Publica, con el ok del cliente', 'Paula', 'paula']].filter(Boolean);
+  return [sp ? null : ['Hace la bajada del mes', 'Paula', 'paula'], ['Crea el contenido (guiones, textos, historias)', 'Victoria', 'victoria'], ['Pone las fechas', 'El panel, solo: alterna y usa las mejores horas de Metricool', ''], gr ? ['Graban', gr, ''] : null, ed ? ['Edita los videos', ed, 'editor'] : null,
+    ['Diseña', 'Daniela' + (apz.length ? ` (con ${apz.map(a => a.nombre).join(', ')} de apoyo)` : ''), 'daniela'], sp ? null : ['Mira primero los diseños', 'Paula', 'paula'], ['Aprueba y le manda el plan al cliente', 'Pedro', 'pedro'], ['Publica, con el ok del cliente', 'Paula', 'paula'], wtCfg(c.id) ? ['Banner de ' + wtCfg(c.id).donde.join(' y ').replace('Web', 'web'), 'Paula lo define y controla, Victoria escribe, Daniela diseña, el cliente lo sube', 'paula'] : null].filter(Boolean);
 }
 // Lo de cada una en esa cuenta, ordenado: [texto, cantidad, detalle, acción]
 function loTuyoMarca(cid) {
@@ -4574,8 +4559,177 @@ function dataImportante() {
     <div style="margin-top:10px"><button class="btn xs" onclick="irMesVista('${ms}','#calendario')">Ver en el calendario</button></div></section>`;
 }
 
+// ═══════════════════════════════════════════════════════════════════════════
+// FECHAS SOLAS, WEB Y TIENDA, Y RECORDATORIOS QUE INSISTEN (28/12/2026)
+// ═══════════════════════════════════════════════════════════════════════════
+// Las fechas las pone el panel (fechas.js): alterna siempre Martina, familia y carruseles, y cada pieza sale el día de la historia de su mismo tema.
+// La hora sale de Metricool (config horas_mejores, se refresca sola una vez por semana).
+const FECHAS_V = '1';
+async function traerFechas() { if (window.FechasMes) return true; try { await new Promise((ok, mal) => { const e = document.createElement('script'); e.src = 'fechas.js?v=' + FECHAS_V; e.onload = ok; e.onerror = () => { e.remove(); mal(); }; document.head.appendChild(e); }); return !!window.FechasMes; } catch (e) { return false; } }
+function horasMejores(cid) { try { const o = JSON.parse(cfg('horas_mejores', '{}') || '{}')[cid]; if (o) return o; } catch (e) {} const hs = horasDe(cli(cid)).map(x => parseInt(x, 10)); return Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map(d => [d, hs])); }
+function piezasFecha(cid, mes) { return S.data.piezas.filter(p => p.cliente_id === cid && mesDe(p) === mes && !p.proyecto && !p.adicional && (p.area || 'redes') === 'redes' && (VID_T.includes(p.tipo) || DIS_T.includes(p.tipo) || p.tipo === 'video_cliente')); }
+function fechaQuieta(p) { return p.fecha_fija === '1' || CERRADO.includes(p.estado) || ['cola', 'ok'].includes(p.metricool) || p.en_metricool === '1' || (!!p.fecha_publica && p.fecha_publica <= hoy()); }
+function ideaDe(p) { try { const c = gbLeerTexto(p.guion || '').c; return [c.idea, c.deque].filter(Boolean).join(' ').slice(0, 300); } catch (e) { return ''; } }
+function calcularFechas(cid, mes, mover) {
+  return FechasMes.planear({ cuenta: cid, mes, hoy: hoy(), mover: !!mover, horas: horasMejores(cid), fechas: fechasDelMes(mes, cid), prefiere: /fin(es)? de semana/i.test(cli(cid).horarios || '') ? [5, 6, 7] : [],
+    historias: S.data.historias.filter(x => x.cliente_id === cid && (x.fecha || '').startsWith(mes)),
+    piezas: piezasFecha(cid, mes).map(p => ({ id: p.id, titulo: p.titulo, idea: ideaDe(p), grupo: DIS_T.includes(p.tipo) ? 'Carrusel' : grupoCreador(p), tipo: p.tipo, estado: p.estado || 'idea', fecha: p.fecha_publica || '', hora: p.hora || '', fija: fechaQuieta(p) && !!p.fecha_publica, cliente: p.tipo === 'video_cliente' })) });
+}
+function guardarFechas(r) {
+  const rows = r.cambios.map(c => ({ id: c.id, fecha_publica: c.fecha, hora: c.hora, mes: c.fecha.slice(0, 7) })); if (!rows.length) return [];
+  const antes = rows.map(x => { const p = S.data.piezas.find(z => z.id === x.id); const a = { id: x.id, fecha_publica: p.fecha_publica || '', hora: p.hora || '', mes: p.mes || '' }; Object.assign(p, x); return a; });
+  for (let i = 0; i < rows.length; i += 20) enviar({ action: 'upsert_many', col: 'piezas', rows: rows.slice(i, i + 20) }); return antes;
+}
+// El mes está para ponerle fechas cuando ya están cargadas las piezas del plan y casi todas las historias
+function mesCargado(cid, mes) { const cu = cupoDe(cid, mes); const tot = cu.reel + cu.carrusel; if (!tot) return false; const pz = piezasProp(cid, mes).filter(p => !p.proyecto && String(numTit(p)[1] || '').trim()); return pz.length >= tot && S.data.historias.filter(x => x.cliente_id === cid && (x.fecha || '').startsWith(mes)).length >= Math.floor(cu.historias * .8); }
+let _fsol = 0;
+async function fechasSolas() {
+  if (!es('paula', 'victoria') || S.master || _fsol || !S.loaded) return; const ma = mesActual(); const hacer = [];
+  clientesActivos().filter(c => !(S.rol === 'paula' && soloPub(c.id)) && !soloPedro(c.id)).forEach(c => [ma, mesSig(ma, 1), mesSig(ma, 2)].forEach(m => { if (mesCargado(c.id, m) && piezasFecha(c.id, m).some(p => !p.fecha_publica && !FIN.includes(p.estado))) hacer.push([c.id, m]); }));
+  if (!hacer.length) return; _fsol = 1;
+  try {
+    if (!await traerFechas()) return;
+    for (const [cid, m] of hacer) { const r = calcularFechas(cid, m, false); const n = guardarFechas(r).length; if (!n) continue; toast(`${cliN(cid)}: ${plural(n, 'pieza')} de ${mesCorto(m)} con fecha ✓`); avisarA(['paula'], 'fechas_solas', `${cliN(cid)}: ${mesCorto(m)} ya tiene fechas`, `El panel repartió ${plural(n, 'pieza')}: alternadas y cada una cerca de la historia de su tema. Si alguna no te cierra, movela en el Calendario.`, cid, 'fx_' + m); }
+    if (!$('.ov')) render();
+  } finally { setTimeout(() => { _fsol = 0; }, 60000); }
+}
+// Ventana con el orden propuesto, para mirar antes de aplicar
+async function verFechas(cid, mes, mover) {
+  if (!piezasFecha(cid, mes).length) return toast('No hay piezas de ' + cliN(cid) + ' en ' + nombreMes(mes, true), 'warn');
+  if (!await traerFechas()) return toast('No pude abrir las fechas. Revisá la conexión y probá otra vez.', 'err');
+  const r = calcularFechas(cid, mes, mover); if (r.tarde) return toast('No quedan días libres en ese mes', 'warn');
+  if (!r.cambios.length) return toast(mover ? 'El mes ya está bien repartido ✓' : 'No hay piezas sin fecha en ' + nombreMes(mes, true), 'warn');
+  const cb = Object.fromEntries(r.cambios.map(c => [c.id, c])); const col = { Martina: '#F9A8D4', Familia: '#7DD3FC', Carrusel: '#B8E04A' };
+  const filas = r.orden.map(x => { const c = cb[x.id]; const f = mes + '-' + String(x.d).padStart(2, '0'); return `<div class="row"><span class="d" style="background:${cliColor(cid)}22"><small>${h(fmtF(f, { weekday: 'short' }))}</small>${f.slice(8)}/${f.slice(5, 7)}</span><div class="t"><b>${h(x.t)}</b><small><span class="cdot" style="--cc:${col[x.g] || 'var(--mute)'}"></span> ${h(x.g)}${x.h ? ' · ' + h(x.h) : ''}${x.por && x.por !== 'fija' ? ' · ' + h(x.por) : ''}${x.por === 'fija' ? ' · no se mueve' : ''}</small></div>${c && c.antes && c.antes !== f ? `<span class="pill mute">era ${c.antes.slice(8)}/${c.antes.slice(5, 7)}</span>` : c && !c.antes ? '<span class="pill good">nueva</span>' : ''}</div>`; }).join('');
+  const ov = modal(`<h2>Fechas de ${h(mesCorto(mes))} · ${h(cliN(cid))}<button class="x" data-x>×</button></h2><p class="mute" style="margin:-4px 0 12px;font-size:13.5px">${r.repetidas ? `Este mes hay más de un tipo que del resto: ${r.repetidas === 1 ? 'queda 1 seguida' : 'quedan ' + r.repetidas + ' seguidas'} de la misma persona.` : 'Alternadas: nunca van dos seguidas de la misma persona ni dos carruseles.'} Cada pieza sale lo más cerca posible de la historia de su tema.${r.cliente && r.cliente.length ? ` Los ${r.cliente.length} videos que manda el cliente van en los días libres o a otra hora.` : ''}</p>
+    <div class="list" style="max-height:52vh;overflow:auto">${filas}</div><div class="ft"><button class="btn ghost" data-x>Cancelar</button><button class="btn pri" data-ok>Usar estas fechas</button></div>`);
+  $$('[data-x]', ov).forEach(b => b.onclick = () => cerrar(ov));
+  ov.querySelector('[data-ok]').onclick = () => { const a = guardarFechas(r); cerrar(ov); render(); toast(plural(a.length, 'pieza') + ' con fecha ✓', '', { label: 'Deshacer', fn: () => { a.forEach(x => Object.assign(S.data.piezas.find(p => p.id === x.id), x)); enviar({ action: 'upsert_many', col: 'piezas', rows: a }); render(); } }); };
+}
+function autoFechas() { const c = S.cliente !== 'all' ? S.cliente : (clientesActivos()[0] || {}).id; const falta = piezasFecha(c, S.mes).some(p => !p.fecha_publica); verFechas(c, S.mes, !falta); }
+function fechasPara(ids) { const p = ids.map(id => S.data.piezas.find(x => x.id === id)).find(x => x && !x.fecha_publica); if (!p) return toast('Esas piezas ya tienen fecha'); verFechas(p.cliente_id, mesDe(p) || S.mes, false); }
+
+// ─── Web y tienda: una comunicación del mes que también va a la web o a la tienda de Mercado Libre ───
+// Paula la define en la bajada → Victoria escribe el texto → Daniela la diseña → Pedro aprueba y la manda → el cliente la sube → Paula controla.
+// Es una pieza por cuenta y por mes (id wt_<cuenta>_<mes>), adentro del proyecto "Web y tienda" de la cuenta: no se mezcla con el plan de redes.
+const WT_DEF = {
+  seklou: { donde: ['Web', 'Mercado Libre'], entrega: [['Web en compu (1920 × 1080), sin texto: el texto lo pone la página', 'WEB_COMPU'], ['Web en celular (1080 × 1350), sin texto', 'WEB_CELU'], ['Mercado Libre en compu (1920 × 640), con texto', 'ML_COMPU'], ['Mercado Libre en celular (1086 × 1448), con texto', 'ML_CELU']] },
+  tecnotips: { donde: ['Mercado Libre'], entrega: [['Mercado Libre en compu (1920 × 640), con texto', 'ML_COMPU'], ['Mercado Libre en celular (1086 × 1448), con texto', 'ML_CELU']] }
+};
+function wtCfg(cid) { try { const o = JSON.parse(cfg('web_tienda', '{}') || '{}')[cid]; if (o) return o; } catch (e) {} return WT_DEF[cid] || null; }
+function wtId(cid, mes) { return 'wt_' + cid + '_' + mes; }
+function wtDe(cid, mes) { return S.data.piezas.find(p => p.id === wtId(cid, mes)); }
+function wtEs(p) { return !!p && /^wt_/.test(p.id || ''); }
+function wtMes(p) { return String(p.id || '').slice(-7); }
+function wtDato(p, k) { const m = String(p.notas || '').match(new RegExp('^' + k + ':\\s*(.*)$', 'm')); return m ? m[1].trim() : ''; }
+function wtNotas(o) { return ['QUÉ COMUNICA: ' + o.que, 'DÓNDE: ' + o.donde.join(' y '), 'DESDE: ' + o.desde, 'HASTA: ' + o.hasta].join('\n'); }
+function wtFicha(p, t) { // lo que lee Daniela, con los nombres de archivo: la app ubica cada uno solo
+  const c = wtCfg(p.cliente_id) || { entrega: [] }; const donde = wtDato(p, 'DÓNDE'); const [y, m] = wtMes(p).split('-'); const pre = p.cliente_id.toUpperCase() + '_' + y + '_' + m + '_'; const f = x => x ? fmtF(x, { day: 'numeric', month: 'long' }) : '';
+  const en = c.entrega.filter(([, k]) => (/^WEB/.test(k) && /web/i.test(donde)) || (/^ML/.test(k) && /mercado/i.test(donde)));
+  return `**UN SOLO DISEÑO**, adaptado a cada medida. Es la misma comunicación que sale en redes.\n\n**Qué comunica:** ${wtDato(p, 'QUÉ COMUNICA')}\n**Está arriba:** del ${f(wtDato(p, 'DESDE'))} al ${f(wtDato(p, 'HASTA'))} · ${donde}\n\n**TEXTO** (va tal cual)\n✏️ ${String(t.titulo || '').trim()}${t.linea ? ' / ' + t.linea.trim() : ''}\n${t.imagen ? `\n**Qué se ve** (es una guía, no algo cerrado)\n🖼️ ${t.imagen.trim()}\n` : ''}\n**Entregás** (subí cada archivo con este nombre)\n${en.map(([d, k]) => `- ${d}: ${pre + k}.jpg`).join('\n')}\n\n**Ojo**\n- Sin precios ni cuotas.\n- El producto real, sin cambiarle nada.`;
+}
+function wtTextoDe(p) { const g = String(p.guion || ''); const m = g.match(/✏️ ([^\n]*)/); const i = g.match(/🖼️ ([^\n]*)/); const x = m ? m[1].split(' / ') : []; return { titulo: x[0] || '', linea: x.slice(1).join(' / '), imagen: i ? i[1] : '' }; }
+const WT_EST = { crear: ['Victoria escribe el texto', 'mute'], produccion: ['Daniela lo diseña', 'acc'], revision_paula: ['Lo mirás vos', 'acc'], revision_pedro: ['Lo revisa Pedro', 'lilac'], cliente: ['Lo tiene el cliente', 'lilac'], aprobado: ['Falta que lo suban', 'bad'], publicado: ['Está arriba ✓', 'good'], medido: ['Ya se bajó', 'mute'] };
+function wtPill(p) { const e = WT_EST[p.estado] || ['', 'mute']; return `<span class="pill ${e[1]}">${h(e[0])}</span>`; }
+function wtBloque(cid, mes) { // parte de la bajada donde Paula la define
+  const c = wtCfg(cid); if (!c || S.rol === 'victoria') return ''; const p = wtDe(cid, mes); const no = !p && bajadaDe(cid, mes) && /^WEB Y TIENDA: No va/m.test(bajadaDe(cid, mes).contenido); const D = new Date(+mes.slice(0, 4), +mes.slice(5), 0).getDate(); const cer = p && !['crear', 'idea'].includes(p.estado);
+  const donde = p ? wtDato(p, 'DÓNDE') : c.donde.join(' y ');
+  return `<div class="wtb"><div class="clb">🛒 Web y tienda ${p ? wtPill(p) : ''}</div><p class="mute" style="margin:0 0 10px;font-size:13.5px">Una sola comunicación del mes que también tiene que estar en ${h(c.donde.join(' y ').replace('Web', 'la web').replace('Mercado Libre', 'la tienda de Mercado Libre'))}. Lo más importante, nada más. Al guardar le llega a Victoria para que escriba el texto, y después a Daniela.</p>
+    <div class="fr one"><label class="f"><span>Qué comunicamos</span><textarea class="in" rows="2" data-wt="que" ${cer ? 'disabled' : ''} placeholder="Ej.: San Valentín, entrenar de a dos. La misma idea que en redes.">${h(p ? wtDato(p, 'QUÉ COMUNICA') : '')}</textarea></label></div>
+    <div class="fr">${F('Desde', `<input class="in" type="date" data-wt="desde" ${cer ? 'disabled' : ''} value="${h(p ? wtDato(p, 'DESDE') : mes + '-01')}">`)}${F('Hasta', `<input class="in" type="date" data-wt="hasta" ${cer ? 'disabled' : ''} value="${h(p ? wtDato(p, 'HASTA') : mes + '-' + D)}">`)}</div>
+    ${c.donde.length > 1 ? `<div style="display:flex;gap:16px;flex-wrap:wrap;margin:2px 0 8px">${c.donde.map(d => `<label class="ck"><input type="checkbox" data-wtd="${h(d)}" ${cer ? 'disabled' : ''} ${donde.includes(d) ? 'checked' : ''}> ${h(d)}</label>`).join('')}</div>` : ''}
+    ${p ? '' : `<label class="ck"><input type="checkbox" data-wtno ${no ? 'checked' : ''}> Este mes no va nada en ${h(c.donde.join(' ni en ').replace('Web', 'la web').replace('Mercado Libre', 'la tienda'))}</label>`}${cer ? '<p class="mute" style="margin:6px 0 0;font-size:13px">Ya está en marcha: si hay que cambiar algo, avisale a quien lo tiene.</p>' : ''}</div>`;
+}
+function wtLeer(ov, cid) { const c = wtCfg(cid); const q = k => ((ov.querySelector(`[data-wt="${k}"]`) || {}).value || '').trim(); const ds = $$('[data-wtd]', ov); return { que: q('que').replace(/\s*\n+\s*/g, ' '), desde: q('desde'), hasta: q('hasta'), donde: ds.length ? ds.filter(x => x.checked).map(x => x.dataset.wtd) : c.donde.slice(), no: !!(ov.querySelector('[data-wtno]') || {}).checked }; }
+function wtMal(o) { if (o.no) return ''; if (!o.que) return 'Escribí qué va en web y tienda, o marcá que este mes no va nada'; if (!o.desde || !o.hasta) return 'Poné desde y hasta cuándo está arriba'; if (o.hasta < o.desde) return 'En web y tienda, "hasta" es anterior a "desde"'; if (!o.donde.length) return 'Elegí dónde va: web, Mercado Libre o los dos'; return ''; }
+function wtCorto(t) { t = String(t).split(/[.\n]/)[0].trim(); return t.length > 60 ? t.slice(0, 58).replace(/\s+\S*$/, '') + '…' : t; }
+function wtGuardar(cid, mes, o) { // crea la pieza, o la corrige si Victoria todavía no la escribió
+  const p = wtDe(cid, mes); if (o.no || (p && !['crear', 'idea'].includes(p.estado))) return false; const ent = [sumD(o.desde, -4), sumD(hoy(), 1)].sort().pop();
+  const row = { id: wtId(cid, mes), notas: wtNotas(o), entrega: ent, titulo: 'Banner de ' + mesCorto(mes) + ' · ' + wtCorto(o.que) };
+  if (!p) Object.assign(row, { cliente_id: cid, mes: '', tipo: 'banner', area: 'tienda', proyecto: 'proy_wt_' + cid, redes: '', estado: 'crear', responsable: 'victoria', prioridad: 'media', orden: mes.replace('-', '') });
+  if (p && p.notas === row.notas) return false; save('piezas', row, true); return true; // el aviso a Victoria lo manda el servidor
+}
+function wtTexto(id) { // ventana de Victoria: solo el texto
+  const p = S.data.piezas.find(x => x.id === id); if (!p) return; const t = wtTextoDe(p); const f = x => fmtF(x, { day: 'numeric', month: 'long' });
+  const ov = modal(`<h2>Texto para web y tienda · ${h(cliN(p.cliente_id))}<button class="x" data-x>×</button></h2>
+    <div class="banner info" style="margin-bottom:12px"><b>${h(wtDato(p, 'QUÉ COMUNICA'))}</b><br>Va en ${h(wtDato(p, 'DÓNDE'))}, del ${h(f(wtDato(p, 'DESDE')))} al ${h(f(wtDato(p, 'HASTA')))}. Es una sola imagen: tiene que decir lo mismo que las redes.</div>
+    <div class="fr one">${F('Título (cuanto más corto, mejor)', `<input class="in" data-t="titulo" maxlength="70" value="${h(t.titulo)}">`)}</div><div class="fr one">${F('Línea de abajo (opcional)', `<input class="in" data-t="linea" maxlength="110" value="${h(t.linea)}">`)}</div><div class="fr one">${F('Qué se ve en la imagen (idea para Daniela, opcional)', `<textarea class="in" rows="2" data-t="imagen">${h(t.imagen)}</textarea>`)}</div>
+    <div class="ft"><button class="btn ghost" data-x>Cancelar</button><button class="btn pri" data-ok>Pasárselo a Daniela</button></div>`);
+  $$('[data-x]', ov).forEach(b => b.onclick = () => cerrar(ov));
+  ov.querySelector('[data-ok]').onclick = () => {
+    const n = {}; $$('[data-t]', ov).forEach(e => { n[e.dataset.t] = e.value.trim().replace(/\s*\n+\s*/g, ' '); }); if (!n.titulo) return toast('Falta el título', 'err');
+    const e = [], o = []; reglasTexto(p.cliente_id, { titulo: n.titulo, copy: n.linea, hashtags: '', guion: '', tipo: 'banner', publico: n.titulo + '\n' + n.linea }, e, o); if (/\$\s?\d|\bcuotas?\b|% ?off/i.test(n.titulo + ' ' + n.linea)) e.push('Sin precios, cuotas ni descuentos'); if (e.length) return toast(e[0], 'err');
+    save('piezas', { id, guion: wtFicha(p, n), estado: 'produccion', responsable: 'daniela' }, true); cerrar(ov); toast('Listo ✓ Le llegó a Daniela'); render();
+  };
+}
+function wtSubir(id) { // Paula: el cliente ya lo aprobó, falta que lo suba
+  const p = S.data.piezas.find(x => x.id === id); if (!p) return; const d = wtDato(p, 'DÓNDE').replace('Web', 'la web').replace('Mercado Libre', 'la tienda de Mercado Libre'); const f = x => fmtF(x, { day: 'numeric', month: 'long' });
+  const txt = `Hola! Ya está listo el banner de ${mesCorto(wtMes(p))} para ${d}. Lo descargan desde su panel, en Redes, abajo de todo donde dice Diseños: https://contentivestudio.com/gestion/clientes/ Tiene que estar arriba del ${f(wtDato(p, 'DESDE'))} al ${f(wtDato(p, 'HASTA'))}. Avísennos cuando lo suban, así lo revisamos. Gracias!`;
+  const ov = modal(`<h2>Que lo suban · ${h(cliN(p.cliente_id))}<button class="x" data-x>×</button></h2><p class="mute" style="margin:-4px 0 10px">La web y Mercado Libre los maneja el cliente. Mandales este mensaje al grupo y, cuando lo veas arriba, tocá "Ya está arriba".</p><textarea class="in" rows="6" data-m>${h(txt)}</textarea><div class="ft"><button class="btn" data-c>Copiar mensaje</button><button class="btn pri" data-ok>Ya está arriba ✓</button></div>`);
+  ov.querySelector('[data-x]').onclick = () => cerrar(ov); ov.querySelector('[data-c]').onclick = () => { const e = ov.querySelector('[data-m]'); e.select(); try { navigator.clipboard.writeText(e.value).then(() => toast('Copiado ✓')); } catch (x) { document.execCommand('copy'); toast('Copiado ✓'); } };
+  ov.querySelector('[data-ok]').onclick = () => { save('piezas', { id, estado: 'publicado', publicado_el: hoy() }, true); cerrar(ov); toast('Listo ✓'); render(); };
+}
+function wtBajada(id) { const p = S.data.piezas.find(x => x.id === id); if (!p) return; confirmar(`¿Ya bajaron el banner de ${mesCorto(wtMes(p))} de ${cliN(p.cliente_id)} o ya pusieron el siguiente?`, () => { save('piezas', { id, estado: 'medido' }, true); toast('Listo ✓'); render(); }); }
+function accionesWT(rol, add) {
+  const t = hoy(); const xs = S.data.piezas.filter(p => wtEs(p) && esSel(p.cliente_id)); const m = p => `${cliN(p.cliente_id)} · ${mesCorto(wtMes(p))}`;
+  if (rol === 'victoria') xs.filter(p => p.estado === 'crear').forEach(p => add({ p: 2, urg: p.entrega && p.entrega <= sumD(t, 3) ? 1 : 0, t: `Escribir el texto de web y tienda de ${m(p)}`, d: `<span>${h(wtDato(p, 'QUÉ COMUNICA').slice(0, 120))}</span>`, b: 'Escribir', go: `wtTexto('${p.id}')` }));
+  if (rol === 'paula') {
+    xs.filter(p => p.estado === 'aprobado').forEach(p => add({ p: 2, urg: wtDato(p, 'DESDE') <= sumD(t, 1) ? 1 : 0, t: `Pedir que suban el banner de ${m(p)}`, d: `<span>aprobado · tiene que estar arriba el ${h(fmtF(wtDato(p, 'DESDE')))}</span>`, b: 'Ver mensaje', go: `wtSubir('${p.id}')` }));
+    xs.filter(p => p.estado === 'publicado' && wtDato(p, 'HASTA') && wtDato(p, 'HASTA') < t).forEach(p => add({ p: 3, t: `Pedir que bajen el banner de ${m(p)}`, d: '<span>ya pasó la fecha: que no quede una campaña vieja</span>', b: 'Ya lo bajaron', go: `wtBajada('${p.id}')` }));
+  }
+}
+
+// ─── Recordatorios que insisten: lo que sale pronto y no está listo ───
+// Quién tiene la pelota. Devuelve [rol, qué falta] o null si ya no depende de nadie del equipo.
+const INS_DIAS = 5, INS_URG = 2;
+function insFalta(p) {
+  if (wtEs(p)) { const f = { crear: ['victoria', 'falta el texto'], produccion: ['daniela', 'falta el diseño'], revision_paula: ['paula', 'falta que lo mires'], revision_pedro: ['pedro', 'falta que lo apruebe Pedro'], cliente: ['paula', 'el cliente no contestó'], aprobado: ['paula', 'falta que el cliente lo suba'] }[p.estado]; return f || null; }
+  if (CERRADO.includes(p.estado) || ['cola', 'ok'].includes(p.metricool)) return null; const co = soloPub(p.cliente_id) ? 'pedro' : 'paula'; const ct = CAM_ENT.includes(p.estado) ? camPend(p)[0] : null;
+  if (ct) return [camTipo(ct) === 'txt' ? 'victoria' : camTipo(ct) === 'tapa' ? 'daniela' : p.editor ? 'editor:' + p.editor : co, 'falta corregir ' + (CAM_QUE[camTipo(ct)] || 'lo que pidieron')];
+  switch (p.estado || 'idea') {
+    case 'idea': case 'crear': return [soloPedro(p.cliente_id) ? 'pedro' : 'victoria', 'falta el guion'];
+    case 'produccion': return DISENO.includes(p.tipo) ? ['daniela', p.cambios_abiertos === '1' ? 'te pidieron cambios' : 'falta el diseño'] : p.tipo === 'video_cliente' ? ['paula', esUrl(p.archivo_url) ? 'ya llegó, falta que lo dejes listo' : 'falta que lo mande el cliente'] : [co, 'todavía no se grabó: apurá a ' + grabaQuien(p)];
+    case 'edicion': return [p.editor ? 'editor:' + p.editor : co, p.editor ? (p.cambios_abiertos === '1' ? 'te pidieron cambios' : 'falta la edición') : 'falta elegir quién lo edita'];
+    case 'revision_paula': return ['paula', 'falta que lo revises'];
+    case 'revision_pedro': return ['pedro', okFinal(p) ? 'falta que Pedro mande el plan al cliente' : 'falta que lo apruebe Pedro'];
+    case 'cliente': return [co, 'el cliente no contestó: insistile'];
+    case 'aprobado': return ['paula', 'falta mandarla a Metricool'];
+  } return null;
+}
+function insFecha(p) { return wtEs(p) ? (['aprobado', 'cliente', 'revision_pedro'].includes(p.estado) ? wtDato(p, 'DESDE') : p.entrega || wtDato(p, 'DESDE')) : p.fecha_publica || ''; }
+function insLista(dias) { // todo lo del equipo que sale en los próximos días y no está listo
+  const t = hoy(), fin = sumD(t, dias), out = [];
+  S.data.piezas.forEach(p => { if (p.proyecto && !wtEs(p)) return; const f = insFecha(p); if (!f || f < t || f > fin) return; const x = insFalta(p); if (x) out.push({ k: 'p', id: p.id, cid: p.cliente_id, f, h: p.hora || '', t: p.titulo, q: x[0], falta: x[1], w: wtEs(p) });
+    if (!wtEs(p) && sinTapa(p) && !['idea', 'crear', 'produccion'].includes(p.estado) && !CERRADO.includes(p.estado) && f <= sumD(t, 3)) out.push({ k: 't', id: p.id, cid: p.cliente_id, f, h: p.hora || '', t: p.titulo, q: 'daniela', falta: 'falta la tapa' }); });
+  S.data.historias.forEach(x => { if (!x.fecha || x.fecha < t || x.fecha > sumD(t, Math.min(dias, 3)) || ['lista', 'publicada', 'repost'].includes(x.estado) || ['repost', 'encuesta'].includes(x.tipo)) return; out.push({ k: 'h', id: x.id, cid: x.cliente_id, f: x.fecha, h: '', t: 'Historia · ' + (x.titulo || ''), q: x.tipo === 'diseno' ? (String(x.copy || '').trim() ? 'daniela' : 'victoria') : soloPub(x.cliente_id) ? 'pedro' : 'paula', falta: x.tipo === 'diseno' ? (String(x.copy || '').trim() ? 'falta el diseño' : 'falta el brief') : 'falta que la graben' }); });
+  return sortBy(out, x => x.f + (x.h || '99') + x.t);
+}
+function insYo() { return S.rol === 'editor' ? 'editor:' + S.cliente_id : S.rol; }
+function insQuien(q) { return q.startsWith('editor:') ? editorN(q.slice(7)) : NOMBRES[q] || q; }
+function insCuando(f) { const n = diasEntre(hoy(), f); return n <= 0 ? 'sale HOY' : n === 1 ? 'sale mañana' : 'sale en ' + n + ' días'; }
+function insAbrir(k, id) { cerrarTodo(); if (/^wt_/.test(id)) { const p = S.data.piezas.find(x => x.id === id) || {}; if (S.rol === 'victoria') return wtTexto(id); if (S.rol === 'paula' && p.estado === 'aprobado') return wtSubir(id); } if (S.rol === 'daniela') return verDis(k === 't' ? 't' : k, id, []); if (k === 'h') return editarHistoria(id); const p = S.data.piezas.find(x => x.id === id) || {}; if (S.rol === 'paula' && p.estado === 'revision_paula') return revisarCola([id]); if (S.rol === 'paula' && p.estado === 'aprobado') return mandarMetricool([id]); if (S.rol === 'editor') { location.hash = '#hoy'; return editarPieza(id); } editarPieza(id); }
+function insFila(x, conQ) { const n = diasEntre(hoy(), x.f); return `<div class="row click insr" onclick="insAbrir('${x.k}','${h(x.id)}')"><span class="d ${n <= 1 ? 'bad' : n <= INS_URG ? 'acc' : ''}"><small>${h(fmtF(x.f, { weekday: 'short' }))}</small>${x.f.slice(8)}/${x.f.slice(5, 7)}</span><div class="t"><b>${h(x.t)}</b><small>${h(cliN(x.cid))} · ${conQ ? `<b>${h(insQuien(x.q))}</b>: ` : ''}${h(x.falta)}</small></div><span class="pill ${n <= INS_URG ? 'bad' : 'warn'}">${h(x.w ? (n <= 0 ? 'es HOY' : n === 1 ? 'es mañana' : 'en ' + n + ' días') : insCuando(x.f))}</span></div>`; }
+function insMias(dias) { const yo = insYo(); return insLista(dias).filter(x => x.q === yo && esSelTodo(x.cid)); }
+function esSelTodo(cid) { const ok = cuentasDeRol(S.rol); return !ok || ok.includes(cid); }
+function insMc(xs) { const l = S.rol === 'paula' ? xs.filter(x => x.k === 'p' && !x.w && (S.data.piezas.find(p => p.id === x.id) || {}).estado === 'aprobado' && cli(x.cid).metricool_id) : []; return l.length > 1 ? `<button class="btn sm sp" onclick="cerrarTodo();mandarMetricool(${idsJs(l)})">Mandar las ${l.length} a Metricool</button>` : ''; }
+function insHtml() { // tarjeta fija arriba de la primera pantalla: no se puede sacar, se va sola cuando está hecho
+  if (!es('paula', 'victoria', 'daniela', 'editor')) return ''; const casa = S.rol === 'daniela' ? 'trabajo' : 'hoy'; if (S.view !== casa) return '';
+  const mias = insMias(INS_DIAS).filter(x => S.rol !== 'daniela' || x.w); const otros = S.rol === 'paula' ? insLista(INS_URG).filter(x => x.q !== 'paula' && esSelTodo(x.cid)) : []; if (!mias.length && !otros.length) return '';
+  const urg = mias.filter(x => diasEntre(hoy(), x.f) <= INS_URG).length; const li = (xs, q) => `<div class="list">${xs.slice(0, 6).map(x => insFila(x, q)).join('')}</div>${xs.length > 6 ? `<details class="dt"><summary>Ver ${xs.length - 6} más</summary><div class="list">${xs.slice(6).map(x => insFila(x, q)).join('')}</div></details>` : ''}`;
+  return `<section class="card ins ${urg ? 'urg' : ''}">${mias.length ? `<h3>⏰ ${mias.length === 1 ? 'Esto sale en estos días y depende de vos' : `${mias.length} cosas salen en estos días y dependen de vos`}${insMc(mias)}</h3>${li(mias)}` : ''}${otros.length ? `<h3 style="${mias.length ? 'margin-top:14px' : ''}">👀 Para perseguir: sale en 2 días o menos y lo tiene otra persona</h3>${li(otros, 1)}` : ''}</section>`;
+}
+// Ventana que salta al abrir y cada 3 horas mientras quede algo urgente sin hacer
+function insVentana() {
+  if (!es('paula', 'victoria', 'daniela', 'editor') || S.master || $('.ov') || !S.loaded) return; const mias = insMias(INS_URG); if (!mias.length) return;
+  const k = 'pp_ins_' + insYo(); let u = 0; try { u = Number(localStorage.getItem(k) || 0); } catch (e) {} if (Date.now() - u < 3 * 36e5) return; try { localStorage.setItem(k, String(Date.now())); } catch (e) {}
+  const ov = modal(`<h2>⏰ Antes de seguir, esto no puede esperar</h2><p class="mute" style="margin:-4px 0 12px">${mias.length === 1 ? 'Sale en 2 días o menos y depende de vos.' : `Son ${mias.length} cosas que salen en 2 días o menos y dependen de vos.`} Este aviso vuelve cada 3 horas hasta que esté.</p><div class="list" style="max-height:50vh;overflow:auto">${mias.map(x => insFila(x)).join('')}</div><div class="ft"><button class="btn ghost" data-x>Lo veo en un rato</button>${insMc(mias)}<button class="btn pri" data-ok>Empezar por la primera</button></div>`);
+  ov.querySelector('[data-x]').onclick = () => cerrar(ov); ov.querySelector('[data-ok]').onclick = () => { cerrar(ov); insAbrir(mias[0].k, mias[0].id); };
+}
+setInterval(() => { try { if (S.token && document.visibilityState === 'visible') insVentana(); } catch (e) {} }, 6e5);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(() => { try { if (S.token) insVentana(); } catch (e) {} }, 2500); });
+
 // ─── Bajada del mes: la escribe Paula (Seklou y TecnoTips) y Victoria la ve arriba de todo al crear ───
-const BJ_CAMPOS = [['objetivo', 'OBJETIVO', 'Objetivo del mes', 'Qué tiene que lograr el contenido este mes'], ['comunicar', 'COMUNICAR', 'Qué hay que comunicar', 'Productos, lanzamientos, promos y temas'], ['fechas', 'FECHAS', 'Fechas clave', 'Las que tienen que estar en el plan'], ['cliente', 'PEDIDOS DEL CLIENTE', 'Lo que pidió el cliente', 'Lo que salió de la reunión o de los mensajes'], ['evitar', 'EVITAR', 'Qué evitar', 'Temas, formatos o palabras que no van'], ['notas', 'NOTAS', 'Notas para Victoria', 'Cualquier otra cosa']];
+const BJ_CAMPOS = [['objetivo', 'OBJETIVO', 'Objetivo del mes', 'Qué tiene que lograr el contenido este mes'], ['comunicar', 'COMUNICAR', 'Qué hay que comunicar', 'Productos, lanzamientos, promos y temas'], ['fechas', 'FECHAS', 'Fechas clave', 'Las que tienen que estar en el plan'], ['cliente', 'PEDIDOS DEL CLIENTE', 'Lo que pidió el cliente', 'Lo que salió de la reunión o de los mensajes'], ['evitar', 'EVITAR', 'Qué evitar', 'Temas, formatos o palabras que no van'], ['notas', 'NOTAS', 'Notas para Victoria', 'Cualquier otra cosa'], ['tienda', 'WEB Y TIENDA', 'También va en web y tienda', '']];
 function bajadaId(cid, mes) { return 'bj_' + cid + '_' + mes; }
 function bajadaDe(cid, mes) { return (S.data.biblioteca || []).find(b => b.id === bajadaId(cid, mes) && String(b.contenido || '').trim()); }
 function bajadaLeer(txt) {
@@ -4595,14 +4749,18 @@ function editarBajada(cid, mes) {
   if (!o.fechas && fx.length) o.fechas = fx.map(x => fxDia(x) + ' · ' + x.n).join('\n'); const yo = S.rol === 'victoria';
   const ov = modal(`<h2>Bajada de ${h(mesCorto(mes))} · ${h(cliN(cid))}<button class="x" data-x>×</button></h2>
     <p class="mute" style="margin:-4px 0 12px;font-size:13.5px">${yo ? `Es tu guía de ${h(nombreMes(mes))}: lo que pidió el cliente, qué hay que comunicar y las fechas. La ves arriba de todo mientras armás el mes.` : `Victoria la ve arriba de todo cuando arma el contenido de ${h(nombreMes(mes))}.`} Completá lo que tengas: lo vacío no aparece.${fx.length && !(b && bajadaLeer(b.contenido).fechas) ? ' Las fechas importantes del mes ya están cargadas: borrá las que no van.' : ''}</p>
-    ${BJ_CAMPOS.map(([k, , l0, ph]) => [k, yo && k === 'notas' ? 'Notas' : l0, ph]).map(([k, l, ph]) => `<div class="fr one"><label class="f"><span>${h(l)}</span><textarea class="in" rows="${k === 'fechas' ? 4 : 2}" data-bj="${k}" placeholder="${h(ph)}">${h(o[k] || '')}</textarea></label></div>`).join('')}
+    ${BJ_CAMPOS.filter(x => x[0] !== 'tienda').map(([k, , l0, ph]) => [k, yo && k === 'notas' ? 'Notas' : l0, ph]).map(([k, l, ph]) => `<div class="fr one"><label class="f"><span>${h(l)}</span><textarea class="in" rows="${k === 'fechas' ? 4 : 2}" data-bj="${k}" placeholder="${h(ph)}">${h(o[k] || '')}</textarea></label></div>`).join('')}
+    ${wtBloque(cid, mes)}
     <div class="ft"><button class="btn ghost" data-x>Cancelar</button><button class="btn pri" data-ok>${yo ? 'Guardar' : b ? 'Guardar y avisarle a Victoria' : 'Guardar y mandársela a Victoria'}</button></div>`);
   $$('[data-x]', ov).forEach(x => x.onclick = () => cerrar(ov));
   ov.querySelector('[data-ok]').onclick = () => {
-    const n = {}; $$('[data-bj]', ov).forEach(e => n[e.dataset.bj] = e.value); const txt = bajadaTexto(n);
+    const n = {}; $$('[data-bj]', ov).forEach(e => n[e.dataset.bj] = e.value);
     if (!String(n.objetivo || '').trim()) { toast('Escribí al menos el objetivo del mes', 'err'); return; }
+    const w = ov.querySelector('.wtb') ? wtLeer(ov, cid) : null; const mal = w ? wtMal(w) : ''; if (mal) { toast(mal, 'err'); return; }
+    n.tienda = !w ? o.tienda || '' : w.no ? 'No va nada este mes' : `${w.que} (en ${w.donde.join(' y ')}, del ${fmtF(w.desde, { day: 'numeric', month: 'long' })} al ${fmtF(w.hasta, { day: 'numeric', month: 'long' })})`; const txt = bajadaTexto(n);
     save('biblioteca', { id: bajadaId(cid, mes), titulo: 'Bajada · ' + cliN(cid) + ' · ' + nombreMes(mes), categoria: 'bajada', cliente_id: cid, contenido: txt, url: mes, fijado: '0' }, true);
     if (!yo) avisarA(['victoria'], 'bajada', `${S.nombre || NOMBRES[S.rol]} te dejó la bajada de ${mesCorto(mes)} de ${cliN(cid)}`, String(n.objetivo).trim().slice(0, 300), cid, bajadaId(cid, mes));
+    if (w) wtGuardar(cid, mes, w);
     ov._dirty = false; cerrar(ov); toast(yo ? 'Bajada guardada ✓' : 'Bajada guardada ✓ Le llegó a Victoria'); render();
   };
 }
@@ -4901,7 +5059,7 @@ function fichaPieza(o, cola) {
       <label class="f vf-guion"><span>${vid ? 'Guion' : 'Texto del carrusel'} <small class="mute">· pegalo completo, la app lo ordena sola</small></span><textarea class="in" rows="${vid ? 12 : 9}" data-s="cuerpo" placeholder="${h(vid ? ej.vid : ej.dis)}">${h(st.cuerpo)}</textarea><small class="vf-orden" data-orden></small></label>
       ${dis ? `<label class="f"><span>Notas para el diseño <small class="mute">· opcional, para Daniela</small></span><textarea class="in" rows="2" data-s="notas">${h(st.notas)}</textarea></label>` : ''}
       <label class="f"><span>Copy con los hashtags <small class="mute" data-cc></small></span><textarea class="in" rows="6" data-s="copy" placeholder="El texto del posteo y, al final, los hashtags (máximo 5)">${h(st.copy)}</textarea></label>
-      <div class="vf-fecha"><label class="ck"><input type="checkbox" data-fija ${st.fija ? 'checked' : ''}> Tiene que salir un día específico</label>${st.fija ? `<input class="in" type="date" data-s="fecha" value="${h(st.fecha)}" min="${mes}-01" max="${mes}-31">` : `<small class="mute">${fP ? 'Sale el ' + h(fmtF(fP, { weekday: 'long', day: 'numeric', month: 'long' })) + ': lo definió Pedro.' : 'Sin fecha: el día lo define Pedro.'}</small>`}</div>`;
+      <div class="vf-fecha"><label class="ck"><input type="checkbox" data-fija ${st.fija ? 'checked' : ''}> Tiene que salir un día específico</label>${st.fija ? `<input class="in" type="date" data-s="fecha" value="${h(st.fecha)}" min="${mes}-01" max="${mes}-31">` : `<small class="mute">${fP ? 'Sale el ' + h(fmtF(fP, { weekday: 'long', day: 'numeric', month: 'long' })) + '. El panel reparte las fechas solo, alternando.' : 'Sin fecha todavía: el panel las pone solo cuando el mes está completo.'}</small>`}</div>`;
     act();
   };
   const leer = () => { $$('[data-s]', $f).forEach(e => { st[e.dataset.s] = e.value; }); $$('[data-c]', $f).forEach(e => { st.c[e.dataset.c] = e.value; }); const fx = $f.querySelector('[data-fija]'); if (fx) st.fija = fx.checked; };
@@ -5030,6 +5188,7 @@ function hoyVictoria() {
   const n = acc.length + venc.length + hoyT.length;
   return `<div class="hoy">
     <div class="hi"><h2>${saludo}, <em>${h(S.nombre || 'Victoria')}</em></h2><p>${h(fmtF(t, { weekday: 'long', day: 'numeric', month: 'long' }))} · ${n ? 'tenés ' + plural(n, 'cosa', 'cosas') + ' para hacer' : 'no tenés nada pendiente'}.</p></div>
+    ${insHtml()}
     ${agendaHoy()}
     <div class="cols"><div class="col">
       <section class="blk"><h3 class="bt">✅ Para hacer <button class="btn xs sp" onclick="nuevaTarea()">+ Tarea</button></h3>
