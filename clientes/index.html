@@ -474,7 +474,9 @@ document.addEventListener('visibilitychange', novedades);
 // Un documento por cuenta y mes: 'prop' (propuesta: guiones, sin fechas) y 'plan' (plan final: todo producido). Los diseños sueltos van juntos en 'x'.
 const mesP = p => p.mes || String(p.fecha_publica || '').slice(0, 7);
 const claveP = p => p.proyecto || p.tipo === 'ml' ? 'x' : mesP(p) || 'x';
-const dePlan = p => p.tipo !== 'video_cliente' && (p.estado === 'cliente' || LISTAS.includes(p.estado) || (p.decision_cliente === 'cambios' && p.visible_cliente === '1' && !FUERA.includes(p.estado)));
+// Los videos que manda el propio cliente van en su plan desde enero 2027 (antes no figuraban)
+const cliPlan = p => p.tipo !== 'video_cliente' || mesP(p) >= '2027-01';
+const dePlan = p => cliPlan(p) && (p.estado === 'cliente' || LISTAS.includes(p.estado) || (p.decision_cliente === 'cambios' && p.visible_cliente === '1' && !FUERA.includes(p.estado)));
 const deProp = p => ['cliente', 'cambios', 'ok'].includes(p.plan_estado) && p.tipo !== 'video_cliente' && !p.adicional;
 function docsPend(cid) {
   const g = {}; ((S.d && S.d.piezas) || []).forEach(p => { if (cid && p.cliente_id !== cid) return; const k = p.plan_estado === 'cliente' && deProp(p) ? 'prop' : p.estado === 'cliente' ? 'plan' : ''; if (!k) return; const id = [k, p.cliente_id, k === 'prop' ? mesP(p) : claveP(p)].join('|'); (g[id] = g[id] || []).push(p); });
@@ -596,7 +598,7 @@ function armaDoc() {
   });
 }
 function planHtml(c, k, modo) {
-  const xs = S.d.piezas.filter(p => p.cliente_id === c && claveP(p) === k && (modo === 'cliente' ? dePlan(p) : enPlan(p) && p.tipo !== 'video_cliente'));
+  const xs = S.d.piezas.filter(p => p.cliente_id === c && claveP(p) === k && (modo === 'cliente' ? dePlan(p) : enPlan(p) && cliPlan(p)));
   const pz = xs.map(p => { const di = DISENO.includes(p.tipo); return { id: p.id, t: p.titulo, f: p.fecha_publica, h: p.hora, tp: p.tipo, r: redesArr(p.redes), c: p.copy, ht: p.hashtags, v: di ? '' : driveId(p.archivo_url), im: di ? imgsP(p) : [], po: driveId(p.portada_url), st: modo !== 'cliente' ? '' : p.estado === 'cliente' ? '' : p.decision_cliente === 'cambios' ? 'ca' : 'ok' }; });
   const hs = k === 'x' ? [] : S.d.historias.filter(x => x.cliente_id === c && x.estado !== 'plan' && String(x.fecha || '').startsWith(k) && driveId(x.archivo_url)).map(x => ({ f: x.fecha, t: x.titulo, s: x.sticker, g: driveId(x.archivo_url), v: x.tipo === 'grabada' ? 1 : 0 }));
   return PLAN.html({ cli: cta(c).nombre, mes: k === 'x' ? '' : k, nom: k === 'x' ? 'diseños' : '', pz, hs }, { modo }).replace('Toca una publicación', vz('Tocá una publicación', 'Toca una publicación'));

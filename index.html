@@ -1684,6 +1684,9 @@ function chipsCli(arr) {
 function cuentasDeRol(rol) { if (!['paula', 'victoria', 'daniela'].includes(rol)) return null; return cuentasRol(rol); }
 function piezasDe(rol) { const ok = rol !== S.rol ? cuentasDeRol(rol) : null; return piezasSel().filter(p => !ok || ok.includes(p.cliente_id)); }
 function historiasDe(rol) { const ok = rol !== S.rol ? cuentasDeRol(rol) : null; return S.data.historias.filter(x => esSel(x.cliente_id) && (!ok || ok.includes(x.cliente_id))); }
+// Videos que llegan terminados: los que manda el cliente y los hechos con IA (Pedro, 28/12/2026). Nunca los editan Ari ni Camila; solo les falta la tapa de Daniela.
+const SIN_ED = ['video_cliente', 'video_ia'];
+function edDe(p) { return !p || SIN_ED.includes(p.tipo) ? '' : p.editor || editorCli(p.cliente_id); }
 function mesDe(p) { return p.mes || (p.fecha_publica || '').slice(0, 7); }
 // Una tarea que se repite no aparece hasta que se acerca su fecha: así, al tildarla, la próxima no se ve al instante como si no se hubiera tildado
 const ANTICIPO_REP = { diaria: 0, semanal: 2, quincenal: 4, mensual: 7 };
@@ -2071,7 +2074,7 @@ function camPartes(p) {
   if (!p || p.cliente_id === 'mayoristaelrey' || ['programado', ...FIN].includes(p.estado) || p.en_metricool === '1' || p.metricool) return [];
   const eq = !soloPedro(p.cliente_id), dis = DISENO.includes(p.tipo), P = [];
   const im = dis ? camVig(p, ['diseno', 'final', 'portada']) : [], tp = camVig(p, ['portada']).pop();
-  const ent = (im.length || esUrl(p.archivo_url)) && (CAM_ENT.includes(p.estado) || (camAb(p) && p.estado !== 'crear')); const ed = dis || p.tipo === 'video_cliente' ? '' : p.editor || editorCli(p.cliente_id);
+  const ent = (im.length || esUrl(p.archivo_url)) && (CAM_ENT.includes(p.estado) || (camAb(p) && p.estado !== 'crear')); const ed = dis ? '' : edDe(p);
   if (dis) {
     if (ent && (eq || im.some(a => /daniela|asistente/.test(a.por || '')))) {
       const D = { q: 'Daniela', a: 'daniela' }, car = p.tipo === 'carrusel';
@@ -2079,9 +2082,9 @@ function camPartes(p) {
       if (im.length > 1) im.forEach((a, i) => P.push(Object.assign({ k: camBase(a), n: car ? 'Placa ' + (i + 1) : camBase(a), e: car ? `Placa ${i + 1} (${camBase(a)})` : camBase(a), x: a, ph: 'Solo para esta imagen' }, D)));
     }
   } else if (ent) {
-    const V = ed ? { q: editorN(ed), a: 'editor', ed } : p.tipo === 'video_cliente' && eq ? { q: 'Paula', tar: 'video' } : null;
+    const V = ed ? { q: editorN(ed), a: 'editor', ed } : SIN_ED.includes(p.tipo) && eq ? { q: 'Paula', tar: 'video' } : null;
     if (V && !(V.q === 'Paula' && S.rol === 'paula')) P.push(Object.assign({ k: 'Video', n: 'El video', e: 'Video', ic: '▶', ph: 'Ej.: en el segundo 0:12 el texto tapa la cara' }, V));
-    if (p.tipo !== 'video_cliente') { const D = eq && tapasDe(p.cliente_id) ? { q: 'Daniela', tar: 'tapa' } : V; if (D) P.push(Object.assign({ k: 'Tapa', n: 'La tapa', e: 'Tapa', x: tp, ic: '▣', ph: tp ? 'Ej.: el título más grande' : 'Todavía no hay tapa cargada. Podés pedir algo igual' }, D)); }
+    { const D = eq && tapasDe(p.cliente_id) ? { q: 'Daniela', tar: 'tapa' } : SIN_ED.includes(p.tipo) ? null : V; if (D) P.push(Object.assign({ k: 'Tapa', n: 'La tapa', e: 'Tapa', x: tp, ic: '▣', ph: tp ? 'Ej.: el título más grande' : 'Todavía no hay tapa cargada. Podés pedir algo igual' }, D)); }
   }
   if (eq && p.copy && !['idea', 'crear'].includes(p.estado || 'idea')) P.push({ k: 'Texto', n: 'El texto de la publicación', e: 'Texto', ic: '¶', ph: 'Ej.: sacar el segundo emoji y acortar el cierre', q: 'Victoria', tar: 'txt', copy: 1 });
   return P;
@@ -2466,6 +2469,7 @@ function rowPieza(p, conAcciones) {
 function copiarCopy(id) { const p = S.data.piezas.find(x => x.id === id); copiar((p.copy || '') + (p.hashtags ? '\n\n' + p.hashtags : ''), 'Copy + hashtags copiados ✓'); }
 function cambiarEstado(id, estado, sinUndo) {
   const p = S.data.piezas.find(x => x.id === id); if (!p) return;
+  if (estado === 'edicion' && SIN_ED.includes(p.tipo)) { toast('Este video ya viene editado: pasa directo a Pedro'); estado = 'revision_pedro'; }
   const edAuto = estado === 'edicion' && !p.editor ? editorCli(p.cliente_id) : '';
   if (estado === 'edicion' && !p.editor && !edAuto && editores().length && p.estado !== 'edicion') return elegirEditor([id], () => cambiarEstado(id, estado, sinUndo));
   const prevEstado = p.estado;
@@ -2840,8 +2844,8 @@ function siguientePaso(p) {
   switch (p.estado) {
     case 'idea': return v ? { t: 'Que la escriba Victoria', fn: `cambiarEstado('${p.id}','crear')` } : null;
     case 'crear': return v ? { t: 'Guion listo, a producir', fn: `cambiarEstado('${p.id}','produccion')` } : null;
-    case 'produccion': { if (!co) return null; const g = grupoProd(p); if (g === 'dis') return { t: 'Diseño listo' + aRev, fn: `cambiarEstado('${p.id}','${rev}')` }; if (g === 'ia') return { t: 'Video listo, a Pedro', fn: `cambiarEstado('${p.id}','revision_pedro')` }; if (g === 'cli') return { t: 'Video recibido' + aRev, fn: `cambiarEstado('${p.id}','${rev}')` }; if (sp) return null; const ed = p.editor || editorCli(p.cliente_id); return { t: 'Ya se grabó, a edición' + (ed ? ' (' + editorN(ed) + ')' : ''), fn: `cambiarEstado('${p.id}','edicion')` }; }
-    case 'edicion': { if (!co || sp) return null; if (p.editor) return { t: 'Ya lo editó, a Pedro', fn: `cambiarEstado('${p.id}','revision_pedro')` }; const ed = editorCli(p.cliente_id); return ed ? { t: 'Mandárselo a ' + editorN(ed), fn: `save('piezas',{id:'${p.id}',editor:'${ed}',responsable:'editor'},true);render()` } : { t: 'Elegir quién edita', fn: `elegirEditor(['${p.id}'],()=>render())` }; }
+    case 'produccion': { if (!co) return null; const g = grupoProd(p); if (g === 'dis') return { t: 'Diseño listo' + aRev, fn: `cambiarEstado('${p.id}','${rev}')` }; if (g === 'ia') return { t: 'Video listo, a Pedro', fn: `cambiarEstado('${p.id}','revision_pedro')` }; if (g === 'cli') return { t: 'Video recibido, a Pedro', fn: `cambiarEstado('${p.id}','revision_pedro')` }; if (sp) return null; const ed = p.editor || editorCli(p.cliente_id); return { t: 'Ya se grabó, a edición' + (ed ? ' (' + editorN(ed) + ')' : ''), fn: `cambiarEstado('${p.id}','edicion')` }; }
+    case 'edicion': { if (!co || sp) return null; if (p.editor || SIN_ED.includes(p.tipo)) return { t: 'Ya lo editó, a Pedro', fn: `cambiarEstado('${p.id}','revision_pedro')` }; const ed = editorCli(p.cliente_id); return ed ? { t: 'Mandárselo a ' + editorN(ed), fn: `save('piezas',{id:'${p.id}',editor:'${ed}',responsable:'editor'},true);render()` } : { t: 'Elegir quién edita', fn: `elegirEditor(['${p.id}'],()=>render())` }; }
     case 'revision_paula': return sp ? (es('victoria') ? { t: 'Pasar a Pedro', fn: `cambiarEstado('${p.id}','revision_pedro')` } : null) : es('paula') ? { t: 'Revisado, a Pedro', fn: `cambiarEstado('${p.id}','revision_pedro')` } : null;
     case 'cliente': return co ? { t: 'El cliente aprobó', fn: `cambiarEstado('${p.id}','aprobado')` } : null;
     case 'aprobado': return es('paula') ? (p.metricool === 'cola' ? null : { t: 'Programar en Metricool', fn: `mandarMetricool(['${p.id}'])` }) : null;
@@ -2982,7 +2986,7 @@ function editarPieza(id, pre) {
       <div class="fr one">${F('Hashtags', T('hashtags', p.hashtags, 2))}</div>
     </details>
     <details class="dt" ${['produccion', 'edicion'].includes(p.estado) ? 'open' : ''}><summary>Quién lo hace</summary>
-      <div class="fr">${F('Lo tiene ahora', SEL('responsable', RESP, p.responsable))}${F('Creador/a', I('creador', p.creador))}${F('Editor/a', SEL('editor', edOpts, p.editor || (['reel', 'video_ia', 'youtube'].includes(p.tipo || 'reel') ? editorCli(p.cliente_id) : '')))}${F('Entrega de la edición', I('entrega', p.entrega, 'date'))}</div>
+      <div class="fr">${F('Lo tiene ahora', SEL('responsable', RESP, p.responsable))}${F('Creador/a', I('creador', p.creador))}${F('Editor/a', SEL('editor', edOpts, SIN_ED.includes(p.tipo) ? '' : p.editor || (['reel', 'youtube'].includes(p.tipo || 'reel') ? editorCli(p.cliente_id) : '')))}${F('Entrega de la edición', I('entrega', p.entrega, 'date'))}</div>
     </details>
     ${id ? `<div class="card" style="padding:12px 14px;margin:8px 0 10px"><h3>Archivos <span class="pill mute" data-narch>${archs.length}</span><button class="btn xs sp" type="button" onclick="abrirCarpetaVideo('${id}')">Carpeta ↗</button><label class="btn xs">Subir archivo<input type="file" style="display:none" data-upa></label><button class="btn xs" data-link>Pegar link</button></h3>
       <div data-archs>${archsFicha(p)}</div></div>` : ''}
@@ -3010,6 +3014,7 @@ function editarPieza(id, pre) {
     if (!row.mes) row.mes = (row.fecha_publica || S.mes).slice(0, 7);
     if (row.estado === 'publicado' && !p.publicado_el) row.publicado_el = hoy();
     if (row.estado === 'cliente' && p.estado !== 'cliente') { row.visible_cliente = '1'; if (!p.enviado_cliente) row.enviado_cliente = hoy(); }
+    if (row.estado === 'edicion' && SIN_ED.includes(row.tipo || p.tipo)) { row.estado = 'revision_pedro'; row.editor = ''; row.responsable = 'pedro'; } // ya viene editado
     if (row.estado === 'edicion' && row.editor) row.responsable = 'editor';
     if (p.cambios_abiertos === '1' && S.rol === 'victoria' && row.estado === 'crear') { /* sigue abierto hasta que lo pase de paso */ }
     if (p.cambios_abiertos === '1' && row.estado !== p.estado) row.cambios_abiertos = '';
@@ -3678,7 +3683,7 @@ function histCard(hs) {
 // Todo lo que se diseña de redes, ordenado por marca → mes → tipo (carruseles, tapas de reels, historias, extras).
 // Sale del plan de Victoria (piezas e historias) y de los reels (la tapa). Lo de fuera de redes va a Proyectos especiales.
 const DZ_TIPOS = [['carrusel', 'Carruseles'], ['tapa', 'Tapas de reels'], ['historia', 'Historias'], ['extra', 'Extras']];
-const DZ_TAPA_T = ['reel', 'video_ia'];
+const DZ_TAPA_T = ['reel', 'video_ia', 'video_cliente'];
 const DZ_HECHO = ['rev', 'ok'];
 let dzCli = '', dzMes = ''; try { dzCli = localStorage.getItem('pp_dz_cli') || ''; } catch (e) {}
 function apoyos() { try { return (JSON.parse(cfg('asistentes', '[]')) || []).filter(x => x && x.id && x.activo !== '0'); } catch (e) { return []; } }
