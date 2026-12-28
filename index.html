@@ -4772,7 +4772,7 @@ function insFalta(p) {
   if (ct) return [camTipo(ct) === 'txt' ? 'victoria' : camTipo(ct) === 'tapa' ? 'daniela' : p.editor ? 'editor:' + p.editor : co, 'falta corregir ' + (CAM_QUE[camTipo(ct)] || 'lo que pidieron')];
   switch (p.estado || 'idea') {
     case 'idea': case 'crear': return [soloPedro(p.cliente_id) ? 'pedro' : 'victoria', 'falta el guion'];
-    case 'produccion': return DISENO.includes(p.tipo) ? ['daniela', p.cambios_abiertos === '1' ? 'te pidieron cambios' : 'falta el diseño'] : p.tipo === 'video_cliente' ? (esUrl(p.archivo_url) ? ['pedro', 'falta que la apruebes'] : ['paula', 'falta que lo mande el cliente']) : [co, 'todavía no se grabó: apurá a ' + grabaQuien(p)];
+    case 'produccion': return DISENO.includes(p.tipo) ? ['daniela', p.cambios_abiertos === '1' ? 'te pidieron cambios' : 'falta el diseño'] : p.tipo === 'video_cliente' ? (esUrl(p.archivo_url) ? ['pedro', 'falta que lo apruebe Pedro'] : ['paula', 'falta que lo mande el cliente']) : [co, 'todavía no se grabó: apurá a ' + grabaQuien(p)];
     case 'edicion': return [p.editor ? 'editor:' + p.editor : co, p.editor ? (p.cambios_abiertos === '1' ? 'te pidieron cambios' : 'falta la edición') : 'falta elegir quién lo edita'];
     case 'revision_paula': return ['paula', 'falta que lo revises'];
     case 'revision_pedro': return ['pedro', okFinal(p) ? 'falta que Pedro mande el plan al cliente' : 'falta que lo apruebe Pedro'];
