@@ -196,6 +196,7 @@ textarea.in{min-height:90px;resize:vertical;line-height:1.4}
 .gb{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}.gbf{display:flex;flex-direction:column;gap:10px}.gbp{position:sticky;top:0;max-height:calc(100vh - 210px);overflow:auto;border-radius:18px}.gbp .paper{padding:22px 20px;margin:0}.gbc{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}.gbc textarea{resize:vertical;min-height:40px}
 .gbs{border:1px solid var(--line);border-radius:16px;padding:10px 12px}.gbe{border:1px solid var(--line);border-radius:14px;padding:10px;margin:8px 0;background:rgba(255,255,255,.03)}.gbe .gbh{display:flex;gap:6px;align-items:center;margin-bottom:6px}.gbe .gbh b{font:700 13px var(--display);color:var(--accent);min-width:22px}.gbe .gbh input{flex:1}.gbi{display:grid;grid-template-columns:150px 120px minmax(0,1fr) auto;gap:6px;margin:5px 0;align-items:start}.gbi textarea{min-height:38px;resize:vertical}.gbi.sinq{grid-template-columns:150px minmax(0,1fr) auto}
 @media (max-width:960px){.gb{grid-template-columns:1fr}.gbp{position:static;max-height:none}.gbc{grid-template-columns:1fr}.gbi,.gbi.sinq{grid-template-columns:1fr 1fr}.gbi textarea{grid-column:1/-1}}
+.vvd{aspect-ratio:9/16;height:min(66vh,calc((100vw - 80px)*16/9));max-width:100%;margin:0 auto;border-radius:18px;overflow:hidden;background:#000}.vvd iframe{display:block;width:100%;height:100%;border:0}
 .md h2{margin-bottom:14px;display:flex;align-items:center;gap:10px}
 .md h2 .x{margin-left:auto;background:var(--panel);border:0;width:34px;height:34px;border-radius:50%;font-size:18px;color:var(--mute)}
 .md .ft{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap;align-items:center}
@@ -1990,10 +1991,31 @@ function mandarMetricool(ids) {
     enviar({ action: 'upsert_many', col: 'piezas', rows }); cerrar(ov); toast(plural(rows.length, 'pieza') + ' en cola para Metricool ✓'); render();
   };
 }
+// VIDEOS ADENTRO DE LA APP (Pedro, 29/12/2026): todo link a un video del panel se reproduce acá, con el reproductor de Drive, en vez de abrir otra pestaña. Vale para todos los roles.
+// Sin copias: el archivo sigue en Drive y se ve en su calidad. Imágenes, carpetas y documentos siguen como estaban. El permiso de ver lo pone solo el servidor (abrirVideos, v52).
+const VID_PZ = ['reel', 'youtube', 'video_ia', 'video_cliente'], NO_VID = /\.(png|jpe?g|webp|gif|heic|svg|pdf|docx?|xlsx?|pptx?|txt|zip|rar|mp3|wav|m4a|aac|ai|psd|srt)$/i;
+function videoDeLink(url) {
+  if (!/^https?:\/\/drive\.google\.com\//.test(url || '') || /\/folders\//.test(url) || !S.data) return null;
+  const id = driveId(url); if (!id) return null;
+  const tiene = u => String(u || '').includes(id), dueno = pid => (S.data.piezas || []).find(p => p.id === pid) || (S.data.historias || []).find(x => x.id === pid), esV = p => !!p && (VID_PZ.includes(p.tipo) || p.tipo === 'grabada');
+  const a = (S.data.archivos || []).find(x => x.file_id === id || tiene(x.url));
+  if (a) { const p = dueno(a.pieza_id); if (!esVideo(a) && (NO_VID.test(a.nombre || '') || ['portada', 'diseno', 'parcial', 'guion'].includes(a.tipo) || !esV(p))) return null; return { id, t: (p && p.titulo) || a.nombre || 'Video', n: [TIPO_ARCHIVO[a.tipo] || '', esVideo(a) ? a.nombre : ''].filter(Boolean).join(' · ') }; }
+  const p = [...(S.data.piezas || []), ...(S.data.historias || [])].find(x => tiene(x.archivo_url)); return esV(p) ? { id, t: p.titulo || 'Video', n: '' } : null;
+}
+function verVideo(v) {
+  const ov = modal(`<h2>${h(v.t)}<button class="x" data-x aria-label="Cerrar">×</button></h2>${v.n ? `<p class="mute" style="margin:-8px 0 12px;font-size:13px;overflow-wrap:anywhere">${h(v.n)}</p>` : ''}
+    <div class="vvd"><iframe src="https://drive.google.com/file/d/${h(v.id)}/preview" allow="autoplay; fullscreen" allowfullscreen title="${h(v.t)}"></iframe></div>
+    <div class="ft"><div class="l"><a class="btn sm" data-afuera href="https://drive.google.com/uc?export=download&id=${h(v.id)}" target="_blank" rel="noopener">Descargar</a><a class="btn sm" data-afuera href="https://drive.google.com/file/d/${h(v.id)}/view" target="_blank" rel="noopener">Abrir en Drive ↗</a></div><button class="btn ghost" data-x>Cerrar</button></div>`, { sm: 1 });
+  $$('[data-x]', ov).forEach(b => b.onclick = () => cerrar(ov));
+}
+document.addEventListener('click', e => { // clic común en un link: con Ctrl, rueda o clic derecho se sigue abriendo aparte
+  if (e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return; const a = e.target && e.target.closest && e.target.closest('a[href]'); if (!a || a.dataset.afuera !== undefined) return;
+  const v = videoDeLink(a.href); if (!v) return; e.preventDefault(); e.stopPropagation(); verVideo(v);
+}, true);
 // Revisión de a una (Pedro y Paula)
 function previewArchivo(url) {
   const m = String(url || '').match(/[-\w]{25,}/);
-  if (m && /drive\.google/.test(url)) return `<iframe src="https://drive.google.com/file/d/${m[0]}/preview" allow="autoplay" style="width:100%;height:420px;border:0;border-radius:14px;background:#000"></iframe>`;
+  if (m && /drive\.google/.test(url)) return `<iframe src="https://drive.google.com/file/d/${m[0]}/preview" allow="autoplay; fullscreen" allowfullscreen style="width:100%;height:420px;border:0;border-radius:14px;background:#000"></iframe>`;
   return esUrl(url) ? `<a class="btn" href="${h(url)}" target="_blank" rel="noopener">Abrir archivo ↗</a>` : '<div class="banner">Esta pieza todavía no tiene archivo cargado.</div>';
 }
 // Lo que hay que mirar: todas las placas (solo la última versión de cada una) o el video, con su tapa si ya está
