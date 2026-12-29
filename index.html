@@ -1993,14 +1993,18 @@ function mandarMetricool(ids) {
 }
 // VIDEOS ADENTRO DE LA APP (Pedro, 29/12/2026): todo link a un video del panel se reproduce acá, con el reproductor de Drive, en vez de abrir otra pestaña. Vale para todos los roles.
 // Sin copias: el archivo sigue en Drive y se ve en su calidad. Imágenes, carpetas y documentos siguen como estaban. El permiso de ver lo pone solo el servidor (abrirVideos, v52).
-const VID_PZ = ['reel', 'youtube', 'video_ia', 'video_cliente'], NO_VID = /\.(png|jpe?g|webp|gif|heic|svg|pdf|docx?|xlsx?|pptx?|txt|zip|rar|mp3|wav|m4a|aac|ai|psd|srt)$/i;
+const NO_VID = /\.(png|jpe?g|webp|gif|heic|svg|pdf|docx?|xlsx?|pptx?|txt|zip|rar|mp3|wav|m4a|aac|ai|psd|srt)$/i;
 function videoDeLink(url) {
   if (!/^https?:\/\/drive\.google\.com\//.test(url || '') || /\/folders\//.test(url) || !S.data) return null;
   const id = driveId(url); if (!id) return null;
-  const tiene = u => String(u || '').includes(id), dueno = pid => (S.data.piezas || []).find(p => p.id === pid) || (S.data.historias || []).find(x => x.id === pid), esV = p => !!p && (VID_PZ.includes(p.tipo) || p.tipo === 'grabada');
+  const pzs = [...(S.data.piezas || []), ...(S.data.historias || [])], tiene = u => String(u || '').includes(id), otro = n => NO_VID.test(String(n || '').trim());
   const a = (S.data.archivos || []).find(x => x.file_id === id || tiene(x.url));
-  if (a) { const p = dueno(a.pieza_id); if (!esVideo(a) && (NO_VID.test(a.nombre || '') || ['portada', 'diseno', 'parcial', 'guion'].includes(a.tipo) || !esV(p))) return null; return { id, t: (p && p.titulo) || a.nombre || 'Video', n: [TIPO_ARCHIVO[a.tipo] || '', esVideo(a) ? a.nombre : ''].filter(Boolean).join(' · ') }; }
-  const p = [...(S.data.piezas || []), ...(S.data.historias || [])].find(x => tiene(x.archivo_url)); return esV(p) ? { id, t: p.titulo || 'Video', n: '' } : null;
+  if (a) { const p = pzs.find(x => x.id === a.pieza_id); if (!esVideo(a) && (otro(a.nombre) || ['portada', 'diseno', 'parcial', 'guion'].includes(a.tipo) || (p && DISENO.includes(p.tipo)))) return null; return { id, t: (p && p.titulo) || a.nombre || 'Video', n: [TIPO_ARCHIVO[a.tipo] || '', esVideo(a) ? a.nombre : ''].filter(Boolean).join(' · ') }; }
+  const p = pzs.find(x => tiene(x.archivo_url)) || pzs.find(x => tiene(x.copy) || tiene(x.guion)); if (!p) return null;
+  if (tiene(p.archivo_url)) return DISENO.includes(p.tipo) ? null : { id, t: p.titulo || 'Video', n: '' }; // historias: aunque digan «diseño», muchas son video. El reproductor de Drive también muestra imágenes
+  // link suelto adentro del guion: manda el nombre que tenga al lado (los de Trello lo traen)
+  const tx = String(p.guion || '') + '\n' + String(p.copy || ''), k = tx.indexOf(id), an = tx.slice(Math.max(0, k - 160), k).split('\n').pop(); if (/PDF|\.(png|jpe?g|webp|pdf|docx?|xlsx?)\b[^\n]{0,60}$/i.test(an)) return null; if (DISENO.includes(p.tipo) && !/video/i.test(an)) return null;
+  return { id, t: p.titulo || 'Video', n: '' };
 }
 function verVideo(v) {
   const ov = modal(`<h2>${h(v.t)}<button class="x" data-x aria-label="Cerrar">×</button></h2>${v.n ? `<p class="mute" style="margin:-8px 0 12px;font-size:13px;overflow-wrap:anywhere">${h(v.n)}</p>` : ''}
@@ -2015,6 +2019,7 @@ document.addEventListener('click', e => { // clic común en un link: con Ctrl, r
 // Revisión de a una (Pedro y Paula)
 function previewArchivo(url) {
   const m = String(url || '').match(/[-\w]{25,}/);
+  if (m && /drive\.google.*\/folders\//.test(url)) return `<iframe src="https://drive.google.com/embeddedfolderview?id=${m[0]}#grid" title="Archivos de la carpeta" style="width:100%;height:420px;border:0;border-radius:14px;background:#fff"></iframe>`;
   if (m && /drive\.google/.test(url)) return `<iframe src="https://drive.google.com/file/d/${m[0]}/preview" allow="autoplay; fullscreen" allowfullscreen style="width:100%;height:420px;border:0;border-radius:14px;background:#000"></iframe>`;
   return esUrl(url) ? `<a class="btn" href="${h(url)}" target="_blank" rel="noopener">Abrir archivo ↗</a>` : '<div class="banner">Esta pieza todavía no tiene archivo cargado.</div>';
 }
