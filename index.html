@@ -1167,7 +1167,7 @@ async function entrar(ses) {
   if (es('pedro', 'paula')) fetch('https://dolarapi.com/v1/dolares/oficial').then(r => r.json()).then(j => { S.fx = j.venta; }).catch(() => {});
   if (!ses.data) { const ch = await cargarTodo(true); if (!listo) { route(); flush(); } else if (ch && !cola.length && !$('.ov')) render(); }
   try { iniciarRelay(); } catch (e) { console.warn(e); }
-  setTimeout(() => { try { insVentana(); avisoInstructivo(); } catch (e) { console.warn(e); } fechasSolas().catch(e => console.warn(e)); }, 1800);
+  setTimeout(() => { try { insVentana(); } catch (e) { console.warn(e); } fechasSolas().catch(e => console.warn(e)); }, 1800);
   try { usoSesion(); } catch (e) {}
   try { vigilarVersion(); } catch (e) {}
   ultimoFull = Date.now();
@@ -1314,25 +1314,7 @@ function abrirInstructivo() {
   // El visor de Drive a veces no lo muestra (depende del navegador y de las cuentas abiertas): la descarga directa no pasa por el visor
   hoja('Tu instructivo (PDF)', [{ label: 'Verlo en pantalla', pri: true, fn: () => ir(u) }, { label: 'Descargarlo (si no se ve en pantalla)', fn: () => ir(linkDrivePublico(u)) }]);
 }
-function avisoInstructivo() {
-  const u = instrUrl(); if (!u || $('.ov')) return;
-  let visto = '', tarde = ''; try { visto = localStorage.getItem('pp_instr') || ''; tarde = localStorage.getItem('pp_instr_tarde') || ''; } catch (e) {}
-  if (visto === u || tarde === hoy() + '|' + u) return;
-  // Si ya había visto uno anterior, es una actualización: se dice qué cambió (config instructivo_novedades_<rol>)
-  // Solo se presenta como actualización si hay un texto de novedades para esa persona; si no, como primera vez
-  const nov = cfg('instructivo_novedades_' + (S.rol === 'editor' ? 'editor_' + S.cliente_id : S.rol === 'asistente' ? 'asistente_' + S.cliente_id : S.rol), ''); const nuevo = !!visto && !!nov;
-  const ov = modal(`<div class="instr-ic"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/><path d="M9 8h7M9 11h5"/></svg></div>
-    <h2 style="margin-top:0">${nuevo ? 'Se actualizó tu instructivo' : 'Tu instructivo de la app'}<button class="x" data-x>×</button></h2>
-    ${nuevo ? `<p style="margin:0 0 10px;font-size:15px;line-height:1.55">${h((S.nombre || '').split(' ')[0] || 'Hola')}, sumamos a la guía lo que cambió en la app.${nov ? '' : ' Las capturas y los pasos ya están al día.'}</p>${nov ? `<div class="banner info" style="margin:0 0 10px;font-size:14px;line-height:1.5"><b>Lo nuevo:</b> ${h(nov)}</div>` : ''}`
-    : `<p style="margin:0 0 10px;font-size:15px;line-height:1.55">${h((S.nombre || '').split(' ')[0] || 'Hola')}, armamos una guía con capturas de cada pantalla: qué hace cada botón, en qué orden se trabaja y por qué cada cosa está donde está.</p>`}
-    <p class="mute" style="margin:0 0 6px;font-size:13.5px;line-height:1.5">No hace falta leerla de una: tenela a mano para cuando surja una duda. La volvés a abrir cuando quieras tocando tu nombre, arriba a la derecha.</p>
-    <div class="ft"><button class="btn ghost" data-tarde>Ahora no</button><button class="btn pri" data-abrir>Abrir el instructivo (PDF)</button></div>`, { sm: true });
-  const fin = () => cerrar(ov);
-  ov.querySelector('[data-x]').onclick = () => { marcarTarde(u); fin(); };
-  ov.querySelector('[data-tarde]').onclick = () => { marcarTarde(u); fin(); toast('Lo tenés siempre en tu nombre, arriba a la derecha'); };
-  ov.querySelector('[data-abrir]').onclick = () => { fin(); abrirInstructivo(); };
-}
-function marcarTarde(u) { try { localStorage.setItem('pp_instr_tarde', hoy() + '|' + u); } catch (e) {} }
+// El instructivo se abre solo cuando la persona lo busca (menú o su nombre): sin cartel al entrar ni al actualizarse (pedido de Pedro, 30/12)
 // Menú de la cuenta (tocar tu nombre): instructivo y cerrar sesión. Antes un toque cerraba la sesión sin preguntar.
 function menuCuenta() {
   const it = [];
