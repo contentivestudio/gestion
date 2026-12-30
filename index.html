@@ -282,6 +282,7 @@ textarea.in{min-height:90px;resize:vertical;line-height:1.4}
 .master-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:12px;z-index:60;background:#FFC705;color:#141414;border-radius:99px;padding:7px 8px 7px 16px;font-size:13px;font-weight:600;display:flex;gap:10px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.45)}
 .master-bar button{background:#141414;color:#FFC705;border:0;border-radius:99px;padding:5px 12px;font-weight:600;font-size:12.5px}
 /* toast */
+#subBox{position:fixed;right:22px;bottom:22px;z-index:88;width:min(330px,calc(100vw - 28px));background:rgba(20,22,30,.96);border:1px solid var(--line);border-radius:20px;box-shadow:0 20px 50px rgba(0,0,0,.5);overflow:hidden}#subBox.mal{border-color:rgba(255,122,122,.55)}#subBox .sb-h{display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:center;width:100%;padding:13px 16px;background:none;border:0;color:var(--ink);font:inherit;text-align:left;cursor:pointer}#subBox .sb-h b{font-size:14.5px;grid-column:2}#subBox .sb-h span{font-size:13px;color:var(--mute);grid-column:2}#subBox .sb-g{grid-row:1/3;width:22px;height:22px;border-radius:50%;border:3px solid rgba(255,255,255,.18);border-top-color:#FFC705;animation:sbg 1s linear infinite}@keyframes sbg{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){#subBox .sb-g{animation:none}}#subBox .sb-l{max-height:38vh;overflow:auto;padding:0 10px 10px;display:flex;flex-direction:column;gap:6px}#subBox .sb-f{background:var(--panel);border-radius:14px;padding:10px 12px}#subBox .sb-f b{display:block;font-size:13.5px}#subBox .sb-f small{color:var(--mute);font-size:12.5px;overflow-wrap:anywhere}#subBox .sb-f span{display:flex;gap:8px;margin-top:8px}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);z-index:90;background:rgba(20,22,30,.95);border:1px solid var(--line);border-radius:99px;padding:10px 18px;font-weight:600;font-size:14px;opacity:0;pointer-events:none;transition:all .25s;box-shadow:0 20px 50px rgba(0,0,0,.5);display:flex;gap:8px;align-items:center;max-width:90vw}
 #toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
 #toast.on #toastBtn{pointer-events:auto}
@@ -407,6 +408,8 @@ details.tk p{white-space:pre-line;margin:8px 0 0}
   .mob-only{display:inline-flex}
   .pc-only{display:none!important}
   #toast{bottom:calc(92px + env(safe-area-inset-bottom))}
+  #subBox{right:14px;bottom:calc(92px + env(safe-area-inset-bottom))}
+  #subBox:not(.ab)~#toast,body:has(#subBox:not(.ab)) #toast{bottom:calc(166px + env(safe-area-inset-bottom))}
   .nav a.xm{display:none}
   .side .nav a.mas{display:flex}
   .side{overflow-x:hidden}
@@ -874,7 +877,8 @@ window.addEventListener('unhandledrejection', ev => { try { const r = ev.reason;
 // Lento = la persona esperó más de 6 s. Lo que la app hace sola (buscar novedades, refrescar la copia que ya está en pantalla, guardar en cola) se anota aparte como "fondo".
 // A una subida se le suma lo que tarda en viajar el archivo (1,5 s por MB), que depende de la conexión y tiene su barra de avance.
 let esperaMes = false;
-function usoFondo(p) { const a = (p && p.action) || ''; if (a === 'ver' || a === 'material_drive') return true; if (a === 'all') return !!S._raw && !esperaMes; return ['upsert', 'upsert_many', 'delete', 'notif_leidas'].includes(a); }
+function usoFondo(p) { const a = (p && p.action) || ''; if (a === 'ver' || a === 'material_drive') return true; if (['archivo', 'subida_inicio', 'subida_parte'].includes(a) && SUB.xs.some(x => x.est === 'sube')) return true; // sube sola: nadie la espera
+  if (a === 'all') return !!S._raw && !esperaMes; return ['upsert', 'upsert_many', 'delete', 'notif_leidas'].includes(a); }
 ['get', 'post'].forEach(k => { const f = api[k]; api[k] = async function (p) { const t = Date.now(); let fondo = false, mb = 0; try { fondo = usoFondo(p); mb = p && p.base64 ? p.base64.length * .75 / 1e6 : 0; } catch (e) {} try { return await f.call(api, p); } finally { const ms = Date.now() - t; if (ms > 6000 + mb * 1500) try { uso('lento', (fondo ? 'fondo · ' : '') + String((p && p.action) || '') + (p && p.col ? ' ' + p.col : '') + (mb ? ' ' + mb.toFixed(1) + ' MB' : ''), ms); } catch (e) {} } }; });
 setInterval(() => { try { usoFlush(); } catch (e) {} }, 45000);
 // "Contanos qué cambiarías": le llega directo a Pedro
@@ -1129,7 +1133,7 @@ function iniciarRelay() {
   });
   if (window.opener) try { window.opener.postMessage({ k: 'listo' }, 'https://trello.com'); } catch (e) {}
 }
-function salir() { try { usoVistaCambio(true); uso('salir', ''); usoFlush(true); } catch (e) {} USO.off = true; try { localStorage.removeItem('pp_uso'); } catch (e) {} USO.q = []; const t = S.token; localStorage.removeItem('pp_tok'); try { localStorage.removeItem(cacheKey()); } catch (e) {} if (t) fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'logout', token: t }) }).catch(() => {}); location.hash = ''; setTimeout(() => location.reload(), 200); }
+function salir() { if (subPend().length) return toast('Esperá un momento: hay archivos subiendo', 'warn'); try { usoVistaCambio(true); uso('salir', ''); usoFlush(true); } catch (e) {} USO.off = true; try { localStorage.removeItem('pp_uso'); } catch (e) {} USO.q = []; const t = S.token; localStorage.removeItem('pp_tok'); try { localStorage.removeItem(cacheKey()); } catch (e) {} if (t) fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'logout', token: t }) }).catch(() => {}); location.hash = ''; setTimeout(() => location.reload(), 200); }
 
 // ─── navegación por rol ───────────────────────────────────────────────────
 const ICON = {
@@ -1276,7 +1280,7 @@ async function chequearVersion() {
   const f = await firmaApp(); if (!f || f === verApp) return;
   const b = document.createElement('div'); b.id = 'nuevaVer'; b.className = 'banner info';
   b.innerHTML = '<span>Hay una versión nueva de la app.</span><button class="btn xs pri">Actualizar</button>';
-  b.querySelector('button').onclick = () => { if (cola.length) flush(); setTimeout(() => location.reload(), cola.length ? 1500 : 0); };
+  b.querySelector('button').onclick = () => { if (subPend().length) return toast('Esperá a que terminen de subir los archivos', 'warn'); if (cola.length) flush(); setTimeout(() => location.reload(), cola.length ? 1500 : 0); };
   document.body.appendChild(b);
 }
 function render() {
@@ -1932,17 +1936,18 @@ function verHistoriaDis(id, cola) {
   $$('[data-x]', ov).forEach(b => b.onclick = () => cerrar(ov)); ov._re = () => { cerrar(ov); render(); verHistoriaDis(id, cola); };
   const sig = ov.querySelector('[data-sig]'); if (sig) sig.onclick = () => { cerrar(ov); verHistoriaDis(cola[0], cola.slice(1)); };
   const st = ov.querySelector('[data-st]');
-  ov.querySelector('[data-hf]').onchange = async e => {
-    const fs = [...e.target.files].sort((a, b) => a.name.localeCompare(b.name, 'es', { numeric: true })); if (!fs.length) return;
-    try {
-      for (let i = 0; i < fs.length; i++) {
-        st.textContent = `Subiendo ${fs.length > 1 ? (i + 1) + ' de ' + fs.length + ' · ' : ''}${fs[i].name}… no cierres esta ventana.`;
-        const j = await subirAPieza(id, fs[i], 'diseno', '', pr => { st.textContent = `Subiendo ${fs.length > 1 ? (i + 1) + ' de ' + fs.length + ' · ' : ''}${Math.round(pr * 100)}%`; });
-        if (j && j.archivo) { S.data.archivos.push(j.archivo); if (!x.archivo_url) x.archivo_url = j.archivo.url; }
-        if (j && j.estado) x.estado = j.estado;
+  ov._sub = { id, re: ov._re, st }; if (subPend(id).length) subPinta();
+  ov.querySelector('[data-hf]').onchange = e => {
+    const fs = [...e.target.files].sort((a, b) => a.name.localeCompare(b.name, 'es', { numeric: true })); if (!fs.length) return; e.target.value = ''; let n = 0;
+    subir2(id, x.titulo || 'Historia', async s2 => {
+      for (; n < fs.length; n++) {
+        s2.textContent = `Subiendo ${fs.length > 1 ? (n + 1) + ' de ' + fs.length + ' · ' : ''}${fs[n].name}…`;
+        const j = await subirAPieza(id, fs[n], 'diseno', ''); const y = S.data.historias.find(z => z.id === id) || x;
+        if (j && j.archivo) { if (!S.data.archivos.some(a => a.id === j.archivo.id)) S.data.archivos.push(j.archivo); if (!y.archivo_url) y.archivo_url = j.archivo.url; }
+        if (j && j.estado) y.estado = j.estado;
       }
-      toast(fs.length > 1 ? fs.length + ' diseños subidos ✓' : 'Diseño subido ✓'); cerrar(ov); render(); verHistoriaDis(id, cola);
-    } catch (er) { st.textContent = 'No se pudo subir: ' + er.message + '. Probá de nuevo.'; }
+      return (x.titulo || 'Historia') + ': ' + (fs.length > 1 ? fs.length + ' diseños subidos ✓' : 'diseño subido ✓');
+    });
   };
   return ov;
 }
@@ -2412,6 +2417,40 @@ async function abrirCarpetaVideo(id) {
   try { const j = await api.post({ action: 'carpeta_video', pieza_id: id }); if (!j.ok || !j.url) throw new Error(j.error || 'No se pudo abrir'); p.carpeta = j.url; if (w) { w.opener = null; w.location.href = j.url; } else location.href = j.url; }
   catch (e) { if (w) w.close(); toast(e.message || 'No se pudo abrir la carpeta', 'err'); }
 }
+// ─── Subidas en segundo plano (29/12/2026) ───
+// Antes había que mirar la ventana hasta que terminara (10 a 25 s por imagen). Ahora se elige el archivo y se sigue con otra cosa.
+// Hasta 3 a la vez; las de una misma pieza van en orden. Si una falla queda a la vista con «Reintentar» y sigue desde el archivo que faltaba.
+const SUB = { xs: [], n: 0 };
+function subPend(id) { return SUB.xs.filter(x => (!id || x.id === id) && x.est !== 'mal'); }
+function subir2(id, titulo, fn) {
+  const t = { k: ++SUB.n, id, titulo: titulo || 'Archivo', fn, est: 'cola', txt: 'En espera…' };
+  t.st = { set textContent(v) { t.txt = v; subPinta(); }, get textContent() { return t.txt; } };
+  SUB.xs.push(t); subSigue(); subPinta(); return t;
+}
+function subSigue() {
+  for (const t of SUB.xs) {
+    if (SUB.xs.filter(x => x.est === 'sube').length >= 3) return;
+    if (t.est === 'cola' && !SUB.xs.some(x => x.est === 'sube' && x.id === t.id)) subCorre(t);
+  }
+}
+async function subCorre(t) {
+  t.est = 'sube'; t.txt = 'Subiendo…';
+  try { const m = await t.fn(t.st); SUB.xs = SUB.xs.filter(x => x !== t); if (m) toast(m); }
+  catch (e) { t.est = 'mal'; t.txt = String((e && e.message) || e || 'No se pudo subir'); toast('No se pudo subir «' + t.titulo + '»: ' + t.txt, 'err'); }
+  subSigue(); subPinta();
+  const ov = $$('.ov').pop(); // si todavía está mirando esa misma pieza y no escribió nada, se actualiza; si está en otra cosa, no se la toca
+  if (ov) { if (ov._sub && ov._sub.id === t.id && t.est !== 'mal' && !subPend(t.id).length && !$$('input,textarea', ov).some(e => !['file', 'checkbox', 'radio', 'hidden'].includes(e.type) && e.value !== e.defaultValue)) ov._sub.re(); }
+  else if (!escribiendo()) try { render(); } catch (e) {}
+}
+function subPinta() {
+  let b = $('#subBox'); if (!SUB.xs.length) { if (b) b.remove(); return; }
+  if (!b) { b = document.createElement('div'); b.id = 'subBox'; b.setAttribute('role', 'status'); document.body.appendChild(b); b.onclick = e => { const x = e.target.closest('[data-re],[data-no]'); if (!x) { if (e.target.closest('.sb-h')) { b.classList.toggle('ab'); subPinta(); } return; } const t = SUB.xs.find(y => String(y.k) === (x.dataset.re || x.dataset.no)); if (!t) return; if (x.dataset.re) { t.est = 'cola'; t.txt = 'En espera…'; subSigue(); } else SUB.xs = SUB.xs.filter(y => y !== t); subPinta(); }; }
+  const van = subPend().length, mal = SUB.xs.length - van;
+  b.classList.toggle('mal', !!mal); if (mal) b.classList.add('ab');
+  b.innerHTML = `<button class="sb-h" type="button" aria-expanded="${b.classList.contains('ab')}">${van ? '<i class="sb-g"></i>' : ''}<b>${van ? 'Subiendo ' + plural(van, 'entrega') : 'No se pudo subir'}</b><span>${van ? 'Podés seguir trabajando' : plural(mal, 'entrega')}</span></button>${b.classList.contains('ab') ? `<div class="sb-l">${SUB.xs.map(t => `<div class="sb-f ${t.est}"><b>${h(t.titulo)}</b><small>${h(t.txt)}</small>${t.est === 'mal' ? `<span><button class="btn xs pri" type="button" data-re="${t.k}">Reintentar</button><button class="btn xs" type="button" data-no="${t.k}">Descartar</button></span>` : ''}</div>`).join('')}</div>` : ''}`;
+  const ov = $$('.ov').pop(); if (ov && ov._sub) { const t = SUB.xs.find(x => x.id === ov._sub.id); if (t && ov._sub.st) ov._sub.st.textContent = t.est === 'mal' ? 'No se pudo subir: ' + t.txt : t.txt + ' Podés seguir con otra cosa.'; }
+}
+window.addEventListener('beforeunload', e => { if (subPend().length) { e.preventDefault(); e.returnValue = ''; } });
 // Subida de archivos: hasta 20 MB de una; más pesado, en partes directo al Drive del estudio
 const PARTE = 8 * 1024 * 1024;
 async function subirAPieza(piezaId, file, tipo, nota, onProg, migra) {
@@ -2440,7 +2479,7 @@ function subirEdicion(id) {
   const p = S.data.piezas.find(x => x.id === id); if (!p) return;
   const tipo = S.rol === 'daniela' ? 'diseno' : S.rol === 'editor' ? 'editado' : 'final';
   const ov = modal(`<h2>${S.rol === 'daniela' ? 'Subir diseño' : 'Subir edición'} · ${h(p.titulo)}<button class="x" data-x>×</button></h2>
-    <label class="drop"><input type="file" style="display:none" data-f ${S.rol === 'editor' ? 'accept="video/*"' : S.rol === 'daniela' ? 'multiple' : ''}><b>${S.rol === 'daniela' ? 'Tocá para elegir los archivos' : 'Tocá para elegir el archivo'}</b><br><small class="mute">${S.rol === 'daniela' ? 'Si son varias placas, elegilas todas juntas: se ordenan por nombre (1, 2, 3…). Van a la carpeta de esta pieza, en su mes.' : 'Va a la carpeta de este video, en su mes. Puede pesar lo que sea.'}</small></label>
+    <label class="drop"><input type="file" style="display:none" data-f ${S.rol === 'editor' ? 'accept="video/*"' : S.rol === 'daniela' ? 'multiple' : ''}><b>${S.rol === 'daniela' ? 'Tocá para elegir los archivos' : 'Tocá para elegir el archivo'}</b><br><small class="mute">${S.rol === 'daniela' ? 'Si son varias placas, elegilas todas juntas: se ordenan por nombre (1, 2, 3…). Van a la carpeta de esta pieza, en su mes.' : 'Va a la carpeta de este video, en su mes. Puede pesar lo que sea y sube solo mientras seguís.'}</small></label>
     <div class="prog2" style="display:none"><i></i></div><p class="mute" data-st style="margin:8px 0 0;font-size:13px"></p>
     <div data-lista>${misSubidas(id)}</div>
     <details class="dt"><summary>Prefiero pegar un link de Drive</summary>${F('Link', I('url', '', 'url', 'placeholder="https://drive.google.com/…"'))}<button class="btn sm" data-lk>Guardar link</button></details>
@@ -2449,11 +2488,14 @@ function subirEdicion(id) {
   $$('[data-x]', ov).forEach(b => b.onclick = () => cerrar(ov));
   ov._re = () => { ov.querySelector('[data-lista]').innerHTML = misSubidas(id); render(); };
   const st = ov.querySelector('[data-st]'), bar = ov.querySelector('.prog2'), barI = bar.querySelector('i');
-  ov.querySelector('[data-f]').onchange = async e => {
-    const fs = [...e.target.files].sort((a, b) => a.name.localeCompare(b.name, 'es', { numeric: true })); if (!fs.length) return; bar.style.display = '';
-    try { let j = null; for (let i = 0; i < fs.length; i++) { const pre = fs.length > 1 ? (i + 1) + ' de ' + fs.length + ' · ' : ''; st.textContent = 'Subiendo ' + pre + fs[i].name + '… no cierres esta ventana.'; j = await subirAPieza(id, fs[i], tipo, i ? '' : fv(ov, 'nota'), x => { barI.style.width = Math.round(x * 100) + '%'; st.textContent = 'Subiendo ' + pre + Math.round(x * 100) + '%'; }); tomarResultado(id, j); }
-      cerrar(ov); toast((fs.length > 1 ? fs.length + ' archivos subidos ✓ ' : 'Subido ✓ ') + (S.rol === 'editor' ? quienRevisa(j) + ' ya tiene el aviso.' : S.rol === 'daniela' && j && j.estado ? 'Ya le llegó a ' + (j.estado === 'revision_paula' ? 'Paula' : 'Pedro') + ' para revisar.' : '')); render(); }
-    catch (er) { st.textContent = 'No se pudo subir: ' + er.message + '. Probá de nuevo o pegá un link.'; }
+  ov._sub = { id, re: () => { cerrar(ov); render(); }, st }; if (subPend(id).length) subPinta();
+  ov.querySelector('[data-f]').onchange = e => {
+    const fs = [...e.target.files].sort((a, b) => a.name.localeCompare(b.name, 'es', { numeric: true })); if (!fs.length) return; e.target.value = '';
+    const nota = fv(ov, 'nota'); let n = 0, j = null; st.textContent = 'Subiendo… Podés cerrar esta ventana y seguir con otra cosa. No cierres la app hasta que termine.';
+    subir2(id, p.titulo, async s2 => {
+      for (; n < fs.length; n++) { const pre = fs.length > 1 ? (n + 1) + ' de ' + fs.length + ' · ' : ''; s2.textContent = 'Subiendo ' + pre + fs[n].name + '…'; j = await subirAPieza(id, fs[n], tipo, n ? '' : nota, x => { if (x > .2 || fs[n].size > 2e7) { s2.textContent = 'Subiendo ' + pre + Math.round(x * 100) + '%'; if (ov.isConnected) { bar.style.display = ''; barI.style.width = Math.round(x * 100) + '%'; } } }); tomarResultado(id, j); }
+      return p.titulo + ': ' + (fs.length > 1 ? fs.length + ' archivos subidos ✓ ' : 'subido ✓ ') + (S.rol === 'editor' ? quienRevisa(j) + ' ya tiene el aviso.' : S.rol === 'daniela' && j && j.estado ? 'Ya le llegó a ' + (j.estado === 'revision_paula' ? 'Paula' : 'Pedro') + ' para revisar.' : '');
+    });
   };
   ov.querySelector('[data-lk]').onclick = async ev => {
     const btn = ev.currentTarget; if (btn.disabled) return;
@@ -2462,8 +2504,8 @@ function subirEdicion(id) {
     const base = u => String(u || '').split('?')[0].replace(/\/+$/, '');
     if (S.data.archivos.some(a => a.pieza_id === id && a.tipo === tipo && base(a.url) === base(url))) { cerrar(ov); toast('Ese link ya estaba cargado ✓'); return; }
     const nombre = /drive\.google\.com\/file\/d\//.test(url) ? 'Link de Drive' : url.split('?')[0].split('/').filter(Boolean).pop().slice(0, 40);
-    btn.disabled = true; btn.textContent = 'Guardando…';
-    try { const j = await api.post({ action: 'archivo', pieza_id: id, tipo, url, nombre, nota: fv(ov, 'nota') }); tomarResultado(id, j); cerrar(ov); toast('Link guardado ✓' + (S.rol === 'editor' ? ' ' + quienRevisa(j) + ' ya tiene el aviso.' : '')); render(); } catch (er) { btn.disabled = false; btn.textContent = 'Guardar link'; toast(er.message, 'err'); }
+    btn.disabled = true; const nota = fv(ov, 'nota'); cerrar(ov);
+    subir2(id, p.titulo, async s2 => { s2.textContent = 'Guardando el link…'; const j = await api.post({ action: 'archivo', pieza_id: id, tipo, url, nombre, nota }); tomarResultado(id, j); return p.titulo + ': link guardado ✓' + (S.rol === 'editor' ? ' ' + quienRevisa(j) + ' ya tiene el aviso.' : ''); });
   };
 }
 
@@ -3065,13 +3107,13 @@ function editarPieza(id, pre) {
 async function subirArchivoPieza(piezaId, file, ov) {
   if (!file) return;
   const tipo = await new Promise(res => hoja('¿Qué es este archivo?', Object.entries(TIPO_ARCHIVO).map(([k, v]) => ({ label: v, fn: () => res(k) }))));
-  toast('Subiendo… no cierres la ventana', 'warn');
-  try {
-    const j = await subirAPieza(piezaId, file, tipo, '', x => { $('#toastMsg').textContent = 'Subiendo… ' + Math.round(x * 100) + '%'; });
+  const tit = () => (S.data.piezas.find(x => x.id === piezaId) || {}).titulo || 'Archivo'; if (ov) ov._sub = { id: piezaId, re: () => { if (!ov._dirty) { cerrar(ov); editarPieza(piezaId); render(); } }, st: null }; // con cambios sin guardar en la ficha, no se la toca
+  toast('Se está subiendo. Podés seguir trabajando.');
+  subir2(piezaId, tit(), async s2 => {
+    s2.textContent = 'Subiendo ' + file.name + '…'; const j = await subirAPieza(piezaId, file, tipo, '', x => { if (x > .2 && x < 1) s2.textContent = 'Subiendo ' + Math.round(x * 100) + '%'; });
     const prev = (S.data.piezas.find(x => x.id === piezaId) || {}).estado; tomarResultado(piezaId, j);
-    toast(j.estado && j.estado !== prev ? 'Archivo subido · la pieza pasó a ' + ((EST[j.estado] || {}).n || j.estado) + ' ✓' : 'Archivo subido ✓');
-    cerrar(ov); editarPieza(piezaId); render();
-  } catch (e) { toast(e.message, 'err'); }
+    return tit() + ': ' + (j.estado && j.estado !== prev ? 'archivo subido · pasó a ' + ((EST[j.estado] || {}).n || j.estado) + ' ✓' : 'archivo subido ✓');
+  });
 }
 async function registrarArchivo(piezaId, data, ov) {
   try { const j = await api.post(Object.assign({ action: 'archivo', pieza_id: piezaId }, data)); tomarResultado(piezaId, j); toast('Link guardado ✓'); cerrar(ov); editarPieza(piezaId); render(); } catch (e) { toast(e.message, 'err'); }
@@ -3204,9 +3246,12 @@ function editarHistoria0(id, pre) {
     `<div class="fr one">${F('Título / tema', I('titulo', x.titulo, 'text', 'autofocus'))}</div>${x.copy ? `<div class="tbdesc" style="max-height:360px;overflow:auto;margin-bottom:10px">${tbMd(x.copy)}</div>` : ''}${id ? `<div class="hfiles"><b>Archivos</b> <span class="pill mute" data-narch>${S.data.archivos.filter(a => a.pieza_id === id).length}</span><label class="btn xs" style="margin-left:auto">Subir archivo<input type="file" style="display:none" onchange="subirArchivoHistoria('${id}',this)"></label></div><div data-archs>${archMinis(S.data.archivos.filter(a => a.pieza_id === id))}</div>` : ''}<details class="dt" ${x.copy ? '' : 'open'}><summary>${x.copy ? 'Editar el texto' : 'Escribir el texto'}</summary><div class="fr one">${F('Contenido (texto en pantalla, sticker, botón, fotos)', T('copy', x.copy, 10))}</div></details><div class="fr">${F('Sticker / CTA', I('sticker', x.sticker))}${F('Archivo', I('archivo_url', x.archivo_url, 'url'))}</div><div class="fr one">${F('Notas', T('notas', x.notas, 2))}</div>${id ? `<div style="display:flex;gap:6px;margin-bottom:8px"><button class="btn sm ghost danger" onclick="confirmar('¿Borrar historia?',()=>{del('historias','${id}');cerrarTodo();render()})">Borrar</button><button class="btn sm" onclick="marcarHistoria('${id}');cerrarTodo()">Publicada ✓</button></div>` : ''}`);
 }
 async function subirArchivoHistoria(id, inp) {
-  const f = inp.files && inp.files[0]; if (!f) return; const lb = inp.parentElement; lb.firstChild.textContent = 'Subiendo… ';
-  try { const j = await subirAPieza(id, f, 'final', ''); if (j && j.archivo) { S.data.archivos.push(j.archivo); const x = S.data.historias.find(z => z.id === id); if (x) x.archivo_url = j.principal || x.archivo_url || j.archivo.url; } toast('Archivo subido ✓'); cerrarTodo(); editarHistoria(id); }
-  catch (e) { toast('No se pudo subir: ' + e.message, 'err'); lb.firstChild.textContent = 'Subir archivo'; }
+  const f = inp.files && inp.files[0]; if (!f) return; const t0 = (S.data.historias.find(z => z.id === id) || {}).titulo || 'Historia'; toast('Se está subiendo. Podés seguir trabajando.');
+  subir2(id, t0, async s2 => {
+    s2.textContent = 'Subiendo ' + f.name + '…'; const j = await subirAPieza(id, f, 'final', '');
+    if (j && j.archivo) { if (!S.data.archivos.some(a => a.id === j.archivo.id)) S.data.archivos.push(j.archivo); const x = S.data.historias.find(z => z.id === id); if (x) x.archivo_url = j.principal || x.archivo_url || j.archivo.url; }
+    return t0 + ': archivo subido ✓';
+  });
 }
 function marcarHistoria(id) { save('historias', { id, estado: 'publicada', publicado_el: hoy() }, true); toast('Historia publicada ✓'); render(); }
 function loteHistorias() {
@@ -3895,19 +3940,20 @@ async function dzCerrarEnt(r, o) {
   }
   return en;
 }
-async function dzSubirEnt(r, files, slot, st) {
-  const nuevos = [];
-  for (let n = 0; n < files.length; n++) {
+async function dzSubirEnt(r, files, slot, st, av) {
+  av = av || { n: 0, nuevos: [] }; const nuevos = av.nuevos;
+  for (; av.n < files.length; av.n++) {
+    const n = av.n;
     let f = files[n];
     if (slot) f = new File([f], slot.f.replace(/\.[a-z0-9]{2,5}$/i, '') + dzExt(f.name, dzExt(slot.f)), { type: f.type });
     const pre = files.length > 1 ? (n + 1) + ' de ' + files.length + ' · ' : '';
-    st.textContent = `Subiendo ${pre}${f.name}… no cierres esta ventana.`;
-    const j = await subirAPieza(r.id, f, DZ_PARCIAL, '', pr => { st.textContent = `Subiendo ${pre}${f.name} · ${Math.round(pr * 100)}%`; });
+    st.textContent = `Subiendo ${pre}${f.name}…`;
+    const j = await subirAPieza(r.id, f, DZ_PARCIAL, '', pr => { if (pr > .2 && pr < 1) st.textContent = `Subiendo ${pre}${f.name} · ${Math.round(pr * 100)}%`; });
     if (j && j.ok === false) throw new Error(j.error || 'No se pudo subir');
-    if (j && j.archivo) { S.data.archivos.push(j.archivo); nuevos.push(j.archivo); }
+    if (j && j.archivo) { if (!S.data.archivos.some(a => a.id === j.archivo.id)) S.data.archivos.push(j.archivo); nuevos.push(j.archivo); }
   }
   st.textContent = 'Ordenando los archivos…';
-  return dzCerrarEnt(r, { cambio: true, nuevos });
+  return dzCerrarEnt(S.data.piezas.find(x => x.id === r.id) || r, { cambio: true, nuevos });
 }
 function dzToastEnt(r, en, base) {
   if (!en) return base || 'Listo ✓';
@@ -4057,39 +4103,45 @@ function verDis(k, id, cola) {
   const bc = ov.querySelector('[data-apc]'); if (bc) bc.onclick = () => pedir(`Pedirle un cambio a ${apoyoN(r.apoyo)}`, `<div class="fr one">${F('Qué tiene que cambiar', T('texto', '', 3))}</div>`, ov2 => { const t = fv(ov2, 'texto'); if (!t) { toast('Escribí qué cambiar', 'err'); return false; } dzApoyoCambio(k, id, t).then(ok => { if (ok) re(); }); });
   const st = ov.querySelector('[data-st]');
   if (ent) { dzEntEventos(ov, r, st, re); return; }
-  ov._re = re;
-  ov.querySelector('[data-hf]').onchange = async e => {
-    const fs = [...e.target.files].sort((a, b) => a.name.localeCompare(b.name, 'es', { numeric: true })); if (!fs.length) return; let j = null;
-    const viejos = i.fs.filter(a => archBorrable(a) && fs.some(f => archMismo(f.name, a.nombre))); // mismo nombre = reemplaza a lo que ya estaba
-    try {
-      for (let n = 0; n < fs.length; n++) {
+  ov._re = re; ov._sub = { id, re, st };
+  if (subPend(id).length) subPinta();
+  ov.querySelector('[data-hf]').onchange = e => {
+    const fs = [...e.target.files].sort((a, b) => a.name.localeCompare(b.name, 'es', { numeric: true })); if (!fs.length) return; e.target.value = '';
+    let n = 0, j = null; const viejos = i.fs.filter(a => archBorrable(a) && fs.some(f => archMismo(f.name, a.nombre))).map(a => a.id); // mismo nombre = reemplaza a lo que ya estaba
+    subir2(id, i.titulo, async st => {
+      const fresca = () => (k === 'h' ? S.data.historias : S.data.piezas).find(x => x.id === id) || r; // mientras sube, los datos pueden haberse actualizado
+      for (; n < fs.length; n++) {
         const pre = fs.length > 1 ? (n + 1) + ' de ' + fs.length + ' · ' : '';
-        st.textContent = `Subiendo ${pre}${fs[n].name}… no cierres esta ventana.`;
-        j = await subirAPieza(id, fs[n], tipoArch, '', pr => { st.textContent = `Subiendo ${pre}${Math.round(pr * 100)}%`; });
-        if (j && j.archivo) S.data.archivos.push(j.archivo);
+        st.textContent = `Subiendo ${pre}${fs[n].name}…`;
+        j = await subirAPieza(id, fs[n], tipoArch, '', pr => { if (pr > .2 && pr < 1) st.textContent = `Subiendo ${pre}${Math.round(pr * 100)}%`; });
+        const r = fresca();
+        if (j && j.archivo && !S.data.archivos.some(a => a.id === j.archivo.id)) S.data.archivos.push(j.archivo);
         if (j && j.estado && k !== 't') r.estado = j.estado;
         if (ap) r.apoyo_estado = 'revisar';
         else { if (r.apoyo && r.apoyo_estado !== 'ok') r.apoyo_estado = 'ok'; if (k === 't' && j && j.archivo) r.portada_url = j.archivo.url; if (k === 'p') r.cambios_abiertos = ''; if (k === 'h' && j && j.archivo) r.archivo_url = j.principal || r.archivo_url || j.archivo.url; }
       }
-      if (k === 't' && !ap) { camCerrar(r, 'tapa'); if (r.estado === 'aprobado') tapaAviso(r); }
-      let reem = ''; // lo nuevo ya está guardado: si falla el borrado, la anterior queda a la vista con su botón
-      if (viejos.length) { st.textContent = 'Sacando la versión anterior…'; try { await dzBorrarArch(viejos.map(a => a.id)); reem = viejos.length > 1 ? ' Reemplazó a las anteriores.' : ' Reemplazó a la anterior.'; } catch (e2) { reem = ' La versión anterior no se pudo sacar: borrala con su botón.'; } }
-      toast(dzToast(i, fs.length) + reem); re();
-    } catch (er) { st.textContent = 'No se pudo subir: ' + er.message + '. Probá de nuevo.'; }
+      if (k === 't' && !ap) { const r = fresca(); camCerrar(r, 'tapa'); if (r.estado === 'aprobado') tapaAviso(r); }
+      let reem = ''; const quedan = viejos.filter(x => S.data.archivos.some(a => a.id === x)); // lo nuevo ya está guardado: si falla el borrado, la anterior queda a la vista con su botón
+      if (quedan.length) { st.textContent = 'Sacando la versión anterior…'; try { await dzBorrarArch(quedan); reem = quedan.length > 1 ? ' Reemplazó a las anteriores.' : ' Reemplazó a la anterior.'; } catch (e2) { reem = ' La versión anterior no se pudo sacar: borrala con su botón.'; } }
+      return i.titulo + ': ' + dzToast(Object.assign({}, i, { r: fresca() }), fs.length).replace(/^Subido ✓ /, 'subido ✓ ') + reem;
+    });
   };
 }
 // Botones de la lista de entregables (subir varios, cambiar o quitar uno, ubicar uno que no coincide, mandar)
 function dzEntEventos(ov, r, st, re) {
   let ocupado = false;
   const run = async (fn, base) => {
+    if (subPend(r.id).length) return toast('Esperá a que termine de subir lo de esta entrega', 'warn');
     if (ocupado) return; ocupado = true; $$('.dz-ent input,.dz-ent select,.dz-ent button,[data-mandar]', ov).forEach(x => { x.disabled = true; });
     try { const en = await fn(); toast(dzToastEnt(r, en, base)); re(); }
     catch (er) { ocupado = false; $$('.dz-ent input,.dz-ent select,.dz-ent button,[data-mandar]', ov).forEach(x => { x.disabled = false; }); st.textContent = 'No se pudo: ' + (er.message || er) + '. Probá de nuevo.'; toast('No se pudo: ' + (er.message || er), 'err'); }
   };
   const slotDe = b => (dzSlots(r).find(x => x.b === b));
+  ov._sub = { id: r.id, re, st }; if (subPend(r.id).length) subPinta();
+  const sube = (fs, slot) => { const av = { n: 0, nuevos: [] }; subir2(r.id, r.titulo || 'Entrega', async s2 => { const en = await dzSubirEnt(r, fs, slot, s2, av); return (r.titulo ? r.titulo + ': ' : '') + dzToastEnt(S.data.piezas.find(x => x.id === r.id) || r, en); }); };
   const hf = ov.querySelector('.dz-ent [data-hf]');
-  if (hf) hf.onchange = e => { const fs = [...e.target.files].sort((a, b) => a.name.localeCompare(b.name, 'es', { numeric: true })); if (fs.length) run(() => dzSubirEnt(r, fs, null, st)); };
-  $$('[data-slot]', ov).forEach(inp => inp.onchange = e => { const f = e.target.files[0]; const x = slotDe(inp.dataset.slot); if (f && x) run(() => dzSubirEnt(r, [f], x, st)); });
+  if (hf) hf.onchange = e => { const fs = [...e.target.files].sort((a, b) => a.name.localeCompare(b.name, 'es', { numeric: true })); e.target.value = ''; if (fs.length) sube(fs, null); };
+  $$('[data-slot]', ov).forEach(inp => inp.onchange = e => { const f = e.target.files[0]; const x = slotDe(inp.dataset.slot); e.target.value = ''; if (f && x) sube([f], x); });
   $$('[data-quitar]', ov).forEach(b => b.onclick = () => {
     const a = S.data.archivos.find(x => x.id === b.dataset.quitar); if (!a) return;
     confirmar(`¿Quitar «${a.nombre || 'este archivo'}» de la entrega? Va a la papelera de Drive (se puede recuperar durante 30 días).`, () => run(async () => { st.textContent = 'Quitando…'; await dzBorrarArch([a.id]); return dzEntregas(r, dzArchsP(r.id)); }, 'Quitado ✓'));
