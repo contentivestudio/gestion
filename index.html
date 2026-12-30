@@ -942,11 +942,26 @@ function enviar(body, ok) { cola.push({ body, ok, n: 0 }); guardarCola(); flush(
 function setSync(st) { const d = $('#syncDot'), t = $('#syncTxt'); if (!d) return; d.className = 'dot ' + st; t.textContent = st === 'ok' ? 'Guardado' : st === 'busy' ? 'Guardando…' : st === 'off' ? 'Sin conexión · reintento' : '—'; if (st === 'ok') S.lastSync = new Date(); }
 window.addEventListener('online', flush);
 
+// Párrafos de la descripción: siempre con un renglón vacío en el medio. Las listas quedan juntas y un renglón cortado a la mitad se vuelve a unir.
+function parrafos(t) {
+  const L = String(t || '').replace(/\r\n?/g, '\n').replace(/[ \t]+$/gm, '').split('\n'), out = [], li = x => /^\s*(?:[-–—•·*▪►➤]\s?|\d{1,2}(?:[.)]|\uFE0F?\u20E3))/u.test(x) || (x.length <= 60 && /^\s*\p{Extended_Pictographic}/u.test(x)), ht = x => /^\s*#[\p{L}\p{N}_]/u.test(x);
+  const lista = i => li(L[i]) && ((i > 0 && li(L[i - 1])) || (i + 1 < L.length && li(L[i + 1])));
+  L.forEach((x, i) => {
+    const a = out[out.length - 1]; if (!x.trim()) { if (a) out.push(''); return; }
+    if (a && a.trim()) {
+      if (!lista(i) && !ht(x) && /[\p{L}\p{N},]$/u.test(a) && /^\p{Ll}/u.test(x)) { out[out.length - 1] = a + ' ' + x.trim(); return; }
+      if (!(lista(i) && (lista(i - 1) || /:$/.test(a))) && !(ht(x) && ht(a))) out.push('');
+    }
+    out.push(x);
+  });
+  return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
 // Guardado: local primero, servidor después. Manda solo lo que cambió.
 function save(col, row, silent) {
   const list = S.data[col]; const key = col === 'config' ? 'key' : 'id';
   if (!row[key]) row[key] = uid({ clientes: 'c', piezas: 'p', historias: 'h', campanas: 'k', resultados: 'r', tareas: 't', facturas: 'f', biblioteca: 'b', notificaciones: 'n', archivos: 'a', tablero: 'tb' }[col] || 'x');
   const i = list.findIndex(x => x[key] === row[key]); const prev = i >= 0 ? list[i] : null;
+  if (col === 'piezas' && row.copy && (row.tipo || (prev || {}).tipo) !== 'ml' && !(row.proyecto || (prev || {}).proyecto)) row.copy = parrafos(row.copy); // los párrafos no se publican pegados
   let out = Object.assign({}, row);
   if (prev) { out = {}; Object.keys(row).forEach(k => { if (String(row[k] ?? '') !== String(prev[k] ?? '')) out[k] = row[k]; }); if (!Object.keys(out).length) return row[key]; out[key] = row[key]; if (col !== 'tablero') out._seen = prev.updated || ''; }
   const now = ahora(); row.updated = now; if (i < 0 && !row.created) row.created = now;
@@ -4658,7 +4673,7 @@ function irMesVista(mes, hash) {
 }
 let crearDoc = false;
 // Cargar el mes completo desde Word, PDF o pegado (cargar.js se trae recién cuando hace falta)
-const CARGA_V = '1';
+const CARGA_V = '1p';
 async function traerCarga() { if (window.cmCargado) return true; try { await new Promise((ok, mal) => { const e = document.createElement('script'); e.src = 'cargar.js?v=' + CARGA_V; e.onload = ok; e.onerror = () => { e.remove(); mal(); }; document.head.appendChild(e); }); window.cmCargado = 1; return true; } catch (e) { toast('No pude abrir la carga del mes. Revisá la conexión y probá otra vez.', 'err'); return false; } }
 async function cargarElMes(cid, mes, file) { if (await traerCarga()) cmAbrir(cid, mes, file); }
 async function promptDelMes(cid, mes) { if (await traerCarga()) cmCopiarPrompt(cid, mes); }
@@ -5173,7 +5188,7 @@ function ordenarPegado(txt, carr) {
   return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 // Copy con los hashtags en el mismo campo: al guardar, las líneas finales de # van a "hashtags"
-function partirCopy(t) { const L = String(t || '').replace(/\s+$/, '').split('\n'); const ht = []; while (L.length && /^\s*(#[\p{L}\p{N}_]+[\s,]*)+$/u.test(L[L.length - 1])) ht.unshift(L.pop().trim()); while (L.length && !L[L.length - 1].trim()) L.pop(); return { copy: L.join('\n'), hashtags: ht.join(' ') }; }
+function partirCopy(t) { const L = String(t || '').replace(/\s+$/, '').split('\n'); const ht = []; while (L.length && /^\s*(#[\p{L}\p{N}_]+[\s,]*)+$/u.test(L[L.length - 1])) ht.unshift(L.pop().trim()); while (L.length && !L[L.length - 1].trim()) L.pop(); return { copy: parrafos(L.join('\n')), hashtags: ht.join(' ') }; }
 function unirCopy(c, ht) { return [String(c || '').trim(), String(ht || '').trim()].filter(Boolean).join('\n\n'); }
 function cuentaHT(t) { return (String(t || '').match(/(^|\s)#[\p{L}\p{N}_]+/gu) || []).length; }
 function cuerpoDe(B, dis, sinCopy) { return gbTexto({ c: {}, otros: sinCopy ? B.otros.filter(([K]) => !['COPY', 'HASHTAGS'].includes(K)) : B.otros, placas: B.placas, escenas: B.escenas, libre: dis ? '' : B.libre }).replace(/^GUION:\n/, ''); }
