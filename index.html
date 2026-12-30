@@ -2572,7 +2572,7 @@ function subirEdicion(id) {
     <label class="drop"><input type="file" style="display:none" data-f ${S.rol === 'editor' ? 'accept="video/*"' : S.rol === 'daniela' ? 'multiple' : ''}><b>${S.rol === 'daniela' ? 'Tocá para elegir los archivos' : 'Tocá para elegir el archivo'}</b><br><small class="mute">${S.rol === 'daniela' ? 'Si son varias placas, elegilas todas juntas: se ordenan por nombre (1, 2, 3…). Van a la carpeta de esta pieza, en su mes.' : 'Va a la carpeta de este video, en su mes. Puede pesar lo que sea y sube solo mientras seguís.'}</small></label>
     <div class="prog2" style="display:none"><i></i></div><p class="mute" data-st style="margin:8px 0 0;font-size:13px"></p>
     <div data-lista>${misSubidas(id)}</div>
-    <details class="dt"><summary>Prefiero pegar un link de Drive</summary>${F('Link', I('url', '', 'url', 'placeholder="https://drive.google.com/…"'))}<button class="btn sm" data-lk>Guardar link</button></details>
+    ${S.rol === 'editor' ? '' : `<details class="dt"><summary>Prefiero pegar un link de Drive</summary>${F('Link', I('url', '', 'url', 'placeholder="https://drive.google.com/…"'))}<button class="btn sm" data-lk>Guardar link</button></details>`}
     ${F(S.rol === 'daniela' ? 'Nota para quien lo revisa (opcional)' : 'Nota para Pedro (opcional)', I('nota', ''))}
     <div class="ft"><button class="btn ghost" data-x>Cerrar</button></div>`, { sm: true });
   $$('[data-x]', ov).forEach(b => b.onclick = () => cerrar(ov));
@@ -2587,7 +2587,8 @@ function subirEdicion(id) {
       return p.titulo + ': ' + (fs.length > 1 ? fs.length + ' archivos subidos ✓ ' : 'subido ✓ ') + (S.rol === 'editor' ? quienRevisa(j) + ' ya tiene el aviso.' : S.rol === 'daniela' && j && j.estado ? 'Ya le llegó a ' + (j.estado === 'revision_paula' ? 'Paula' : 'Pedro') + ' para revisar.' : '');
     });
   };
-  ov.querySelector('[data-lk]').onclick = async ev => {
+  // Ari y Camila suben siempre el archivo (pedido de Pedro, 30/12): con un link, el video quedaba en cualquier carpeta de Drive
+  const lk = ov.querySelector('[data-lk]'); if (lk) lk.onclick = async ev => {
     const btn = ev.currentTarget; if (btn.disabled) return;
     const url = fv(ov, 'url'); if (!esUrl(url)) { toast('Pegá un link válido', 'err'); return; }
     // el mismo link no se carga dos veces (antes, al tocar varias veces mientras guardaba, quedaba repetido)
