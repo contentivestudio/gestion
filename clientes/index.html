@@ -1020,7 +1020,18 @@ document.addEventListener('input', e => { const f = e.target.closest('.ov form')
   if (d && d.token) return abre(d); const s = j(lee('ppc_tok')); if (s && s.token) return abre(s); pantalla();
 })();
 // Si se publica una versión nueva de la página, se carga sola la próxima vez que se vuelve a mirar
-(function () { let v = ''; const mira = async rec => { try { const r = await fetch(location.pathname, { method: 'HEAD', cache: 'no-store' }), x = r.headers.get('etag') || r.headers.get('last-modified') || ''; if (v && x && x !== v && rec && !$('.ov') && !$('#view iframe')) location.reload(); if (x && !v) v = x; } catch (e) {} }; mira(); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') mira(true); }); })();
+// GitHub atiende con varios servidores y cada uno firma distinto la misma versión: la firma sola no alcanza, se compara el código publicado con el que está corriendo
+async function codigoCambio() {
+  try {
+    const r = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return null;
+    const cod = d => [...d.querySelectorAll('script:not([src]),style')].map(x => x.textContent); const pub = cod(new DOMParser().parseFromString(await r.text(), 'text/html')); if (!pub.length) return null;
+    const aca = new Set(cod(document)); return pub.some(t => !aca.has(t));
+  } catch (e) { return null; }
+}
+(function () {
+  let v = ''; const iguales = new Set(), ocupado = () => $('.ov') || $('#view iframe') || S.view === 'pedir';
+  const mira = async rec => { try { const r = await fetch(location.pathname, { method: 'HEAD', cache: 'no-store' }), x = r.headers.get('etag') || r.headers.get('last-modified') || ''; if (!x) return; if (!v) { v = x; return; } if (!rec || x === v || iguales.has(x) || ocupado()) return; const c = await codigoCambio(); if (c === null) return; if (!c) { iguales.add(x); return; } if (!ocupado()) location.reload(); } catch (e) {} };
+  mira(); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') mira(true); }); })();
 
 </script>
 </body>

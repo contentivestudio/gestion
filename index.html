@@ -136,6 +136,7 @@ select option{background:#141821;color:var(--ink)}
 svg rect.b{transform-box:fill-box;transform-origin:bottom;animation:up .7s cubic-bezier(.2,.8,.2,1) both}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.cr-traba{align-self:center;font-size:13px;color:#FFC705;margin:0 6px 0 2px}
 .chip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--glass);border-radius:99px;padding:7px 14px;font-size:13px;font-weight:600;color:var(--ink);text-decoration:none;box-shadow:var(--edge);cursor:pointer}
 .chip i{width:8px;height:8px;border-radius:50%;background:var(--warn);flex:none}
 .chip.bad i{background:var(--bad)}.chip.info i{background:var(--usd)}.chip.good i{background:var(--good)}
@@ -1344,6 +1345,15 @@ function menuCuenta() {
 // Versión nueva publicada: si la pestaña quedó abierta con la versión vieja, avisa para actualizar
 let verApp = '';
 async function firmaApp() { try { const r = await fetch(location.pathname + '?v=' + Date.now(), { method: 'HEAD', cache: 'no-store' }); return r.ok ? (r.headers.get('etag') || r.headers.get('last-modified') || '') : ''; } catch (e) { return ''; } }
+// GitHub atiende con varios servidores y cada uno firma distinto la misma versión: la firma sola no alcanza, se compara el código publicado con el que está corriendo
+const verIguales = new Set();
+async function codigoCambio() {
+  try {
+    const r = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return null;
+    const cod = d => [...d.querySelectorAll('script:not([src]),style')].map(x => x.textContent); const pub = cod(new DOMParser().parseFromString(await r.text(), 'text/html')); if (!pub.length) return null;
+    const aca = new Set(cod(document)); return pub.some(t => !aca.has(t));
+  } catch (e) { return null; }
+}
 async function vigilarVersion() {
   if (vigilarVersion.on || !/^https?:/.test(location.protocol)) return; vigilarVersion.on = 1;
   verApp = await firmaApp();
@@ -1351,7 +1361,9 @@ async function vigilarVersion() {
 }
 async function chequearVersion() {
   if (document.visibilityState !== 'visible' || !verApp || $('#nuevaVer')) return;
-  const f = await firmaApp(); if (!f || f === verApp) return;
+  const f = await firmaApp(); if (!f || f === verApp || verIguales.has(f)) return;
+  const nueva = await codigoCambio(); if (nueva === null) return; if (!nueva) { verIguales.add(f); return; }
+  if ($('#nuevaVer')) return;
   const b = document.createElement('div'); b.id = 'nuevaVer'; b.className = 'banner info';
   b.innerHTML = '<span>Hay una versión nueva de la app.</span><button class="btn xs pri">Actualizar</button>';
   b.querySelector('button').onclick = () => { if (subPend().length) return toast('Esperá a que terminen de subir los archivos', 'warn'); if (cola.length) flush(); setTimeout(() => location.reload(), cola.length ? 1500 : 0); };
@@ -4547,6 +4559,10 @@ const PLAN_EST = { borrador: 'Borrador de Victoria', paula: 'Con Paula', cliente
 const PLAN_EST_CLI = { cliente: 'Para revisar', cambios: 'Pediste un cambio', ok: 'Aprobada ✓' };
 const TIPOS_SG = { historia: 'historia', reel: 'reel', carrusel: 'carrusel', video_ia: 'video con IA', video_cliente: 'video del cliente', post: 'post', youtube: 'video de YouTube', banner: 'banner de tienda', ml: 'arte de Mercado Libre', otro: 'otra pieza' };
 const TIPOS_PL = { historia: 'historias', reel: 'reels', carrusel: 'carruseles', video_ia: 'videos con IA', video_cliente: 'videos del cliente', post: 'posts', youtube: 'videos de YouTube', banner: 'banners de tienda', ml: 'artes de Mercado Libre', otro: 'otras piezas' };
+// Los nombres que usa el panel del cliente (gestion/clientes): si cambian allá, cambiarlos acá. Van en "Ver como lo ve el cliente" y en el PDF
+const TIPOS_CL = { reel: 'Reel', carrusel: 'Carrusel', video_ia: 'Video', youtube: 'Video', post: 'Posteo', banner: 'Banner', ml: 'Arte de Mercado Libre', historia: 'Historia', otro: 'Pieza' };
+const TIPOS_CLN = { reel: ['reel', 'reels'], carrusel: ['carrusel', 'carruseles'], video_ia: ['video', 'videos'], youtube: ['video', 'videos'], post: ['posteo', 'posteos'], banner: ['banner', 'banners'], ml: ['arte', 'artes'], otro: ['pieza', 'piezas'] };
+const EST_CL = { cliente: 'Para responder', cambios: 'Pediste un cambio', ok: 'Aprobada ✓' };
 const HTIPO = { diseno: 'Diseño', grabada: 'Grabada', repost: 'Repost', encuesta: 'Encuesta' };
 const PROP_GR = [
   ['vid', 'Reels y videos', p => ['reel', 'video_ia', 'youtube'].includes(p.tipo)],
@@ -4628,12 +4644,13 @@ function escenaHtml(e) {
     return `<div class="pp-di"><b>${h(lab)}</b><p>${tx}</p></div>`;
   }).join('')}</div></li>`;
 }
-function artProp(p, modo) {
-  const [n, t] = numTit(p); const st = planEst(p); const int = modo === 'interno', cl = modo === 'cliente', ed = modo === 'editor', ek = ed ? edEst(p) : '';
-  const stTxt = ed ? ED_EST[ek][0] : cl ? (PLAN_EST_CLI[st] || '') : modo === 'print' ? '' : PLAN_EST[st];
+function artProp(p, modo, ext) { // ext: con los nombres que ve el cliente · modo 'vista': igual al panel del cliente, con los botones sin efecto
+  const vista = modo === 'vista';
+  const [n, t] = numTit(p); const st = vista && ['borrador', 'paula'].includes(planEst(p)) ? 'cliente' : planEst(p); const int = modo === 'interno', cl = modo === 'cliente' || vista, ed = modo === 'editor', ek = ed ? edEst(p) : '';
+  const stTxt = ed ? ED_EST[ek][0] : vista ? (EST_CL[st] || '') : cl ? (PLAN_EST_CLI[st] || '') : modo === 'print' ? '' : PLAN_EST[st];
   const g = partirGuion(p.guion); const C = {}; g.campos.forEach(([k, v]) => { if (!(k in C)) C[k] = v; });
   const idea = C.IDEA && C.IDEA.length <= 22 && !/\s{2,}|:/.test(C.IDEA) ? C.IDEA : '';
-  const meta = [TIPOS[p.tipo] || '', idea, redesArr(p.redes).map(r => REDES[r]).join(', ')].filter(Boolean).join(' · ') + ((int || ed) && p.creador ? ' · Graba: ' + p.creador : '') + (ed && p.entrega ? ' · entrega ' + fmtF(p.entrega) : '') + ((int || ed) && p.fecha_publica ? ' · sale ' + fmtF(p.fecha_publica) : '');
+  const meta = [(ext ? TIPOS_CL : TIPOS)[p.tipo] || '', idea, redesArr(p.redes).map(r => REDES[r]).join(', ')].filter(Boolean).join(' · ') + ((int || ed) && p.creador ? ' · Graba: ' + p.creador : '') + (ed && p.entrega ? ' · entrega ' + fmtF(p.entrega) : '') + ((int || ed) && p.fecha_publica ? ' · sale ' + fmtF(p.fecha_publica) : '');
   let cam = '', camH = '';
   if (ed && ek === 'cambios') { const u = camUlt(p); camH = u ? `<b>${h(u.q || 'Pedro')} te pidió cambios${u.f ? ' el ' + h(u.f) : ''}</b>${camLista(u.t)}` : 'Te pidieron cambios'; }
   else if (!ed && p.plan_comentario && modo !== 'print') {
@@ -4649,7 +4666,8 @@ function artProp(p, modo) {
   const libre = g.libre.filter(l => !/^#/.test(l)).join('\n');
   const rotGuion = p.tipo === 'video_cliente' ? 'Indicaciones' : 'Guion';
   let acts = '';
-  if (cl) acts = st === 'cliente' ? `<div class="pp-acts"><button class="pp-btn pri" onclick="aprobarProp(['${p.id}'])">Aprobar ✓</button><button class="pp-btn" onclick="cambioProp('${p.id}')">Pedir un cambio</button></div>` : st === 'cambios' ? '<div class="pp-acts"><span class="pp-note">La estamos corrigiendo. Te avisamos cuando esté lista para revisar otra vez.</span></div>' : '';
+  if (vista) acts = st === 'cliente' ? `<div class="pp-acts">${['Aprobar', 'Pedir un cambio'].map((b, i) => `<button type="button" class="pp-btn ${i ? '' : 'pri'}" onclick="toast('Ese botón lo toca el cliente. Acá es solo para mirar.')">${b}</button>`).join('')}</div>` : st === 'cambios' ? '<div class="pp-acts"><span class="pp-note">La estamos corrigiendo. Te avisamos cuando esté lista para que la veas otra vez.</span></div>' : '';
+  else if (cl) acts = st === 'cliente' ? `<div class="pp-acts"><button class="pp-btn pri" onclick="aprobarProp(['${p.id}'])">Aprobar ✓</button><button class="pp-btn" onclick="cambioProp('${p.id}')">Pedir un cambio</button></div>` : st === 'cambios' ? '<div class="pp-acts"><span class="pp-note">La estamos corrigiendo. Te avisamos cuando esté lista para revisar otra vez.</span></div>' : '';
   if (ed) { const cr = S.data.archivos.filter(a => a.pieza_id === p.id && a.tipo === 'crudo').length; acts = `<div class="pp-acts"><button class="pp-btn" onclick="abrirCarpetaVideo('${p.id}')">Carpeta del video ↗</button><button class="pp-btn" onclick="verMaterial('${p.id}')">Material${cr ? ' (' + cr + ')' : ''}</button>${['editar', 'cambios'].includes(ek) ? `<button class="pp-btn pri" onclick="subirEdicion('${p.id}')">${ek === 'cambios' ? 'Subir corrección' : 'Subir edición'}</button>` : ek === 'grabar' ? `<span class="pp-note">${cr ? 'Ya hay material. Cuando pase a edición te llega el aviso.' : 'Todavía se está grabando.'}</span>` : ''}</div>`; }
   if (int) acts = `<div class="pp-acts"><button class="pp-btn" onclick="editarPieza('${p.id}')">Editar</button>${st === 'cambios' ? `<button class="pp-btn pri" onclick="corregidoProp('${p.id}')">Ya la corregí</button>` : ''}</div>`;
   const vacio = !g.campos.length && !g.escenas.length && !libre && !cp;
@@ -4665,16 +4683,16 @@ function artProp(p, modo) {
     ${cp ? `<div class="pp-b"><b>Descripción del post</b><div class="pp-cp">${tbMd(cp)}${ht && !cp.includes(ht.split(/\s+/)[0]) ? '<br><br>' + tbTxt(ht) : ''}</div></div>` : ht ? `<div class="pp-b"><b>Hashtags</b><div class="pp-cp">${tbTxt(ht)}</div></div>` : ''}
     ${vacio ? `<div class="pp-b"><div class="pp-tx pp-mute">${p.tipo === 'video_cliente' ? (int || ed ? 'Lo manda el cliente ya editado.' : 'Este video nos lo envías ya editado.') : (int || ed ? 'Todavía sin guion.' : 'El guion de esta pieza está en preparación.')}</div></div>` : ''}${acts}</article>`;
 }
-function docPropuesta(c, mes, pz, hs, modo) { // modo: interno | cliente | print
-  const int = modo === 'interno';
-  const cuenta = {}; pz.forEach(p => cuenta[p.tipo] = (cuenta[p.tipo] || 0) + 1);
-  const res = Object.entries(cuenta).map(([t, n]) => `<span>${n} ${h(n === 1 ? (TIPOS_SG[t] || 'pieza') : (TIPOS_PL[t] || 'piezas'))}</span>`).join('') + (hs.length ? `<span>${plural(hs.length, 'historia')}</span>` : '');
+function docPropuesta(c, mes, pz, hs, modo) { // modo: interno | cliente | print | vista (como lo ve el cliente)
+  const int = modo === 'interno', ext = modo === 'print' || modo === 'vista', tuteo = c.id === 'donna', mesTx = ext ? nombreMes(mes).replace(' de ', ' ') : nombreMes(mes);
+  const cuenta = {}; pz.forEach(p => cuenta[p.tipo] = (cuenta[p.tipo] || 0) + 1); const cuCl = {}; pz.forEach(p => { const w = TIPOS_CLN[p.tipo] || TIPOS_CLN.otro; (cuCl[w[0]] = cuCl[w[0]] || { w, q: 0 }).q++; });
+  const res = ext ? Object.values(cuCl).map(x => `<span>${x.q} ${x.w[x.q === 1 ? 0 : 1]}</span>`).join('') + (hs.length ? `<span>${plural(hs.length, 'historia')}</span>` : '') : Object.entries(cuenta).map(([t, n]) => `<span>${n} ${h(n === 1 ? (TIPOS_SG[t] || 'pieza') : (TIPOS_PL[t] || 'piezas'))}</span>`).join('') + (hs.length ? `<span>${plural(hs.length, 'historia')}</span>` : '');
   const camp = S.data.campanas.find(k => k.cliente_id === c.id && k.mes === mes);
   const usadas = new Set();
   const secs = PROP_GR.map(([k, n, f]) => {
     const xs = pz.filter(p => !usadas.has(p.id) && f(p)); xs.forEach(p => usadas.add(p.id)); if (!xs.length) return '';
-    const tit = n;
-    return `<section><h2>${h(tit)} <small>${xs.length}</small></h2>${xs.map(p => artProp(p, modo)).join('')}</section>`;
+    const tit = ext && k === 'dis' ? 'Carruseles y posteos' : n;
+    return `<section><h2>${h(tit)} <small>${xs.length}</small></h2>${xs.map(p => artProp(p, modo, ext)).join('')}</section>`;
   }).join('');
   let hsHtml = '';
   if (hs.length) {
@@ -4683,12 +4701,12 @@ function docPropuesta(c, mes, pz, hs, modo) { // modo: interno | cliente | print
     else { const g = {}; hs.forEach(x => { const t = /^Historia\s+\d+\s*\/\s*\d+$/i.test(x.titulo || '') || !x.titulo ? 'Historias del día a día' : x.titulo; g[t] = (g[t] || 0) + 1; }); items = Object.entries(g).map(([t, n]) => `<li><b>${h(t)}</b>${n > 1 ? `<span>${n} historias</span>` : ''}</li>`); }
     hsHtml = `<section><h2>Historias del mes <small>${hs.length}</small></h2><p class="pp-mute" style="margin:0 0 12px;font-size:14px">${int ? 'Al cliente no se le muestran las fechas.' : 'Se publican a lo largo del mes, entre las piezas principales.'}</p><ul class="pp-hist">${items.join('')}</ul></section>`;
   }
-  return `<div class="paper"><div class="pp-l">CONTENTIVE STUDIO</div><h1>Propuesta de contenido</h1><div class="pp-m">${h(c.nombre)} · ${h(nombreMes(mes))}</div><div class="pp-bar"></div>
-    ${modo === 'cliente' ? `<p class="pp-intro">Esto es lo que preparamos para ${h(mesCorto(mes))}. Revisa cada pieza: apruébala o pídenos un cambio. Las fechas de publicación las definimos después, cuando te enviemos el plan final con todo producido.</p>` : ''}
+  return `<div class="paper"><div class="pp-l">CONTENTIVE STUDIO</div><h1>Propuesta de contenido</h1><div class="pp-m">${h(c.nombre)} · ${h(mesTx)}</div><div class="pp-bar"></div>
+    ${modo === 'vista' ? `<p class="pp-intro">Esto es lo que preparamos para ${h(mesCorto(mes))}. ${tuteo ? 'Revisa cada pieza: apruébala o pídenos un cambio' : 'Revisá cada pieza: aprobala o pedinos un cambio'}. Las fechas te las mandamos después, con el plan final y todo producido.</p>` : modo === 'cliente' ? `<p class="pp-intro">Esto es lo que preparamos para ${h(mesCorto(mes))}. Revisa cada pieza: apruébala o pídenos un cambio. Las fechas de publicación las definimos después, cuando te enviemos el plan final con todo producido.</p>` : ''}
     <div class="pp-rs">${res}</div>
     ${camp ? `<div class="pp-camp"><b>Campaña del mes</b><div>${h(camp.nombre)}</div>${camp.objetivo ? `<p>${h(camp.objetivo)}</p>` : ''}</div>` : ''}
     ${secs}${hsHtml}
-    <div class="pp-ft">Preparado por el equipo de Contentive · ${h(nombreMes(mes))}</div></div>`;
+    <div class="pp-ft">Preparado por el equipo de Contentive · ${h(mesTx)}</div></div>`;
 }
 
 VFN.propuesta = function () {
@@ -4703,7 +4721,7 @@ VFN.propuesta = function () {
   if (manda && aMandar.length) b.push(`<button class="btn pri sm" onclick="mandarCliente('${c.id}','${mes}')">Mandar al cliente (${aMandar.length})</button>`);
   b.push(`<button class="btn sm" onclick="editarPieza(null,{mes:'${mes}',estado:'crear'})">+ Pieza</button>`);
   if (es('victoria', 'paula')) b.push(`<button class="btn sm" onclick="pedirDiseno({cliente_id:'${c.id}'})">Pedir diseño a Daniela</button>`);
-  if (pz.length) b.push(`<button class="btn sm" id="btn-pdf" onclick="descargarProp('${c.id}','${mes}')">Descargar PDF</button>`);
+  b.push(`<button class="btn sm" id="btn-pdf" ${pz.length || hs.length ? '' : 'disabled title="Se prende cuando Victoria carga el mes"'} onclick="descargarProp('${c.id}','${mes}')">Descargar PDF</button>`);
   if (creadoresDe(c.id).length) b.push(`<button class="btn sm" onclick="linksCreadores('${c.id}')">Links de creadores</button>`); // sin creadores (ej. Donna, lo graba Pedro) no aparece
   if (manda && clx.length) b.push(`<button class="btn sm ghost" onclick="aprobadoPorFuera('${c.id}','${mes}')">Lo aprobó por fuera</button>`);
   const ahora = cam.length ? `${c.nombre} pidió cambios en ${plural(cam.length, 'pieza')}. Victoria la corrige, toca "Ya la corregí" y ${spc ? 'la vuelve a mandar' : 'Paula la vuelve a mandar'}.`
@@ -5122,13 +5140,16 @@ VFN.crear = function () {
   const b = [];
   const vacio = !pz.length && !hs.length; if (!crearDoc && !vacio && (cargadas < totalCup || hs.length < cup.historias || borr.length)) b.push(`<button class="btn sm" onclick="cargarElMes('${cid}','${mes}')">⬆ Cargar el mes</button>`);
   if (!crearDoc && S.rol === 'victoria' && !vacio) b.push(`<button class="btn sm" onclick="conectarGPT()">Conectar ChatGPT</button>`);
+  const nMandar = listos.length + (spc ? enPaula.length : 0);
+  const traba = nMandar ? '' : !pz.length ? (hs.length ? 'Faltan las piezas del mes' : 'Primero cargá el mes') : aMedias.length ? 'Todavía no hay piezas completas' : camb.length ? 'Primero corregí lo que pidió el cliente' : 'Ya está todo mandado';
   if (!crearDoc) {
     if (!spc) b.push(`<button class="btn pri sm" ${listos.length ? '' : 'disabled'} onclick="pasarPaula('${cid}','${mes}')">Pasar a Paula${listos.length ? ' (' + listos.length + ')' : ''}</button>`);
     else b.push(`<button class="btn pri sm" ${listos.length || enPaula.length ? '' : 'disabled'} onclick="mandarCliente('${cid}','${mes}')">Mandar al cliente${listos.length + enPaula.length ? ' (' + (listos.length + enPaula.length) + ')' : ''}</button>`);
+    if (traba) b.push(`<span class="cr-traba">${h(traba)}</span>`);
     if (spc && conCli.length) b.push(`<button class="btn sm ghost" onclick="aprobadoPorFuera('${cid}','${mes}')">Lo aprobó por fuera</button>`);
   }
   b.push(`<button class="btn sm" onclick="crearDoc=!crearDoc;render()">${crearDoc ? '‹ Volver a los casilleros' : 'Ver como lo ve el cliente'}</button>`);
-  if (pz.length) b.push(`<button class="btn sm" id="btn-pdf" onclick="descargarProp('${cid}','${mes}')">Descargar PDF</button>`);
+  b.push(`<button class="btn sm" id="btn-pdf" ${pz.length || hs.length ? '' : 'disabled title="Se prende cuando cargás el mes"'} onclick="descargarProp('${cid}','${mes}')">Descargar PDF</button>`);
   if (!crearDoc) {
     b.push(`<button class="btn sm" onclick="fichaPieza({cid:'${cid}',mes:'${mes}',tipo:'reel',extra:1})">+ Pieza extra</button>`);
     if (creadoresDe(cid).length) b.push(`<button class="btn sm" onclick="linksCreadores('${cid}')">Links de creadores</button>`);
@@ -5137,7 +5158,7 @@ VFN.crear = function () {
   if (mes <= mesActual()) b.push(`<button class="btn sm ghost" onclick="irCrear('${cid}','${mesSig(mes, 1)}')">Ir a ${h(mesCorto(mesSig(mes, 1)))} ›</button>`);
   const uC = !crearDoc && ultimaCarga(cid, mes); if (uC) b.push(`<button class="btn sm ghost" onclick="deshacerElMes('${cid}','${mes}')" title="Saca del panel lo que cargaste recién">Deshacer la carga de ${h(hace(new Date(uC.t).toISOString()))}</button>`);
   const destino = spc ? 'mandarla al cliente' : 'pasarla a Paula';
-  const ahora = vacio ? '' : camb.length ? `${c.nombre} pidió cambios en ${plural(camb.length, 'pieza')}. Abrila, corregí y tocá "Ya la corregí".`
+  const ahora = vacio || crearDoc ? '' : camb.length ? `${c.nombre} pidió cambios en ${plural(camb.length, 'pieza')}. Abrila, corregí y tocá "Ya la corregí".`
     : aMedias.length || (conCup && cargadas < totalCup) ? `Completá los casilleros en orden. Cuando una pieza queda "Completa ✓", ya la podés ${destino}.`
     : listos.length ? `Todo completo: ya podés ${destino}.`
     : enPaula.length ? (spc ? 'Lista para mandar al cliente.' : 'Paula la está revisando: ella la manda al cliente.')
@@ -5148,7 +5169,7 @@ VFN.crear = function () {
   const head = `<div class="chips">${b.join('')}</div>
     <div class="cr-prog card"><div class="cr-n"><b>${h(nombreMes(mes))}</b><span>${conCup ? `Piezas: <b>${sl.vids.concat(sl.dis).filter(s => s.p && (planEst(s.p) !== 'borrador' || fichaLista(s.p))).length}</b> de ${totalCup} completas` : `${pz.length} piezas`}${cup.historias ? ` · Historias: <b>${hsOk}</b> de ${cup.historias}` : hs.length ? ` · ${hs.length} historias` : ''}</span></div>${totalCup ? `<div class="cr-bar"><i style="width:${pct}%"></i></div>` : ''}<div class="cr-est">${est(aMedias.length, 'en borrador', 'mute')}${est(listos.length, 'completas sin mandar', 'acc')}${est(enPaula.length, spc ? 'para mandar' : 'con Paula')}${est(conCli.length, 'con el cliente')}${est(camb.length, 'con cambios', 'bad')}${est(okP.length, 'aprobadas', 'good')}</div></div>
     ${ahora ? `<div class="banner info pp-now"><b>Ahora:</b> ${h(ahora)}</div>` : ''}`;
-  if (crearDoc) return head + (pz.length || hs.length ? docPropuesta(c, mes, pz, hs, 'interno') : `<div class="card"><div class="empty">Todavía no hay nada cargado para ${h(nombreMes(mes))}.</div></div>`);
+  if (crearDoc) return head + (pz.length || hs.length ? `<div class="banner info pp-now"><b>Así lo ve ${h(c.nombre)}.</b> Los botones de aprobar son del cliente: acá no hacen nada.${aMedias.length ? ` ${aMedias.length === 1 ? 'Hay 1 pieza a medias: al cliente no le llega hasta que esté completa, pero en el PDF sí sale.' : `Hay ${aMedias.length} piezas a medias: al cliente no le llegan hasta que estén completas, pero en el PDF sí salen.`}` : ''}</div>` + docPropuesta(c, mes, pz, hs, 'vista') : `<div class="card"><div class="empty">Todavía no hay nada cargado para ${h(nombreMes(mes))}.</div></div>`);
   const pendiente = !pz.length || pz.some(p => ['borrador', 'cambios'].includes(planEst(p))) || cargadas < totalCup;
   const bjH = bajadaDe(cid, mes) || pendiente ? bajadaHtml(cid, mes, false) : '';
   const ctx = (spc ? [funcionoHtml(cid, mes), fxTira(mes, cid)] : [bjH, fxTira(mes, cid)]).filter(Boolean);
