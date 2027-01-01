@@ -723,7 +723,7 @@ const S = {
   data: { clientes: [], piezas: [], historias: [], campanas: [], resultados: [], tareas: [], facturas: [], biblioteca: [], config: [], notificaciones: [], archivos: [], tablero: [] },
   costos: null, fx: null,
   cliente: localStorage.getItem('pp_cli') || 'all',
-  mes: localStorage.getItem('pp_mes') || mesActual(),
+  mes: (m => m && m >= mesActual() ? m : mesActual())(localStorage.getItem('pp_mes')), // un mes que ya pasó no queda guardado: el 1 de cada mes abre en el mes nuevo
   rango: { desde: mesSig(mesActual(), -1), hasta: mesSig(mesActual(), 2) },
   view: 'hoy', q: ''
 };
@@ -1175,10 +1175,17 @@ async function entrar(ses) {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') chequearCambios(); });
 }
 // En vivo: cada 12 s pregunta si alguien cambió algo; si cambió, trae todo y redibuja (sin pisar lo que estás escribiendo)
-let verVisto = '', chequeando = false, ultimoFull = 0;
+let verVisto = '', chequeando = false, ultimoFull = 0, diaVisto = hoy();
+// Pestaña que quedó abierta de un día para el otro: se redibuja con la fecha de hoy, aunque nadie haya cambiado nada o no haya conexión
+function cambioDia() {
+  if (diaVisto === hoy() || !S.loaded || $('.ov') || escribiendo()) return; const m0 = diaVisto.slice(0, 7), m = mesActual(); diaVisto = hoy();
+  if (m !== m0) { if (S.mes < m) { S.mes = m; try { localStorage.setItem('pp_mes', m); } catch (e) {} } const hasta = mesSig(m, 2); if (S.rango.hasta < hasta) S.rango.hasta = hasta; }
+  ultimoFull = 0; render(); try { badges(); } catch (e) {}
+}
 function escribiendo() { const a = document.activeElement; return !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.closest('#view')) || !!dragId; }
 async function chequearCambios() {
   try { statusAuto(); } catch (e) {}
+  if (S.token && document.visibilityState === 'visible') try { cambioDia(); } catch (e) {}
   if (chequeando || !S.token || document.visibilityState !== 'visible') return; chequeando = true;
   try {
     let v = '';
