@@ -403,7 +403,7 @@ const COLS = ['clientes', 'piezas', 'historias', 'campanas', 'resultados', 'arch
 const ID_RARO = /['"<>&\\`]/;
 function idsSanos(d) { try { for (const k in d) if (Array.isArray(d[k])) d[k] = d[k].filter(r => !(r && typeof r === 'object' && ['id', 'cliente_id', 'pieza_id', 'campana_id'].some(c => ID_RARO.test(String(r[c] == null ? '' : r[c]))))); } catch (e) {} return d; }
 function pone(d) { d = idsSanos(d); const t = JSON.stringify(d), igual = t === S.txt; S.txt = t; S.d = {}; COLS.forEach(k => S.d[k] = d[k] || []); S.d.portal = d.portal ? Object.assign({ sec: [], trabajos: [], productos: [], servicios: [], archivos: [], facturas: [], avisosPago: [] }, d.portal) : null; if (!S.yo.master) guarda('ppc_data_' + S.yo.id, t); if (S.cta !== 'todas' || !varias()) elegir(S.cta); return !igual; }
-async function trae() { const j = await api.get({ action: 'all', desde: S.rango.desde, hasta: S.rango.hasta }); if (j.yo) { S.yo.nombre = j.yo.nombre || S.yo.nombre; S.yo.voz = j.yo.voz || S.yo.voz; } return pone(j.data); }
+async function trae() { const j = await api.get({ action: 'all', desde: S.rango.desde, hasta: S.rango.hasta, dev: lee('pp_dev') || '' }); if (j.yo) { S.yo.nombre = j.yo.nombre || S.yo.nombre; S.yo.voz = j.yo.voz || S.yo.voz; } return pone(j.data); }
 function vencida() { guarda('ppc_tok', null); try { sessionStorage.removeItem('ppc_dir'); } catch (e) {} setTimeout(() => location.reload(), 1200); }
 
 // ─── entrada ──────────────────────────────────────────────────────────────

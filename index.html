@@ -1034,7 +1034,7 @@ function save(col, row, silent) {
 function del(col, id) { const list = S.data[col]; const i = list.findIndex(x => x.id === id); if (i >= 0) list.splice(i, 1); enviar({ action: 'delete', col, id }); }
 async function cargarTodo(silencioso) {
   setSync('busy');
-  try { const j = await api.get({ action: 'all', desde: S.rango.desde, hasta: S.rango.hasta }); const ch = ponerDatos(j.data); setSync('ok'); if (!silencioso) toast('Datos al día ✓'); return ch; }
+  try { const j = await api.get({ action: 'all', desde: S.rango.desde, hasta: S.rango.hasta, dev: (() => { try { return devId(); } catch (e) { return ''; } })() }); const ch = ponerDatos(j.data); setSync('ok'); if (!silencioso) toast('Datos al día ✓'); return ch; }
   catch (e) { setSync('off'); if (!silencioso) toast('No pude cargar: ' + e.message, 'err'); return false; }
 }
 // Guarda una copia local para abrir al instante la próxima vez. Devuelve si cambió algo.
