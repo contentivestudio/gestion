@@ -131,7 +131,7 @@ function cmPartirCopy(t) { // los hashtags del final (en su renglón o pegados a
   const L = String(t || '').replace(/\s+$/, '').split('\n'); while (L.length && /^[\s.…\-–—_]*$/.test(L[L.length - 1])) L.pop(); const ht = [];
   while (L.length && /^\s*(?:#\s?[\p{L}\p{N}_]+[\s,.]*)+$/u.test(L[L.length - 1])) { ht.unshift(...L.pop().match(/#\s?[\p{L}\p{N}_]+/gu)); while (L.length && !L[L.length - 1].trim()) L.pop(); }
   if (L.length && !ht.length) { const m = L[L.length - 1].match(/^(.*?\S)\s+((?:#[\p{L}\p{N}_]+[\s,.]*){2,})$/u); if (m) { L[L.length - 1] = m[1]; ht.push(...m[2].match(/#[\p{L}\p{N}_]+/gu)); } }
-  return { copy: parrafos(L.join('\n')), hashtags: ht.map(x => x.replace(/\s/g, '')).join(' ') };
+  return { copy: (typeof parrafos === 'function' ? parrafos : x => x)(L.join('\n')), hashtags: ht.map(x => x.replace(/\s/g, '')).join(' ') };
 }
 // ctx: { cid, mes, cup:{reel,carrusel,historias}, crs:[creadores de la cuenta], cuentas:[{id,nombre}], archivo }
 function cmLeer(texto, ctx) {

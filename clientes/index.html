@@ -8,7 +8,10 @@
 <meta name="theme-color" content="#0E1017">
 <title>Tu panel · Contentive Studio</title>
 <link rel="icon" href="/gestion/logo.png">
-<link rel="apple-touch-icon" href="/gestion/logo.png">
+<link rel="apple-touch-icon" href="/gestion/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;500&family=Outfit:wght@500;600;700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -397,7 +400,9 @@ const api = {
   post(b) { return pide(SCRIPT_URL, { method: 'POST', body: JSON.stringify(Object.assign({ token: S.tok }, b)) }); }
 };
 const COLS = ['clientes', 'piezas', 'historias', 'campanas', 'resultados', 'archivos', 'notificaciones'];
-function pone(d) { const t = JSON.stringify(d), igual = t === S.txt; S.txt = t; S.d = {}; COLS.forEach(k => S.d[k] = d[k] || []); S.d.portal = d.portal ? Object.assign({ sec: [], trabajos: [], productos: [], servicios: [], archivos: [], facturas: [], avisosPago: [] }, d.portal) : null; if (!S.yo.master) guarda('ppc_data_' + S.yo.id, t); if (S.cta !== 'todas' || !varias()) elegir(S.cta); return !igual; }
+const ID_RARO = /['"<>&\\`]/;
+function idsSanos(d) { try { for (const k in d) if (Array.isArray(d[k])) d[k] = d[k].filter(r => !(r && typeof r === 'object' && ['id', 'cliente_id', 'pieza_id', 'campana_id'].some(c => ID_RARO.test(String(r[c] == null ? '' : r[c]))))); } catch (e) {} return d; }
+function pone(d) { d = idsSanos(d); const t = JSON.stringify(d), igual = t === S.txt; S.txt = t; S.d = {}; COLS.forEach(k => S.d[k] = d[k] || []); S.d.portal = d.portal ? Object.assign({ sec: [], trabajos: [], productos: [], servicios: [], archivos: [], facturas: [], avisosPago: [] }, d.portal) : null; if (!S.yo.master) guarda('ppc_data_' + S.yo.id, t); if (S.cta !== 'todas' || !varias()) elegir(S.cta); return !igual; }
 async function trae() { const j = await api.get({ action: 'all', desde: S.rango.desde, hasta: S.rango.hasta }); if (j.yo) { S.yo.nombre = j.yo.nombre || S.yo.nombre; S.yo.voz = j.yo.voz || S.yo.voz; } return pone(j.data); }
 function vencida() { guarda('ppc_tok', null); try { sessionStorage.removeItem('ppc_dir'); } catch (e) {} setTimeout(() => location.reload(), 1200); }
 
